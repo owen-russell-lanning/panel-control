@@ -1,0 +1,18 @@
+{
+  "name": "panel-control",
+  "version": "0.1.0",
+  "description": "Desktop panel control application built with Electron and TypeScript.",
+  "main": "dist/main.js",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "npm run build && electron ."
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "electron": "^33.2.0",
+    "typescript": "^5.7.2"
+  }
+}
