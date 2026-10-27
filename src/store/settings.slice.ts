@@ -1,0 +1,65 @@
+import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { ApplicationSettings } from "../types";
+
+interface SettingsState {
+  settings: ApplicationSettings;
+  isLoading: boolean;
+  activeSubPageId: string | null;
+}
+
+const initialState: SettingsState = {
+  settings: {},
+  isLoading: false,
+  activeSubPageId: null,
+};
+
+export const loadSettings = createAsyncThunk("settings/load", async () => {
+  if (!window.panel?.settings) {
+    return {} as ApplicationSettings;
+  }
+  return await window.panel.settings.get();
+});
+
+export const updateSettings = createAsyncThunk(
+  "settings/update",
+  async (partial: Partial<ApplicationSettings>, { getState }) => {
+    const state = getState() as { settings: SettingsState };
+    const merged: ApplicationSettings = {
+      ...state.settings.settings,
+      ...partial,
+    };
+    if (window.panel?.settings) {
+      return await window.panel.settings.save(merged);
+    }
+    return merged;
+  }
+);
+
+export const settingsSlice = createSlice({
+  name: "settings",
+  initialState,
+  reducers: {
+    setActiveSubPage: (state, action: PayloadAction<string | null>) => {
+      state.activeSubPageId = action.payload;
+    },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(loadSettings.pending, (state) => {
+        state.isLoading = true;
+      })
+      .addCase(loadSettings.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.settings = action.payload;
+      })
+      .addCase(loadSettings.rejected, (state) => {
+        state.isLoading = false;
+      })
+      .addCase(updateSettings.fulfilled, (state, action) => {
+        state.settings = action.payload;
+      });
+  },
+});
+
+export const { setActiveSubPage } = settingsSlice.actions;
+export const settingsReducer = settingsSlice.reducer;

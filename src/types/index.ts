@@ -2,3 +2,4 @@ export * from "./app-page";
 export * from "./application-settings";
 export * from "./display-info";
 export * from "./objects";
+export * from "./settings-framework";

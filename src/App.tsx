@@ -1,8 +1,8 @@
 import React from "react";
-import { Gear, Grid, List, Speedometer2, XLg } from "react-bootstrap-icons";
+import { Gear, Grid, Speedometer2, XLg } from "react-bootstrap-icons";
 import { useAppDispatch, useAppSelector } from "./store/hooks";
-import { closeMenu, openMenu, setCurrentPage } from "./store";
-import { LayoutsPage, SettingsPage } from "./pages";
+import { closeMenu, setCurrentPage } from "./store";
+import { DashboardPage, LayoutsPage, SettingsPage } from "./pages";
 import { AppPage } from "./types";
 
 export function App(): React.JSX.Element {
@@ -12,17 +12,6 @@ export function App(): React.JSX.Element {
 
   return (
     <div className="vh-100 vw-100 position-relative overflow-hidden d-flex flex-column">
-      <div className="position-absolute top-0 end-0 p-3 z-3">
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label="Open menu"
-          onClick={() => dispatch(openMenu())}
-        >
-          <List size={26} />
-        </button>
-      </div>
-
       <div
         className={`position-fixed top-0 start-0 w-100 h-100 side-menu-backdrop ${
           isMenuOpen ? "open" : ""
@@ -31,7 +20,7 @@ export function App(): React.JSX.Element {
       />
 
       <aside
-        className={`position-fixed top-0 end-0 h-100 side-menu d-flex flex-column p-3 ${
+        className={`position-fixed top-0 start-0 h-100 side-menu d-flex flex-column p-3 ${
           isMenuOpen ? "open" : ""
         }`}
         aria-hidden={!isMenuOpen}
@@ -78,6 +67,7 @@ export function App(): React.JSX.Element {
       </aside>
 
       <main className="flex-grow-1 overflow-auto">
+        {currentPage === AppPage.Dashboard && <DashboardPage />}
         {currentPage === AppPage.Layouts && <LayoutsPage />}
         {currentPage === AppPage.Settings && <SettingsPage />}
       </main>

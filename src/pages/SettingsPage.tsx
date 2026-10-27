@@ -1,10 +1,87 @@
-import React from "react";
+import React, { useEffect, useMemo } from "react";
+import { ChevronRight, Sliders } from "react-bootstrap-icons";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { loadSettings, setActiveSubPage, updateSettings } from "../store";
+import { SettingsSubPage } from "../types";
+import { SettingsSubPageView } from "../components/settings";
+import { PageHeader } from "../components/PageHeader";
 
 export function SettingsPage(): React.JSX.Element {
+  const dispatch = useAppDispatch();
+  const settings = useAppSelector((state) => state.settings.settings);
+  const activeSubPageId = useAppSelector((state) => state.settings.activeSubPageId);
+
+  useEffect(() => {
+    dispatch(loadSettings());
+  }, [dispatch]);
+
+  const subPages: SettingsSubPage[] = useMemo(() => {
+    return [
+      {
+        id: "advanced",
+        title: "Advanced",
+        description: "Developer flags and experimental configurations",
+        icon: <Sliders size={18} />,
+        options: [
+          {
+            id: "debug-mode",
+            label: "Debug Mode",
+            description: "Enable verbose logging and diagnostic output",
+            type: "toggle",
+            value: Boolean(settings.isDebug),
+            onChange: (value: boolean) => {
+              dispatch(updateSettings({ isDebug: value }));
+            },
+          },
+        ],
+      },
+    ];
+  }, [settings.isDebug, dispatch]);
+
+  const activeSubPage = subPages.find((p) => p.id === activeSubPageId);
+
   return (
     <div className="container-fluid p-4">
-      <h1 className="h4 text-body mb-3">Settings</h1>
-      <p className="text-body-secondary">Application settings and preferences.</p>
+      <div className="page-container">
+        <PageHeader
+          title="Settings"
+          subtitle={
+            activeSubPage
+              ? `${activeSubPage.title} Settings — ${activeSubPage.description}`
+              : undefined
+          }
+          onBack={activeSubPage ? () => dispatch(setActiveSubPage(null)) : undefined}
+        />
+        {activeSubPage ? (
+          <SettingsSubPageView subPage={activeSubPage} />
+        ) : (
+          <div className="d-flex flex-column gap-2">
+            {subPages.map((subPage) => (
+              <button
+                key={subPage.id}
+                type="button"
+                className="settings-card-btn d-flex align-items-center justify-content-between p-3 px-4 rounded-3 text-body text-start"
+                onClick={() => dispatch(setActiveSubPage(subPage.id))}
+              >
+                <div className="d-flex align-items-center gap-3">
+                  {subPage.icon && (
+                    <div className="text-body-secondary">{subPage.icon}</div>
+                  )}
+                  <div>
+                    <div className="fw-medium text-body">{subPage.title}</div>
+                    {subPage.description && (
+                      <small className="text-body-secondary d-block mt-1">
+                        {subPage.description}
+                      </small>
+                    )}
+                  </div>
+                </div>
+                <ChevronRight size={15} className="text-body-secondary" />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

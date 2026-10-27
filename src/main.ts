@@ -1,5 +1,6 @@
-import { app, BrowserWindow } from "electron";
+import { app, BrowserWindow, ipcMain } from "electron";
 import * as path from "path";
+import { ApplicationSettings } from "./types";
 import { Services } from "./services";
 
 let services: Services | undefined;
@@ -35,6 +36,15 @@ function createWindow(): BrowserWindow {
 }
 
 app.whenReady().then(async () => {
+  ipcMain.handle("settings:get", () => {
+    return getServices().settings.getSettings();
+  });
+
+  ipcMain.handle("settings:save", (_event, settings: ApplicationSettings) => {
+    getServices().settings.saveSettings(settings);
+    return getServices().settings.getSettings();
+  });
+
   createWindow();
   services = new Services();
   await services.init();

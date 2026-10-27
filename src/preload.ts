@@ -1,4 +1,5 @@
-import { contextBridge } from "electron";
+import { contextBridge, ipcRenderer } from "electron";
+import { ApplicationSettings } from "./types";
 
 const api = {
   platform: process.platform,
@@ -6,6 +7,11 @@ const api = {
     electron: process.versions.electron,
     node: process.versions.node,
     chrome: process.versions.chrome,
+  },
+  settings: {
+    get: (): Promise<ApplicationSettings> => ipcRenderer.invoke("settings:get"),
+    save: (settings: ApplicationSettings): Promise<ApplicationSettings> =>
+      ipcRenderer.invoke("settings:save", settings),
   },
 };
 
