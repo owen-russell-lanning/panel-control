@@ -13,5 +13,6 @@ Do not add comments to the code unless absolutely necessary.
 ## General
 
 - Keep changes consistent with the existing structure, naming, and style.
+- Use explicit `public` accessibility modifier on class methods and properties if they are public.
 - Run `npm run typecheck` before considering a change complete.
 - Keep dependencies minimal; justify any new one.

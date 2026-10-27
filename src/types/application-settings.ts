@@ -1,4 +1,5 @@
 export interface ApplicationSettings {
-  windowId?: string
+  displayId?: number
+  isDebug?: boolean
 }
 

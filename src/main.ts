@@ -11,7 +11,7 @@ export function getServices(): Services {
   return services;
 }
 
-function createWindow(): void {
+function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 1024,
     height: 720,
@@ -27,11 +27,13 @@ function createWindow(): void {
   win.once("ready-to-show", () => win.show());
 
   void win.loadFile(path.join(__dirname, "..", "index.html"));
+  return win;
 }
 
-app.whenReady().then(() => {
-  services = new Services();
+app.whenReady().then(async () => {
   createWindow();
+  services = new Services();
+  await services.init();
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) {

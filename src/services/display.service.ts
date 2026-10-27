@@ -1,0 +1,67 @@
+import { BrowserWindow, screen } from "electron";
+import * as winston from "winston";
+import { DisplayInfo } from "../types";
+import { SettingsService } from "./settings.service";
+
+export class DisplayService {
+  constructor(
+    private readonly settingsService: SettingsService,
+    public readonly logger: winston.Logger
+  ) {}
+
+  public async init(): Promise<void> {
+  
+    const isDebug = this.settingsService.getSettings().isDebug
+    if(isDebug){
+      this.logger.info("Displays found: " + JSON.stringify(this.getDisplays().map(d => d.id)));
+    }
+
+    const currentId = this.settingsService.getSettings().displayId;
+    if (currentId === undefined) {
+      this.logger.info("No displayId configured");
+      return;
+    }
+    else if(isDebug){
+      this.logger.info("Using display with Id " + currentId)
+    }
+
+    this.switchToDisplay(currentId);
+  }
+
+  public switchToDisplay(displayId: number, window?: BrowserWindow): void {
+    const targetDisplay = screen
+      .getAllDisplays()
+      .find((d) => d.id === displayId);
+
+    if (!targetDisplay) {
+      this.logger.warn(`Display with id ${displayId} not found`);
+      return;
+    }
+
+    const win = window ?? BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
+    if (!win) {
+      this.logger.warn("No browser window available to move");
+      return;
+    }
+
+    const { x, y, width, height } = targetDisplay.bounds;
+    win.setBounds({ x, y, width, height });
+    this.logger.info(`Switched window to display ${displayId} at (${x}, ${y}, ${width}x${height})`);
+  }
+
+  public getDisplays(): DisplayInfo[] {
+
+    return screen.getAllDisplays().map((display) => ({
+      id: display.id,
+      resolution: {
+        width: display.size.width,
+        height: display.size.height,
+      },
+    }));
+
+  }
+
+  public getDisplay(id: number): DisplayInfo | undefined {
+    return this.getDisplays().find(d => d.id === id);
+  }
+}
