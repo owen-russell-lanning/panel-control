@@ -1,6 +1,7 @@
 import React from "react";
+import { DisplayInfo } from "./display-info";
 
-export type SettingOptionType = "toggle" | "color";
+export type SettingOptionType = "toggle" | "color" | "display";
 
 export interface SettingOptionBase {
   id: string;
@@ -20,7 +21,14 @@ export interface ColorSettingOption extends SettingOptionBase {
   value: string;
 }
 
-export type SettingOption = ToggleSettingOption | ColorSettingOption;
+export interface DisplaySettingOption extends SettingOptionBase {
+  type: "display";
+  value?: number;
+  displays: DisplayInfo[];
+  onChange: (displayId: number) => void;
+}
+
+export type SettingOption = ToggleSettingOption | ColorSettingOption | DisplaySettingOption;
 
 export interface SettingsSubPage {
   id: string;

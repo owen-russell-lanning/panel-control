@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import { ApplicationSettings } from "./types";
+import { ApplicationSettings, DisplayInfo } from "./types";
 
 const api = {
   platform: process.platform,
@@ -12,6 +12,9 @@ const api = {
     get: (): Promise<ApplicationSettings> => ipcRenderer.invoke("settings:get"),
     save: (settings: ApplicationSettings): Promise<ApplicationSettings> =>
       ipcRenderer.invoke("settings:save", settings),
+  },
+  display: {
+    list: (): Promise<DisplayInfo[]> => ipcRenderer.invoke("display:list"),
   },
 };
 

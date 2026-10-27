@@ -40,9 +40,27 @@ app.whenReady().then(async () => {
     return getServices().settings.getSettings();
   });
 
-  ipcMain.handle("settings:save", (_event, settings: ApplicationSettings) => {
-    getServices().settings.saveSettings(settings);
-    return getServices().settings.getSettings();
+  ipcMain.handle(
+    "settings:save",
+    (event, settings: ApplicationSettings) => {
+      const services = getServices();
+      const previous = services.settings.getSettings();
+      services.settings.saveSettings(settings);
+
+      if (
+        settings.displayId !== undefined &&
+        settings.displayId !== previous.displayId
+      ) {
+        const win = BrowserWindow.fromWebContents(event.sender);
+        services.display.switchToDisplay(settings.displayId, win ?? undefined);
+      }
+
+      return services.settings.getSettings();
+    }
+  );
+
+  ipcMain.handle("display:list", () => {
+    return getServices().display.getDisplays();
   });
 
   createWindow();

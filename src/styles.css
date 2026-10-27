@@ -327,3 +327,7 @@ body {
   width: 18px;
   height: 18px;
 }
+
+.setting-row-btn.selected {
+  border-color: rgba(255, 255, 255, 0.14);
+}

@@ -50,15 +50,18 @@ export class DisplayService {
   }
 
   public getDisplays(): DisplayInfo[] {
+    const primaryId = screen.getPrimaryDisplay().id;
 
-    return screen.getAllDisplays().map((display) => ({
+    return screen.getAllDisplays().map((display, index) => ({
       id: display.id,
+      label: display.label || `Display ${index + 1}`,
+      isPrimary: display.id === primaryId,
+      bounds: display.bounds,
       resolution: {
         width: display.size.width,
         height: display.size.height,
       },
     }));
-
   }
 
   public getDisplay(id: number): DisplayInfo | undefined {

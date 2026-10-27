@@ -1,7 +1,7 @@
-import React, { useMemo } from "react";
-import { ChevronRight, Palette, Sliders } from "react-bootstrap-icons";
+import React, { useEffect, useMemo } from "react";
+import { ChevronRight, Display, Palette, Sliders } from "react-bootstrap-icons";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
-import { setActiveSubPage, updateSettings } from "../store";
+import { loadDisplays, setActiveSubPage, updateSettings } from "../store";
 import { SettingsSubPage } from "../types";
 import { SettingsSubPageView } from "../components/settings";
 import { PageHeader } from "../components/PageHeader";
@@ -11,6 +11,11 @@ export function SettingsPage(): React.JSX.Element {
   const dispatch = useAppDispatch();
   const settings = useAppSelector((state) => state.settings.settings);
   const activeSubPageId = useAppSelector((state) => state.settings.activeSubPageId);
+  const displays = useAppSelector((state) => state.displays.displays);
+
+  useEffect(() => {
+    dispatch(loadDisplays());
+  }, [dispatch]);
 
   const subPages: SettingsSubPage[] = useMemo(() => {
     return [
@@ -26,6 +31,25 @@ export function SettingsPage(): React.JSX.Element {
             description: "Accent color used for highlights and active states",
             type: "color",
             value: settings.theme?.highlightColor ?? DEFAULT_HIGHLIGHT_COLOR,
+          },
+        ],
+      },
+      {
+        id: "displays",
+        title: "Displays",
+        description: "Choose which monitor the application is shown on",
+        icon: <Display size={18} />,
+        options: [
+          {
+            id: "display-id",
+            label: "Application display",
+            description: "The monitor used to show the application window",
+            type: "display",
+            value: settings.displayId,
+            displays,
+            onChange: (displayId: number) => {
+              dispatch(updateSettings({ displayId }));
+            },
           },
         ],
       },
@@ -48,7 +72,7 @@ export function SettingsPage(): React.JSX.Element {
         ],
       },
     ];
-  }, [settings.isDebug, settings.theme?.highlightColor, dispatch]);
+  }, [settings.isDebug, settings.theme?.highlightColor, settings.displayId, displays, dispatch]);
 
   const activeSubPage = subPages.find((p) => p.id === activeSubPageId);
 
