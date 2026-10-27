@@ -10,6 +10,11 @@ Do not add comments to the code unless absolutely necessary.
 - Do not restate what the code does.
 - Only comment when the *why* is non-obvious and cannot be expressed in code (e.g. a workaround for a specific bug, a constraint not visible locally, a required ordering).
 
+## State Management
+
+- Use Redux Toolkit (`@reduxjs/toolkit` and `react-redux`) for managing UI state.
+- Keep store slices in `src/store/` and use typed hooks `useAppDispatch` and `useAppSelector` from `src/store/hooks`.
+
 ## General
 
 - Keep changes consistent with the existing structure, naming, and style.
