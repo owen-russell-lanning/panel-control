@@ -1,5 +1,86 @@
 import React from "react";
+import { Gear, Grid, List, Speedometer2, XLg } from "react-bootstrap-icons";
+import { useAppDispatch, useAppSelector } from "./store/hooks";
+import { closeMenu, openMenu, setCurrentPage } from "./store";
+import { LayoutsPage, SettingsPage } from "./pages";
+import { AppPage } from "./types";
 
 export function App(): React.JSX.Element {
-  return <div className="vh-100 vw-100" />;
+  const dispatch = useAppDispatch();
+  const isMenuOpen = useAppSelector((state) => state.ui.isMenuOpen);
+  const currentPage = useAppSelector((state) => state.ui.currentPage);
+
+  return (
+    <div className="vh-100 vw-100 position-relative overflow-hidden d-flex flex-column">
+      <div className="position-absolute top-0 end-0 p-3 z-3">
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Open menu"
+          onClick={() => dispatch(openMenu())}
+        >
+          <List size={26} />
+        </button>
+      </div>
+
+      <div
+        className={`position-fixed top-0 start-0 w-100 h-100 side-menu-backdrop ${
+          isMenuOpen ? "open" : ""
+        }`}
+        onClick={() => dispatch(closeMenu())}
+      />
+
+      <aside
+        className={`position-fixed top-0 end-0 h-100 side-menu d-flex flex-column p-3 ${
+          isMenuOpen ? "open" : ""
+        }`}
+        aria-hidden={!isMenuOpen}
+      >
+        <div className="d-flex align-items-center justify-content-end mb-3">
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Close menu"
+            onClick={() => dispatch(closeMenu())}
+          >
+            <XLg size={16} />
+          </button>
+        </div>
+
+        <nav className="d-flex flex-column gap-1">
+          <button
+            type="button"
+            className={`menu-item-btn ${currentPage === AppPage.Dashboard ? "active" : ""}`}
+            onClick={() => dispatch(setCurrentPage(AppPage.Dashboard))}
+          >
+            <Speedometer2 size={18} />
+            <span>Dashboard</span>
+          </button>
+
+          <button
+            type="button"
+            className={`menu-item-btn ${currentPage === AppPage.Layouts ? "active" : ""}`}
+            onClick={() => dispatch(setCurrentPage(AppPage.Layouts))}
+          >
+            <Grid size={18} />
+            <span>Layouts</span>
+          </button>
+
+          <button
+            type="button"
+            className={`menu-item-btn ${currentPage === AppPage.Settings ? "active" : ""}`}
+            onClick={() => dispatch(setCurrentPage(AppPage.Settings))}
+          >
+            <Gear size={18} />
+            <span>Settings</span>
+          </button>
+        </nav>
+      </aside>
+
+      <main className="flex-grow-1 overflow-auto">
+        {currentPage === AppPage.Layouts && <LayoutsPage />}
+        {currentPage === AppPage.Settings && <SettingsPage />}
+      </main>
+    </div>
+  );
 }
