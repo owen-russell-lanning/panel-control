@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -7,12 +7,10 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'"
     />
     <title>Panel Control</title>
+    <link rel="stylesheet" href="./dist/renderer.bundle.css" />
   </head>
   <body>
-    <main>
-      <h1>Panel Control</h1>
-      <p id="status">Loading…</p>
-    </main>
-    <script src="./dist/renderer.js"></script>
+    <div id="root"></div>
+    <script src="./dist/renderer.bundle.js"></script>
   </body>
 </html>

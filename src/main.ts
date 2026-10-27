@@ -16,6 +16,8 @@ function createWindow(): BrowserWindow {
     width: 1024,
     height: 720,
     show: false,
+    frame: false,
+    autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -23,6 +25,8 @@ function createWindow(): BrowserWindow {
       sandbox: true,
     },
   });
+
+  win.setMenu(null);
 
   win.once("ready-to-show", () => win.show());
 

@@ -6,16 +6,24 @@
   "private": true,
   "license": "MIT",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build:electron": "tsc -p tsconfig.json",
+    "build:renderer": "esbuild src/renderer.tsx --bundle --outfile=dist/renderer.bundle.js --platform=browser --target=es2022 --sourcemap",
+    "build": "npm run build:electron && npm run build:renderer",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "start": "npm run build && electron ."
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "electron": "^33.2.0",
+    "esbuild": "^0.28.2",
     "typescript": "^5.7.2"
   },
   "dependencies": {
+    "bootstrap": "^5.3.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "winston": "^3.19.0"
   }
 }

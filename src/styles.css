@@ -1,0 +1,20 @@
+[data-bs-theme="dark"] {
+  --bs-body-bg: #000000;
+  --bs-body-bg-rgb: 0, 0, 0;
+  --bs-body-color: #e6edf3;
+  --bs-body-color-rgb: 230, 237, 243;
+  --bs-tertiary-bg: #0a0a0a;
+  --bs-tertiary-bg-rgb: 10, 10, 10;
+  --bs-secondary-bg: #121212;
+  --bs-secondary-bg-rgb: 18, 18, 18;
+  --bs-border-color: #1a1a1a;
+  --bs-border-color-translucent: rgba(255, 255, 255, 0.08);
+  --bs-dark: #000000;
+  --bs-dark-rgb: 0, 0, 0;
+}
+
+body {
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  user-select: none;
+}
