@@ -24,9 +24,13 @@ export const updateSettings = createAsyncThunk(
   "settings/update",
   async (partial: Partial<ApplicationSettings>, { getState }) => {
     const state = getState() as { settings: SettingsState };
+    const current = state.settings.settings;
     const merged: ApplicationSettings = {
-      ...state.settings.settings,
+      ...current,
       ...partial,
+      ...(partial.theme || current.theme
+        ? { theme: { ...current.theme, ...partial.theme } }
+        : {}),
     };
     if (window.panel?.settings) {
       return await window.panel.settings.save(merged);

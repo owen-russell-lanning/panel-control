@@ -1,5 +1,6 @@
 import React from "react";
 import { SettingOption } from "../../types";
+import { SettingColorOptionView } from "./SettingColorOptionView";
 import { SettingToggleOptionView } from "./SettingToggleOptionView";
 
 interface Props {
@@ -10,5 +11,7 @@ export function SettingOptionView({ option }: Props): React.JSX.Element {
   switch (option.type) {
     case "toggle":
       return <SettingToggleOptionView option={option} />;
+    case "color":
+      return <SettingColorOptionView option={option} />;
   }
 }

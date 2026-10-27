@@ -25,6 +25,7 @@
     "bootstrap": "^5.3.8",
     "react": "^19.3.1",
     "react-bootstrap-icons": "^1.11.6",
+    "react-colorful": "^5.8.1",
     "react-dom": "^19.3.1",
     "react-redux": "^9.3.0",
     "winston": "^3.19.0"

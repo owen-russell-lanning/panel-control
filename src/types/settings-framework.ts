@@ -1,6 +1,6 @@
 import React from "react";
 
-export type SettingOptionType = "toggle";
+export type SettingOptionType = "toggle" | "color";
 
 export interface SettingOptionBase {
   id: string;
@@ -15,7 +15,12 @@ export interface ToggleSettingOption extends SettingOptionBase {
   onChange: (value: boolean) => void;
 }
 
-export type SettingOption = ToggleSettingOption;
+export interface ColorSettingOption extends SettingOptionBase {
+  type: "color";
+  value: string;
+}
+
+export type SettingOption = ToggleSettingOption | ColorSettingOption;
 
 export interface SettingsSubPage {
   id: string;

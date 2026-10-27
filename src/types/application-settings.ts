@@ -1,5 +1,9 @@
+export interface ThemeSettings {
+  highlightColor?: string
+}
+
 export interface ApplicationSettings {
   displayId?: number
   isDebug?: boolean
+  theme?: ThemeSettings
 }
-

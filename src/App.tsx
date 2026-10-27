@@ -1,14 +1,33 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Gear, Grid, Speedometer2, XLg } from "react-bootstrap-icons";
 import { useAppDispatch, useAppSelector } from "./store/hooks";
-import { closeMenu, setCurrentPage } from "./store";
+import { closeMenu, loadSettings, setCurrentPage } from "./store";
 import { DashboardPage, LayoutsPage, SettingsPage } from "./pages";
+import { ColorPickerPanel } from "./components/ColorPickerPanel";
 import { AppPage } from "./types";
+import { DEFAULT_HIGHLIGHT_COLOR, hexToRgbTriplet } from "./utils/color.util";
 
 export function App(): React.JSX.Element {
   const dispatch = useAppDispatch();
   const isMenuOpen = useAppSelector((state) => state.ui.isMenuOpen);
   const currentPage = useAppSelector((state) => state.ui.currentPage);
+  const isColorPickerOpen = useAppSelector((state) => state.ui.isColorPickerOpen);
+  const highlightColor = useAppSelector(
+    (state) => state.settings.settings.theme?.highlightColor
+  );
+
+  useEffect(() => {
+    dispatch(loadSettings());
+  }, [dispatch]);
+
+  useEffect(() => {
+    const color = highlightColor ?? DEFAULT_HIGHLIGHT_COLOR;
+    document.documentElement.style.setProperty("--bs-primary", color);
+    document.documentElement.style.setProperty(
+      "--bs-primary-rgb",
+      hexToRgbTriplet(color)
+    );
+  }, [highlightColor]);
 
   return (
     <div className="vh-100 vw-100 position-relative overflow-hidden d-flex flex-column">
@@ -71,6 +90,8 @@ export function App(): React.JSX.Element {
         {currentPage === AppPage.Layouts && <LayoutsPage />}
         {currentPage === AppPage.Settings && <SettingsPage />}
       </main>
+
+      {isColorPickerOpen && <ColorPickerPanel />}
     </div>
   );
 }

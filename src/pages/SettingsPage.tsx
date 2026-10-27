@@ -1,22 +1,34 @@
-import React, { useEffect, useMemo } from "react";
-import { ChevronRight, Sliders } from "react-bootstrap-icons";
+import React, { useMemo } from "react";
+import { ChevronRight, Palette, Sliders } from "react-bootstrap-icons";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
-import { loadSettings, setActiveSubPage, updateSettings } from "../store";
+import { setActiveSubPage, updateSettings } from "../store";
 import { SettingsSubPage } from "../types";
 import { SettingsSubPageView } from "../components/settings";
 import { PageHeader } from "../components/PageHeader";
+import { DEFAULT_HIGHLIGHT_COLOR } from "../utils/color.util";
 
 export function SettingsPage(): React.JSX.Element {
   const dispatch = useAppDispatch();
   const settings = useAppSelector((state) => state.settings.settings);
   const activeSubPageId = useAppSelector((state) => state.settings.activeSubPageId);
 
-  useEffect(() => {
-    dispatch(loadSettings());
-  }, [dispatch]);
-
   const subPages: SettingsSubPage[] = useMemo(() => {
     return [
+      {
+        id: "theme",
+        title: "Theme",
+        description: "Colors and appearance of the application",
+        icon: <Palette size={18} />,
+        options: [
+          {
+            id: "highlight-color",
+            label: "Highlight color",
+            description: "Accent color used for highlights and active states",
+            type: "color",
+            value: settings.theme?.highlightColor ?? DEFAULT_HIGHLIGHT_COLOR,
+          },
+        ],
+      },
       {
         id: "advanced",
         title: "Advanced",
@@ -36,7 +48,7 @@ export function SettingsPage(): React.JSX.Element {
         ],
       },
     ];
-  }, [settings.isDebug, dispatch]);
+  }, [settings.isDebug, settings.theme?.highlightColor, dispatch]);
 
   const activeSubPage = subPages.find((p) => p.id === activeSubPageId);
 
