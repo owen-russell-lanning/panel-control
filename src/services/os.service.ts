@@ -1,0 +1,21 @@
+import * as winston from "winston";
+import { createChildLogger } from "../utils";
+import { ArchOsService } from "./arch-os.service";
+import { WindowsOsService } from "./windows-os.service";
+
+export interface OsService {
+  getCpuUsage(): number;
+}
+
+export function createOsService(parentLogger: winston.Logger): OsService {
+  switch (process.platform) {
+    case "linux":
+      return new ArchOsService(createChildLogger(parentLogger, ArchOsService));
+    case "win32":
+      return new WindowsOsService(
+        createChildLogger(parentLogger, WindowsOsService)
+      );
+    default:
+      throw new Error(`Unsupported platform: ${process.platform}`);
+  }
+}

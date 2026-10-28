@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import { ApplicationSettings, DisplayInfo } from "./types";
+import { ApplicationSettings, DisplayInfo, Layout } from "./types";
 
 const api = {
   platform: process.platform,
@@ -15,6 +15,13 @@ const api = {
   },
   display: {
     list: (): Promise<DisplayInfo[]> => ipcRenderer.invoke("display:list"),
+  },
+  layout: {
+    list: (): Promise<Layout[]> => ipcRenderer.invoke("layout:list"),
+    get: (id: string): Promise<Layout | undefined> =>
+      ipcRenderer.invoke("layout:get", id),
+    save: (layout: Layout): Promise<Layout> =>
+      ipcRenderer.invoke("layout:save", layout),
   },
 };
 

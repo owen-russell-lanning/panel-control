@@ -1,6 +1,6 @@
 import { app, BrowserWindow, ipcMain } from "electron";
 import * as path from "path";
-import { ApplicationSettings } from "./types";
+import { ApplicationSettings, Layout } from "./types";
 import { Services } from "./services";
 
 let services: Services | undefined;
@@ -61,6 +61,18 @@ app.whenReady().then(async () => {
 
   ipcMain.handle("display:list", () => {
     return getServices().display.getDisplays();
+  });
+
+  ipcMain.handle("layout:list", () => {
+    return getServices().layouts.getLayouts();
+  });
+
+  ipcMain.handle("layout:get", (_event, id: string) => {
+    return getServices().layouts.getLayout(id);
+  });
+
+  ipcMain.handle("layout:save", (_event, layout: Layout) => {
+    return getServices().layouts.saveLayout(layout);
   });
 
   createWindow();

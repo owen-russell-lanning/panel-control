@@ -205,6 +205,32 @@ body {
   font-size: 0.8rem;
 }
 
+.page-title-input {
+  width: 100%;
+  padding: 10px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  outline: none;
+  box-shadow: none;
+  background-color: rgba(255, 255, 255, 0.02);
+  color: #f0f6fc;
+  caret-color: var(--bs-primary, #0d6efd);
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.page-title-input:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.page-title-input:focus {
+  background-color: rgba(255, 255, 255, 0.07);
+  border-color: var(--bs-primary, #0d6efd);
+}
+
 .settings-card-btn {
   width: 100%;
   transition: border-color 0.15s ease;
@@ -330,4 +356,146 @@ body {
 
 .setting-row-btn.selected {
   border-color: rgba(255, 255, 255, 0.14);
+}
+
+.page-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  color: var(--bs-body-color);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.page-action-btn:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.page-action-btn.active {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.page-action-btn:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1070;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+}
+
+.dialog-panel {
+  width: calc(100% - 32px);
+  max-width: 480px;
+  background-color: rgba(14, 14, 18, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(12px);
+}
+
+.dialog-panel.wide {
+  max-width: 720px;
+}
+
+.dialog-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.dialog-tab {
+  padding: 8px 14px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--bs-body-color);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.dialog-tab:hover {
+  color: #ffffff;
+}
+
+.dialog-tab.active {
+  color: #f0f6fc;
+  border-bottom-color: var(--bs-primary, #0d6efd);
+}
+
+.dialog-confirm-btn {
+  background-color: var(--bs-warning, #ffc107);
+  border-color: var(--bs-warning, #ffc107);
+  color: #212529;
+}
+
+.dialog-confirm-btn:hover {
+  background-color: #ffca2c;
+  border-color: #ffca2c;
+  color: #212529;
+}
+
+.page-fill {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.layout-grid {
+  --layout-cell-size: 72px;
+  --layout-grid-gap: 8px;
+
+  display: grid;
+  grid-template-columns: repeat(var(--layout-grid-columns, 8), minmax(0, 1fr));
+  grid-auto-rows: var(--layout-cell-size);
+  grid-auto-flow: dense;
+  gap: var(--layout-grid-gap);
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.layout-grid-segment {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px;
+  min-width: 0;
+}
+
+.layout-grid-segment-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.layout-grid-segment-header {
+  max-width: 100%;
+  padding-right: 20px;
+  min-width: 0;
+  text-transform: uppercase;
 }

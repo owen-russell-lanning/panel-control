@@ -1,0 +1,146 @@
+import React, { useState } from "react";
+import { Check2, Plus, Star } from "react-bootstrap-icons";
+import { PageHeader } from "../components/PageHeader";
+import { AddSegmentDialog } from "../components/AddSegmentDialog";
+import { ConfirmDialog } from "../components/ConfirmDialog";
+import { LayoutGrid } from "../components/LayoutGrid";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { closeLayoutEditor, saveLayout, updateSettings } from "../store";
+import {
+  SEGMENT_CATALOG,
+  Segment,
+} from "../segments";
+import { LayoutSegment } from "../types";
+
+const createSegmentId = (): string =>
+  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+const getSegmentDefinition = (type: string): Segment | undefined =>
+  SEGMENT_CATALOG.find((definition) => definition.id === type);
+
+const getSegmentName = (type: string): string =>
+  getSegmentDefinition(type)?.name ?? type;
+
+export function LayoutEditorPage(): React.JSX.Element {
+  const dispatch = useAppDispatch();
+  const editingLayout = useAppSelector((state) =>
+    state.layouts.layouts.find(
+      (layout) => layout.id === state.layouts.editingLayoutId
+    )
+  );
+  const mainLayoutId = useAppSelector(
+    (state) => state.settings.settings.mainLayoutId
+  );
+  const [name, setName] = useState(editingLayout?.name ?? "New layout");
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [segmentToRemove, setSegmentToRemove] =
+    useState<LayoutSegment | null>(null);
+  const isMainLayout = editingLayout?.id === mainLayoutId;
+
+  const handleBack = () => {
+    if (editingLayout) {
+      dispatch(
+        saveLayout({
+          ...editingLayout,
+          name: name.trim() || "New layout",
+        })
+      );
+    }
+    dispatch(closeLayoutEditor());
+  };
+
+  const handleAddSegment = (definition: Segment) => {
+    if (!editingLayout) {
+      return;
+    }
+    const segment: LayoutSegment = {
+      id: createSegmentId(),
+      type: definition.id,
+      cellWidth: definition.cellWidth,
+      cellHeight: definition.cellHeight,
+    };
+    dispatch(
+      saveLayout({
+        ...editingLayout,
+        segments: [...editingLayout.segments, segment],
+      })
+    );
+    setIsAddDialogOpen(false);
+  };
+
+  const handleRemoveSegment = () => {
+    if (!editingLayout || !segmentToRemove) {
+      return;
+    }
+    dispatch(
+      saveLayout({
+        ...editingLayout,
+        segments: editingLayout.segments.filter(
+          (segment) => segment.id !== segmentToRemove.id
+        ),
+      })
+    );
+    setSegmentToRemove(null);
+  };
+
+  return (
+    <div className="container-fluid p-4 page-fill">
+      <PageHeader
+        onBack={handleBack}
+        title={
+          <input
+            type="text"
+            className="page-title-input"
+            aria-label="Layout name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            autoFocus
+          />
+        }
+      />
+      <div className="d-flex align-items-center gap-2 mb-3">
+        <button
+          type="button"
+          className="page-action-btn"
+          onClick={() => setIsAddDialogOpen(true)}
+        >
+          <Plus size={16} />
+          Add segment
+        </button>
+        <button
+          type="button"
+          className={`page-action-btn ${isMainLayout ? "active" : ""}`}
+          aria-pressed={isMainLayout}
+          disabled={!editingLayout || isMainLayout}
+          onClick={() =>
+            editingLayout &&
+            dispatch(updateSettings({ mainLayoutId: editingLayout.id }))
+          }
+        >
+          {isMainLayout ? <Check2 size={16} /> : <Star size={16} />}
+          {isMainLayout ? "Main layout" : "Set as main"}
+        </button>
+      </div>
+      <LayoutGrid
+        segments={editingLayout?.segments ?? []}
+        onRemoveSegment={setSegmentToRemove}
+      />
+      {isAddDialogOpen && (
+        <AddSegmentDialog
+          onAdd={handleAddSegment}
+          onClose={() => setIsAddDialogOpen(false)}
+        />
+      )}
+      {segmentToRemove && (
+        <ConfirmDialog
+          title="Remove segment?"
+          message={`Are you sure you want to remove ${getSegmentName(
+            segmentToRemove.type
+          )} from this layout?`}
+          onConfirm={handleRemoveSegment}
+          onClose={() => setSegmentToRemove(null)}
+        />
+      )}
+    </div>
+  );
+}

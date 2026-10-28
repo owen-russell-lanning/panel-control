@@ -15,6 +15,13 @@ Do not add comments to the code unless absolutely necessary.
 - Use Redux Toolkit (`@reduxjs/toolkit` and `react-redux`) for managing UI state.
 - Keep store slices in `src/store/` and use typed hooks `useAppDispatch` and `useAppSelector` from `src/store/hooks`.
 
+## Segment Definitions
+
+- Every segment definition lives in its own file under `src/segments/`, named `<segment-id>.segment.ts` (e.g. `cpu-usage.segment.ts`).
+- The abstract base class `Segment` and the `SegmentCategory` type live in `src/segments/segment.ts`.
+- A segment file exports a single class extending `Segment`; it is registered as an instance in `src/segments/segment-catalog.ts`.
+- Re-export new segment files from `src/segments/index.ts` and import segments from `"../segments"`.
+
 ## General
 
 - Keep changes consistent with the existing structure, naming, and style.

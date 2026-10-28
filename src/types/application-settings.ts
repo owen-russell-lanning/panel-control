@@ -5,5 +5,6 @@ export interface ThemeSettings {
 export interface ApplicationSettings {
   displayId?: number
   isDebug?: boolean
+  mainLayoutId?: string
   theme?: ThemeSettings
 }
