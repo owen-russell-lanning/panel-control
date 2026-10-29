@@ -3,7 +3,7 @@ import * as winston from "winston";
 import { CpuInfo, MemoryInfo, OsService } from "./os.service";
 
 const CPU_INFO_COMMAND =
-  '$processors = Get-CimInstance Win32_Processor; $usage = ($processors | Measure-Object LoadPercentage -Average).Average; $speed = ($processors | Measure-Object CurrentClockSpeed -Average).Average; "$usage,$speed"';
+  '$processors = Get-CimInstance Win32_Processor; $coreUsage = @(Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor | Where-Object { $_.Name -ne "_Total" } | Sort-Object { [int]$_.Name } | ForEach-Object { $_.PercentProcessorTime }); [PSCustomObject]@{ Usage = ($processors | Measure-Object LoadPercentage -Average).Average; SpeedMHz = ($processors | Measure-Object CurrentClockSpeed -Average).Average; CoreUsage = $coreUsage } | ConvertTo-Json -Compress';
 const MEMORY_INFO_COMMAND =
   '$memory = Get-CimInstance Win32_OperatingSystem; "$($memory.TotalVisibleMemorySize),$($memory.FreePhysicalMemory)"';
 
@@ -17,17 +17,31 @@ export class WindowsOsService implements OsService {
         "-Command",
         CPU_INFO_COMMAND,
       ], { encoding: "utf-8", timeout: 5000 });
-      const [usageText, speedText] = output.trim().split(",");
-      const usage = Number(usageText);
-      const speedMHz = Number(speedText);
+      const parsed = JSON.parse(output.trim()) as {
+        Usage: number;
+        SpeedMHz: number;
+        CoreUsage: number | number[];
+      };
+      const usage = Number(parsed.Usage);
+      const speedMHz = Number(parsed.SpeedMHz);
       if (!Number.isFinite(usage) || !Number.isFinite(speedMHz)) {
         this.logger.warn(`Unexpected cpu info output: ${output}`);
-        return { usage: 0, speedMHz: 0 };
+        return { usage: 0, speedMHz: 0, coreUsage: [] };
       }
-      return { usage, speedMHz };
+      const coreUsage = Array.isArray(parsed.CoreUsage)
+        ? parsed.CoreUsage
+        : [parsed.CoreUsage];
+      return {
+        usage,
+        speedMHz,
+        coreUsage: coreUsage
+          .map(Number)
+          .filter(Number.isFinite)
+          .map((value) => Math.max(0, Math.min(100, value))),
+      };
     } catch (error) {
       this.logger.warn(`Failed to read cpu info: ${error}`);
-      return { usage: 0, speedMHz: 0 };
+      return { usage: 0, speedMHz: 0, coreUsage: [] };
     }
   }
 

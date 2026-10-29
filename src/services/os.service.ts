@@ -11,6 +11,7 @@ export interface OsService {
 export interface CpuInfo {
   usage: number;
   speedMHz: number;
+  coreUsage: number[];
 }
 
 export interface MemoryInfo {

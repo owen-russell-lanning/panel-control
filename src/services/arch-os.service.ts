@@ -7,8 +7,19 @@ interface CpuTimes {
   total: number;
 }
 
+function calculateUsage(previous: CpuTimes | undefined, current: CpuTimes | undefined): number {
+  if (!previous || !current) {
+    return 0;
+  }
+  const totalDelta = current.total - previous.total;
+  if (totalDelta <= 0) {
+    return 0;
+  }
+  return Math.max(0, Math.min(100, 100 * (1 - (current.idle - previous.idle) / totalDelta)));
+}
+
 export class ArchOsService implements OsService {
-  private previousTimes: CpuTimes;
+  private previousTimes: Map<string, CpuTimes>;
 
   constructor(public readonly logger: winston.Logger) {
     this.previousTimes = ArchOsService.readCpuTimes();
@@ -16,21 +27,29 @@ export class ArchOsService implements OsService {
 
   public getCpuInfo(): CpuInfo {
     const currentTimes = ArchOsService.readCpuTimes();
-    const totalDelta = currentTimes.total - this.previousTimes.total;
-    const idleDelta = currentTimes.idle - this.previousTimes.idle;
+    const usage = calculateUsage(
+      this.previousTimes.get("cpu"),
+      currentTimes.get("cpu")
+    );
+    const coreUsage = [...currentTimes.entries()]
+      .filter(([name]) => /^cpu\d+$/.test(name))
+      .sort(([left], [right]) => Number(left.slice(3)) - Number(right.slice(3)))
+      .map(([name, times]) =>
+        calculateUsage(this.previousTimes.get(name), times)
+      );
     this.previousTimes = currentTimes;
 
-    const cpuInfo = fs.readFileSync("/proc/cpuinfo", "utf-8");
-    const speeds = [...cpuInfo.matchAll(/^cpu MHz\s*:\s*([\d.]+)/gm)]
+    const processorInfo = fs.readFileSync("/proc/cpuinfo", "utf-8");
+    const speeds = [...processorInfo.matchAll(/^cpu MHz\s*:\s*([\d.]+)/gm)]
       .map((match) => Number(match[1]))
       .filter(Number.isFinite);
     return {
-      usage:
-        totalDelta > 0 ? 100 * (1 - idleDelta / totalDelta) : 0,
+      usage,
       speedMHz:
         speeds.length > 0
           ? speeds.reduce((sum, speed) => sum + speed, 0) / speeds.length
           : 0,
+      coreUsage,
     };
   }
 
@@ -47,14 +66,20 @@ export class ArchOsService implements OsService {
     };
   }
 
-  private static readCpuTimes(): CpuTimes {
-    const line = fs.readFileSync("/proc/stat", "utf-8").split("\n", 1)[0];
-    const values = line
-      .split(/\s+/)
-      .slice(1)
-      .map((value) => Number(value));
-    const idle = values[3] + values[4];
-    const total = values.reduce((sum, value) => sum + value, 0);
-    return { idle, total };
+  private static readCpuTimes(): Map<string, CpuTimes> {
+    const cpuTimes = new Map<string, CpuTimes>();
+    const lines = fs.readFileSync("/proc/stat", "utf-8").split("\n");
+    for (const line of lines) {
+      const match = line.match(/^(cpu\d*)\s+(.+)$/);
+      if (!match) {
+        continue;
+      }
+      const values = match[2].trim().split(/\s+/).map(Number);
+      cpuTimes.set(match[1], {
+        idle: values[3] + (values[4] ?? 0),
+        total: values.reduce((sum, value) => sum + value, 0),
+      });
+    }
+    return cpuTimes;
   }
 }

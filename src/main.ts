@@ -48,6 +48,11 @@ function createWindow(): BrowserWindow {
   win.setMenu(null);
 
   win.once("ready-to-show", () => win.show());
+  if (process.env.PANEL_DEV === "1") {
+    win.webContents.once("did-finish-load", () => {
+      win.webContents.openDevTools({ mode: "detach" });
+    });
+  }
 
   void win.loadFile(path.join(__dirname, "..", "index.html"));
   return win;

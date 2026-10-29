@@ -15,6 +15,9 @@ export class SystemMetricsService {
     return {
       cpuUsage: Math.round(cpuInfo.usage * 10) / 10,
       cpuSpeedMHz: Math.round(cpuInfo.speedMHz * 10) / 10,
+      cpuCoreUsages: cpuInfo.coreUsage.map((usage) =>
+        Math.round(usage * 10) / 10
+      ),
       memoryUsage:
         memoryInfo.totalBytes > 0
           ? Math.round((memoryInfo.usedBytes / memoryInfo.totalBytes) * 1000) / 10

@@ -39,11 +39,16 @@ export function LayoutGrid({
         const definition = getSegmentDefinition(segment.type);
         const renderer = resolveSegmentRenderer(definition, segment);
         const segmentName = definition?.name ?? segment.type;
+        const useDefinitionSize = segment.type === "cpu-core-usage";
         const cellWidth = clampCellWidth(
-          segment.cellWidth ?? definition?.cellWidth ?? 1
+          useDefinitionSize
+            ? definition?.cellWidth ?? segment.cellWidth ?? 1
+            : segment.cellWidth ?? definition?.cellWidth ?? 1
         );
         const cellHeight = clampCellHeight(
-          segment.cellHeight ?? definition?.cellHeight ?? 1
+          useDefinitionSize
+            ? definition?.cellHeight ?? segment.cellHeight ?? 1
+            : segment.cellHeight ?? definition?.cellHeight ?? 1
         );
         const SegmentIcon = definition?.icon;
         const SegmentComponent = renderer?.component;
