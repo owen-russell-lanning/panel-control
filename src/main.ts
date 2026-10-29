@@ -1,9 +1,27 @@
 import { app, BrowserWindow, ipcMain } from "electron";
+import { watch } from "fs";
 import * as path from "path";
 import { ApplicationSettings, Layout } from "./types";
 import { Services } from "./services";
 
 let services: Services | undefined;
+
+if (process.env.PANEL_DEV === "1") {
+  let reloadTimer: NodeJS.Timeout | undefined;
+  watch(__dirname, (_event, filename) => {
+    if (!filename?.startsWith("renderer.bundle.")) {
+      return;
+    }
+    clearTimeout(reloadTimer);
+    reloadTimer = setTimeout(() => {
+      for (const win of BrowserWindow.getAllWindows()) {
+        if (!win.isDestroyed()) {
+          win.webContents.reload();
+        }
+      }
+    }, 100);
+  });
+}
 
 export function getServices(): Services {
   if (!services) {

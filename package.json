@@ -9,6 +9,7 @@
     "build:electron": "tsc -p tsconfig.json",
     "build:renderer": "esbuild src/renderer.tsx --bundle --outfile=dist/renderer.bundle.js --platform=browser --target=es2022 --sourcemap",
     "build": "npm run build:electron && npm run build:renderer",
+    "dev": "node scripts/dev.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "start": "npm run build && electron ."
   },
