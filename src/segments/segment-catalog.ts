@@ -1,7 +1,9 @@
 import { Segment, SegmentCategory } from "./segment";
 import { CpuUsageSegment } from "./cpu-usage.segment";
+import { CpuTemperatureSegment } from "./cpu-temperature.segment";
 import { CpuCoreUsageSegment } from "./cpu-core-usage.segment";
 import { DiskUsageSegment } from "./disk-usage.segment";
+import { GpuTemperatureSegment } from "./gpu-temperature.segment";
 import { MemoryUsageSegment } from "./memory-usage.segment";
 
 export const SEGMENT_CATEGORIES: { id: SegmentCategory; label: string }[] = [
@@ -11,6 +13,8 @@ export const SEGMENT_CATEGORIES: { id: SegmentCategory; label: string }[] = [
 
 export const SEGMENT_CATALOG: Segment[] = [
   new CpuUsageSegment(),
+  new CpuTemperatureSegment(),
+  new GpuTemperatureSegment(),
   new CpuCoreUsageSegment(),
   new DiskUsageSegment(),
   new MemoryUsageSegment(),

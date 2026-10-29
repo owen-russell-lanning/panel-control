@@ -1,5 +1,5 @@
 import React from "react";
-import { HddNetwork } from "react-bootstrap-icons";
+import { Hdd, HddNetwork } from "react-bootstrap-icons";
 import { useDiskUsageMetrics } from "./disk-usage.widget";
 
 export function DiskUsageFullBarRenderer(): React.JSX.Element {
@@ -28,6 +28,9 @@ export function DiskUsageFullBarRenderer(): React.JSX.Element {
               className="disk-usage-network-icon"
               aria-hidden="true"
             />
+          )}
+          {disk && !isNetworkDisk && (
+            <Hdd className="disk-usage-network-icon" aria-hidden="true" />
           )}
           <span className="disk-usage-full-bar-name" title={label}>
             {label}

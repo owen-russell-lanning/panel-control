@@ -6,6 +6,8 @@ import { WindowsOsService } from "./windows-os.service";
 
 export interface OsService {
   getCpuInfo(): CpuInfo;
+  getCpuTemperatureC(): number | null;
+  getGpuTemperatureC(): number | null;
   getMemoryInfo(): MemoryInfo;
   getDisks(): DiskInfo[];
 }

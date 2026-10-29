@@ -64,6 +64,131 @@ export class ArchOsService implements OsService {
     };
   }
 
+  public getCpuTemperatureC(): number | null {
+    const temperatures: number[] = [];
+    try {
+    } catch (error) {
+      this.logger.debug(`Unable to enumerate GPU DRM sensors: ${error}`);
+    }
+    try {
+      for (const sensor of fs.readdirSync("/sys/class/hwmon")) {
+        const sensorPath = `/sys/class/hwmon/${sensor}`;
+        let sensorName: string;
+        try {
+          sensorName = fs.readFileSync(`${sensorPath}/name`, "utf-8").trim();
+        } catch {
+          continue;
+        }
+        if (!/^(coretemp|k10temp|zenpower|cpu)/i.test(sensorName)) {
+          continue;
+        }
+        for (const file of fs.readdirSync(sensorPath)) {
+          if (/^temp\d+_input$/.test(file)) {
+            const temperature = this.readTemperatureC(`${sensorPath}/${file}`);
+            if (temperature !== null) {
+              temperatures.push(temperature);
+            }
+          }
+        }
+      }
+    } catch (error) {
+      this.logger.debug(`Unable to enumerate CPU hwmon sensors: ${error}`);
+    }
+    try {
+      for (const zone of fs.readdirSync("/sys/class/thermal")) {
+        if (!/^thermal_zone\d+$/.test(zone)) {
+          continue;
+        }
+        const zonePath = `/sys/class/thermal/${zone}`;
+        let type: string;
+        try {
+          type = fs.readFileSync(`${zonePath}/type`, "utf-8").trim();
+        } catch {
+          continue;
+        }
+        if (!/(cpu|package)/i.test(type)) {
+          continue;
+        }
+        const temperature = this.readTemperatureC(`${zonePath}/temp`);
+        if (temperature !== null) {
+          temperatures.push(temperature);
+        }
+      }
+    } catch (error) {
+      this.logger.debug(`Unable to enumerate CPU thermal zones: ${error}`);
+    }
+
+    return temperatures.length > 0
+      ? Math.round(Math.max(...temperatures) * 10) / 10
+      : null;
+  }
+
+  public getGpuTemperatureC(): number | null {
+    const temperatures: number[] = [];
+    try {
+      for (const card of fs.readdirSync("/sys/class/drm")) {
+        if (!/^card\d+$/.test(card)) {
+          continue;
+        }
+        const hwmonPath = `/sys/class/drm/${card}/device/hwmon`;
+        try {
+          for (const sensor of fs.readdirSync(hwmonPath)) {
+            this.collectSensorTemperatures(`${hwmonPath}/${sensor}`, temperatures);
+          }
+        } catch (error) {
+          this.logger.debug(
+            `Unable to enumerate GPU sensors for ${card}: ${error}`
+          );
+        }
+      }
+    } catch (error) {
+      this.logger.debug(`Unable to enumerate GPU DRM sensors: ${error}`);
+    }
+    try {
+      for (const sensor of fs.readdirSync("/sys/class/hwmon")) {
+        const sensorPath = `/sys/class/hwmon/${sensor}`;
+        let sensorName: string;
+        try {
+          sensorName = fs.readFileSync(`${sensorPath}/name`, "utf-8").trim();
+        } catch {
+          continue;
+        }
+        if (/^(amdgpu|nouveau|nvidia|i915|xe|radeon|gpu)/i.test(sensorName)) {
+          this.collectSensorTemperatures(sensorPath, temperatures);
+        }
+      }
+    } catch (error) {
+      this.logger.debug(`Unable to enumerate GPU hwmon sensors: ${error}`);
+    }
+    try {
+      for (const zone of fs.readdirSync("/sys/class/thermal")) {
+        if (!/^thermal_zone\d+$/.test(zone)) {
+          continue;
+        }
+        const zonePath = `/sys/class/thermal/${zone}`;
+        let type: string;
+        try {
+          type = fs.readFileSync(`${zonePath}/type`, "utf-8").trim();
+        } catch {
+          continue;
+        }
+        if (!/gpu/i.test(type)) {
+          continue;
+        }
+        const temperature = this.readTemperatureC(`${zonePath}/temp`);
+        if (temperature !== null) {
+          temperatures.push(temperature);
+        }
+      }
+    } catch (error) {
+      this.logger.debug(`Unable to enumerate GPU thermal zones: ${error}`);
+    }
+
+    return temperatures.length > 0
+      ? Math.round(Math.max(...temperatures) * 10) / 10
+      : null;
+  }
+
   public getMemoryInfo(): MemoryInfo {
     const memoryInfo = fs.readFileSync("/proc/meminfo", "utf-8");
     const totalKb = Number(memoryInfo.match(/^MemTotal:\s+(\d+)/m)?.[1]);
@@ -239,6 +364,38 @@ export class ArchOsService implements OsService {
         `Unable to enumerate GVFS shares at ${mountpoint}: ${error}`
       );
       return [mountpoint];
+    }
+  }
+
+  private readTemperatureC(path: string): number | null {
+    try {
+      const temperature = Number(fs.readFileSync(path, "utf-8").trim()) / 1000;
+      return Number.isFinite(temperature) &&
+        temperature >= 0 &&
+        temperature <= 150
+        ? temperature
+        : null;
+    } catch (error) {
+      this.logger.debug(
+        `Unable to read CPU temperature from ${path}: ${error}`
+      );
+      return null;
+    }
+  }
+
+  private collectSensorTemperatures(path: string, temperatures: number[]): void {
+    try {
+      for (const file of fs.readdirSync(path)) {
+        if (!/^temp\d+_input$/.test(file)) {
+          continue;
+        }
+        const temperature = this.readTemperatureC(`${path}/${file}`);
+        if (temperature !== null) {
+          temperatures.push(temperature);
+        }
+      }
+    } catch (error) {
+      this.logger.debug(`Unable to enumerate GPU sensor at ${path}: ${error}`);
     }
   }
 

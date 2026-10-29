@@ -23,6 +23,8 @@ export class SystemMetricsService {
       cpuCoreUsages: cpuInfo.coreUsage.map((usage) =>
         Math.round(usage * 10) / 10
       ),
+      cpuTemperatureC: this.osService.getCpuTemperatureC(),
+      gpuTemperatureC: this.osService.getGpuTemperatureC(),
       memoryUsage:
         memoryInfo.totalBytes > 0
           ? Math.round((memoryInfo.usedBytes / memoryInfo.totalBytes) * 1000) / 10

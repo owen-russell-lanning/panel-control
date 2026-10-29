@@ -1,5 +1,5 @@
 import React from "react";
-import { HddNetwork } from "react-bootstrap-icons";
+import { Hdd, HddNetwork } from "react-bootstrap-icons";
 import { DiskInfo } from "../types";
 import { useSystemMetrics } from "../store";
 import { useLayoutSegment } from "./layout-segment.context";
@@ -33,6 +33,9 @@ export function DiskUsageWidget(): React.JSX.Element {
               className="disk-usage-network-icon"
               aria-hidden="true"
             />
+          )}
+          {disk && !isNetworkDisk && (
+            <Hdd className="disk-usage-network-icon" aria-hidden="true" />
           )}
           <span className="disk-usage-name" title={disk?.label}>
             {disk?.label ?? (diskId ? "Disk unavailable" : "Select a disk")}

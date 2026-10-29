@@ -41,7 +41,10 @@ export function LayoutGrid({
         const renderer = resolveSegmentRenderer(definition, segment);
         const segmentName = definition?.name ?? segment.type;
         const useDefinitionSize =
-          segment.type === "cpu-core-usage" || segment.type === "disk-usage";
+          segment.type === "cpu-core-usage" ||
+          segment.type === "disk-usage" ||
+          segment.type === "cpu-temperature" ||
+          segment.type === "gpu-temperature";
         const cellWidth = clampCellWidth(
           useDefinitionSize
             ? definition?.cellWidth ?? segment.cellWidth ?? 1
@@ -56,17 +59,19 @@ export function LayoutGrid({
         const SegmentComponent = renderer?.component;
         const renderers = definition?.renderers ?? [];
         const canChangeRenderer = Boolean(onSelectRenderer && renderers.length > 1);
-        const isDiskFullBar =
-          segment.type === "disk-usage" && renderer?.id === "full-bar";
-        const isDiskWidget =
-          segment.type === "disk-usage" && !isDiskFullBar;
+        const isMetricSegment =
+          segment.type === "disk-usage" ||
+          segment.type === "cpu-temperature" ||
+          segment.type === "gpu-temperature";
+        const isFullBar = isMetricSegment && renderer?.id === "full-bar";
+        const isRegularBar = isMetricSegment && !isFullBar;
 
         return (
           <div
             key={segment.id}
             className={`layout-grid-segment settings-panel ${
-              isDiskFullBar ? "disk-usage-full-segment" : ""
-            } ${isDiskWidget ? "disk-usage-bar-segment" : ""} ${
+              isFullBar ? `${segment.type}-full-segment` : ""
+            } ${isRegularBar ? `${segment.type}-bar-segment` : ""} ${
               canChangeRenderer ? "renderer-selectable" : ""
             }`}
             role={canChangeRenderer ? "group" : undefined}
@@ -108,16 +113,18 @@ export function LayoutGrid({
                 <XLg size={14} />
               </button>
             )}
-            {segment.type !== "disk-usage" && (
-              <div className="d-flex align-items-center gap-2 layout-grid-segment-header">
-                {SegmentIcon && (
-                  <SegmentIcon size={16} className="text-body-secondary" />
-                )}
-                <span className="fw-medium text-body text-truncate">
-                  {segmentName}
-                </span>
-              </div>
-            )}
+            {segment.type !== "disk-usage" &&
+              segment.type !== "cpu-temperature" &&
+              segment.type !== "gpu-temperature" && (
+                <div className="d-flex align-items-center gap-2 layout-grid-segment-header">
+                  {SegmentIcon && (
+                    <SegmentIcon size={16} className="text-body-secondary" />
+                  )}
+                  <span className="fw-medium text-body text-truncate">
+                    {segmentName}
+                  </span>
+                </div>
+              )}
             {SegmentComponent && (
               <LayoutSegmentContext.Provider value={segment}>
                 <SegmentComponent />

@@ -5,6 +5,8 @@ interface SystemState {
   cpuUsage: number;
   cpuSpeedMHz: number;
   cpuCoreUsages: number[];
+  cpuTemperatureC: number | null;
+  gpuTemperatureC: number | null;
   memoryUsage: number;
   memoryUsedBytes: number;
   memoryTotalBytes: number;
@@ -15,6 +17,8 @@ const initialState: SystemState = {
   cpuUsage: 0,
   cpuSpeedMHz: 0,
   cpuCoreUsages: [],
+  cpuTemperatureC: null,
+  gpuTemperatureC: null,
   memoryUsage: 0,
   memoryUsedBytes: 0,
   memoryTotalBytes: 0,
@@ -29,6 +33,8 @@ export const systemSlice = createSlice({
       state.cpuUsage = action.payload.cpuUsage;
       state.cpuSpeedMHz = action.payload.cpuSpeedMHz;
       state.cpuCoreUsages = action.payload.cpuCoreUsages;
+      state.cpuTemperatureC = action.payload.cpuTemperatureC;
+      state.gpuTemperatureC = action.payload.gpuTemperatureC;
       state.memoryUsage = action.payload.memoryUsage;
       state.memoryUsedBytes = action.payload.memoryUsedBytes;
       state.memoryTotalBytes = action.payload.memoryTotalBytes;

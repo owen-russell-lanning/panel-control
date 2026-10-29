@@ -328,6 +328,13 @@ body {
   font-weight: 600;
 }
 
+.gpu-temperature-value {
+  flex: 0 0 auto;
+  color: var(--bs-body-color);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
 .color-picker-value {
   display: flex;
   align-items: center;
@@ -613,7 +620,9 @@ body {
   border-radius: 2px;
 }
 
-.disk-usage-widget {
+.disk-usage-widget,
+.cpu-temperature-widget,
+.gpu-temperature-widget {
   display: flex;
   flex: 1 1 0;
   align-self: stretch;
@@ -625,11 +634,49 @@ body {
   gap: 5px;
 }
 
-.layout-grid-segment.disk-usage-full-segment {
+.cpu-temperature-reading,
+.gpu-temperature-reading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cpu-temperature-title,
+.gpu-temperature-title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+  color: var(--bs-secondary-color);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.cpu-temperature-title span,
+.gpu-temperature-title span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cpu-temperature-title svg,
+.gpu-temperature-title svg {
+  flex: 0 0 auto;
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.layout-grid-segment.disk-usage-full-segment,
+.layout-grid-segment.cpu-temperature-full-segment,
+.layout-grid-segment.gpu-temperature-full-segment {
   padding: 0;
 }
 
-.disk-usage-full-bar {
+.disk-usage-full-bar,
+.cpu-temperature-full-bar,
+.gpu-temperature-full-bar {
   position: relative;
   flex: 1 1 0;
   align-self: stretch;
@@ -641,13 +688,17 @@ body {
   background-color: var(--bs-body-bg);
 }
 
-.disk-usage-full-bar-fill {
+.disk-usage-full-bar-fill,
+.cpu-temperature-full-bar-fill,
+.gpu-temperature-full-bar-fill {
   height: 100%;
   background-color: var(--bs-primary);
   transition: width 180ms ease;
 }
 
-.disk-usage-full-bar-content {
+.disk-usage-full-bar-content,
+.cpu-temperature-full-bar-content,
+.gpu-temperature-full-bar-content {
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -660,7 +711,9 @@ body {
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
 
-.disk-usage-full-bar-name {
+.disk-usage-full-bar-name,
+.cpu-temperature-full-bar-name,
+.gpu-temperature-full-bar-name {
   min-width: 0;
   overflow: hidden;
   font-size: 0.75rem;
@@ -688,14 +741,54 @@ body {
   height: 0.8rem;
 }
 
-.disk-usage-full-bar-details {
+.cpu-temperature-full-bar-name-group {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+}
+
+.gpu-temperature-full-bar-name-group {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+}
+
+.cpu-temperature-full-bar-icon {
+  flex: 0 0 auto;
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.gpu-temperature-full-bar-icon {
+  flex: 0 0 auto;
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.disk-usage-full-bar-details,
+.cpu-temperature-full-bar-value,
+.gpu-temperature-full-bar-value {
   flex-shrink: 0;
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
 }
 
-.disk-usage-full-segment .layout-grid-segment-remove {
+.disk-usage-full-segment .layout-grid-segment-remove,
+.cpu-temperature-full-segment .layout-grid-segment-remove,
+.gpu-temperature-full-segment .layout-grid-segment-remove {
   z-index: 2;
+}
+
+.layout-grid-segment.disk-usage-full-segment .disk-usage-full-bar-content,
+.layout-grid-segment.cpu-temperature-full-segment
+  .cpu-temperature-full-bar-content,
+.layout-grid-segment.gpu-temperature-full-segment
+  .gpu-temperature-full-bar-content {
+  padding-right: 36px;
 }
 
 .disk-usage-heading {
@@ -727,7 +820,16 @@ body {
   font-size: 0.75rem;
 }
 
-.disk-usage-track {
+.cpu-temperature-value {
+  flex: 0 0 auto;
+  color: var(--bs-body-color);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.disk-usage-track,
+.cpu-temperature-track,
+.gpu-temperature-track {
   position: relative;
   display: block;
   flex: 0 0 10px;
@@ -739,7 +841,9 @@ body {
   background-color: var(--bs-body-bg);
 }
 
-.disk-usage-fill {
+.disk-usage-fill,
+.cpu-temperature-fill,
+.gpu-temperature-fill {
   display: block;
   height: 100%;
   flex: 0 0 auto;

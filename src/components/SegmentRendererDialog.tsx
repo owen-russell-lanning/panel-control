@@ -25,13 +25,21 @@ export function SegmentRendererDialog({
   const cpuUsage = useAppSelector((state) => state.system.cpuUsage);
   const cpuSpeedMHz = useAppSelector((state) => state.system.cpuSpeedMHz);
   const cpuCoreUsages = useAppSelector((state) => state.system.cpuCoreUsages);
+  const cpuTemperatureC = useAppSelector(
+    (state) => state.system.cpuTemperatureC
+  );
+  const gpuTemperatureC = useAppSelector(
+    (state) => state.system.gpuTemperatureC
+  );
   const memoryUsage = useAppSelector((state) => state.system.memoryUsage);
   const memoryUsedBytes = useAppSelector((state) => state.system.memoryUsedBytes);
   const memoryTotalBytes = useAppSelector((state) => state.system.memoryTotalBytes);
   const diskUsages = useAppSelector((state) => state.system.diskUsages);
   const latestCpuRef = useRef(cpuUsage);
   const latestCpuSpeedRef = useRef(cpuSpeedMHz);
-    const latestCpuCoreUsagesRef = useRef(cpuCoreUsages);
+  const latestCpuCoreUsagesRef = useRef(cpuCoreUsages);
+  const latestCpuTemperatureRef = useRef(cpuTemperatureC);
+  const latestGpuTemperatureRef = useRef(gpuTemperatureC);
   const latestMemoryRef = useRef(memoryUsage);
   const latestMemoryUsedRef = useRef(memoryUsedBytes);
   const latestMemoryTotalRef = useRef(memoryTotalBytes);
@@ -40,6 +48,8 @@ export function SegmentRendererDialog({
     cpuUsage,
     cpuSpeedMHz,
     cpuCoreUsages,
+    cpuTemperatureC,
+    gpuTemperatureC,
     memoryUsage,
     memoryUsedBytes,
     memoryTotalBytes,
@@ -57,6 +67,14 @@ export function SegmentRendererDialog({
   useEffect(() => {
     latestCpuCoreUsagesRef.current = cpuCoreUsages;
   }, [cpuCoreUsages]);
+
+  useEffect(() => {
+    latestCpuTemperatureRef.current = cpuTemperatureC;
+  }, [cpuTemperatureC]);
+
+  useEffect(() => {
+    latestGpuTemperatureRef.current = gpuTemperatureC;
+  }, [gpuTemperatureC]);
 
   useEffect(() => {
     latestMemoryRef.current = memoryUsage;
@@ -77,6 +95,8 @@ export function SegmentRendererDialog({
         cpuUsage: latestCpuRef.current,
         cpuSpeedMHz: latestCpuSpeedRef.current,
         cpuCoreUsages: latestCpuCoreUsagesRef.current,
+        cpuTemperatureC: latestCpuTemperatureRef.current,
+        gpuTemperatureC: latestGpuTemperatureRef.current,
         memoryUsage: latestMemoryRef.current,
         memoryUsedBytes: latestMemoryUsedRef.current,
         memoryTotalBytes: latestMemoryTotalRef.current,
@@ -127,15 +147,22 @@ export function SegmentRendererDialog({
                   >
                     <div
                       className={`renderer-preview-tile settings-panel ${
-                        definition.id === "disk-usage" && renderer.id === "full-bar"
-                          ? "disk-usage-full-segment"
+                        ["disk-usage", "cpu-temperature", "gpu-temperature"].includes(
+                          definition.id
+                        ) &&
+                        renderer.id === "full-bar"
+                          ? `${definition.id}-full-segment`
                           : ""
                       }`}
                       style={{
                         height: `calc(var(--layout-cell-size) * ${definition.cellHeight} + var(--layout-grid-gap) * ${definition.cellHeight - 1})`,
                       }}
                     >
-                      {definition.id !== "disk-usage" && (
+                      {![
+                        "disk-usage",
+                        "cpu-temperature",
+                        "gpu-temperature",
+                      ].includes(definition.id) && (
                         <div className="d-flex align-items-center gap-2 layout-grid-segment-header">
                           {SegmentIcon && (
                             <SegmentIcon

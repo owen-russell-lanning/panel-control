@@ -7,6 +7,8 @@ const CPU_INFO_COMMAND =
   '$processors = Get-CimInstance Win32_Processor; $coreUsage = @(Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor | Where-Object { $_.Name -ne "_Total" } | Sort-Object { [int]$_.Name } | ForEach-Object { $_.PercentProcessorTime }); [PSCustomObject]@{ Usage = ($processors | Measure-Object LoadPercentage -Average).Average; SpeedMHz = ($processors | Measure-Object CurrentClockSpeed -Average).Average; CoreUsage = $coreUsage } | ConvertTo-Json -Compress';
 const MEMORY_INFO_COMMAND =
   '$memory = Get-CimInstance Win32_OperatingSystem; "$($memory.TotalVisibleMemorySize),$($memory.FreePhysicalMemory)"';
+const CPU_TEMPERATURE_COMMAND =
+  "Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature | Where-Object { $_.InstanceName -match 'CPU|Processor|Package' } | ForEach-Object { [math]::Round($_.CurrentTemperature / 10 - 273.15, 1) } | ConvertTo-Json -Compress";
 const DISK_INFO_COMMAND =
   'Get-CimInstance Win32_LogicalDisk -Filter "DriveType = 3" | Select-Object DeviceID, VolumeName, Size, FreeSpace | ConvertTo-Json -Compress';
 
@@ -45,6 +47,52 @@ export class WindowsOsService implements OsService {
     } catch (error) {
       this.logger.warn(`Failed to read cpu info: ${error}`);
       return { usage: 0, speedMHz: 0, coreUsage: [] };
+    }
+  }
+
+  public getCpuTemperatureC(): number | null {
+    try {
+      const output = execFileSync("powershell.exe", [
+        "-NoProfile",
+        "-Command",
+        CPU_TEMPERATURE_COMMAND,
+      ], { encoding: "utf-8", timeout: 5000 }).trim();
+      if (!output) {
+        return null;
+      }
+      const parsed = JSON.parse(output) as number | number[];
+      const temperatures = (Array.isArray(parsed) ? parsed : [parsed])
+        .map(Number)
+        .filter((temperature) =>
+          Number.isFinite(temperature) && temperature >= 0 && temperature <= 150
+        );
+      return temperatures.length > 0 ? Math.max(...temperatures) : null;
+    } catch (error) {
+      this.logger.warn(`Failed to read CPU temperature: ${error}`);
+      return null;
+    }
+  }
+
+  public getGpuTemperatureC(): number | null {
+    try {
+      const output = execFileSync("nvidia-smi", [
+        "--query-gpu=temperature.gpu",
+        "--format=csv,noheader,nounits",
+      ], { encoding: "utf-8", timeout: 5000 });
+      const readings = output.trim();
+      if (!readings) {
+        return null;
+      }
+      const temperatures = readings
+        .split(/\r?\n/)
+        .map(Number)
+        .filter((temperature) =>
+          Number.isFinite(temperature) && temperature >= 0 && temperature <= 150
+        );
+      return temperatures.length > 0 ? Math.max(...temperatures) : null;
+    } catch (error) {
+      this.logger.debug(`Unable to read GPU temperature: ${error}`);
+      return null;
     }
   }
 
