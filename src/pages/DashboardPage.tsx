@@ -21,7 +21,7 @@ export function DashboardPage(): React.JSX.Element {
     <div className="container-fluid p-4 page-fill">
       <PageHeader title="Dashboard" />
       {mainLayout ? (
-        <LayoutGrid segments={mainLayout.segments} />
+        <LayoutGrid segments={mainLayout.segments} hideScrollbar />
       ) : (
         <p className="text-body-secondary">No main layout selected.</p>
       )}

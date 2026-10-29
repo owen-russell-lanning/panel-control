@@ -16,6 +16,7 @@ import { LayoutSegment } from "../types";
 interface Props {
   segments: LayoutSegment[];
   onRemoveSegment?: (segment: LayoutSegment) => void;
+  hideScrollbar?: boolean;
   onMoveSegment?: (
     segmentId: string,
     gridColumn: number,
@@ -88,6 +89,7 @@ const getSegmentCellHeight = (segment: LayoutSegment): number => {
 export function LayoutGrid({
   segments,
   onRemoveSegment,
+  hideScrollbar = false,
   onMoveSegment,
   onSelectRenderer,
 }: Props): React.JSX.Element {
@@ -426,7 +428,9 @@ export function LayoutGrid({
   return (
     <div
       ref={gridRef}
-      className={`layout-grid ${draggingSegmentId ? "dragging-segment" : ""}`}
+      className={`layout-grid ${hideScrollbar ? "scrollbar-hidden" : ""} ${
+        draggingSegmentId ? "dragging-segment" : ""
+      }`}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerEnd}
       onPointerCancel={handlePointerEnd}
@@ -518,7 +522,8 @@ export function LayoutGrid({
             )}
             {segment.type !== "disk-usage" &&
               segment.type !== "cpu-temperature" &&
-              segment.type !== "gpu-temperature" && (
+              segment.type !== "gpu-temperature" &&
+              segment.type !== "gpu-usage" && (
                 <div className="d-flex align-items-center gap-2 layout-grid-segment-header">
                   {SegmentIcon && (
                     <SegmentIcon size={16} className="text-body-secondary" />

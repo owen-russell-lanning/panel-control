@@ -540,6 +540,15 @@ body {
   padding: 12px;
 }
 
+.layout-grid.scrollbar-hidden {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.layout-grid.scrollbar-hidden::-webkit-scrollbar {
+  display: none;
+}
+
 .layout-grid.dragging-segment {
   padding-bottom: 160px;
 }
@@ -626,15 +635,132 @@ body {
   height: 100%;
 }
 
-.usage-gauge-value {
+.usage-gauge-readings {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.usage-gauge-value {
   text-align: center;
   font-size: 0.95rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.usage-gauge-secondary-value {
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.usage-gauge-secondary-value svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex: 0 0 auto;
+}
+
+.metric-summary-gauge {
+  flex: 1 1 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+.gpu-summary-widget {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.gpu-summary-title {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-right: 20px;
+  color: var(--bs-secondary-color);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.gpu-summary-title svg {
+  flex: 0 0 auto;
+}
+
+.metric-summary-gauge canvas {
+  bottom: 30px;
+  height: calc(100% - 30px);
+}
+
+.metric-summary-gauge .usage-gauge-readings {
+  bottom: 29px;
+  flex-direction: row;
+  justify-content: center;
+  gap: 8px;
+}
+
+.metric-summary-speed {
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-summary-temperature {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.metric-summary-temperature-label {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  justify-content: flex-start;
+  gap: 4px;
+  color: var(--bs-secondary-color);
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-summary-temperature-label svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.metric-summary-temperature-track {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--bs-secondary-bg, rgba(255, 255, 255, 0.08));
+}
+
+.metric-summary-temperature-fill {
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--bs-warning, #ffc107);
+  transition: width 250ms ease;
 }
 
 .cpu-core-heatmap {

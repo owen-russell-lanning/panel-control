@@ -6,18 +6,27 @@ Chart.register(DoughnutController, ArcElement, Tooltip);
 const TRACK_COLOR = "rgba(255, 255, 255, 0.08)";
 
 const getAccentColor = (): string =>
-  getComputedStyle(document.documentElement).getPropertyValue("--bs-primary").trim() ||
+  getComputedStyle(document.documentElement)
+    .getPropertyValue("--bs-primary")
+    .trim() ||
   "#0d6efd";
 
 interface Props {
   value: number | null;
+  secondaryValue?: React.ReactNode;
+  footer?: React.ReactNode;
+  className?: string;
 }
 
-export function UsageGauge({ value }: Props): React.JSX.Element {
+export function UsageGauge({
+  value,
+  secondaryValue,
+  footer,
+  className,
+}: Props): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const chartRef = useRef<Chart<"doughnut"> | undefined>(undefined);
-  const clamped =
-    value === null ? 0 : Math.max(0, Math.min(100, value));
+  const clamped = value === null ? 0 : Math.max(0, Math.min(100, value));
 
   useEffect(() => {
     if (!canvasRef.current) {
@@ -60,17 +69,28 @@ export function UsageGauge({ value }: Props): React.JSX.Element {
     if (!chart) {
       return;
     }
-    chart.data.datasets[0].data = [clamped, 100 - clamped];
-    chart.data.datasets[0].backgroundColor = [getAccentColor(), TRACK_COLOR];
-    chart.update();
+    const currentDatasets = chart.data.datasets;
+    const dataset = currentDatasets[0];
+    if (dataset.data[0] !== clamped || dataset.data[1] !== 100 - clamped) {
+      dataset.data = [clamped, 100 - clamped];
+      chart.update();
+    }
   }, [clamped]);
 
   return (
-    <div className="usage-gauge">
+    <div className={`usage-gauge ${className ?? ""}`}>
       <canvas ref={canvasRef} />
-      <span className="usage-gauge-value text-body">
-        {value === null ? "—" : `${clamped}%`}
-      </span>
+      <div className="usage-gauge-readings">
+        <span className="usage-gauge-value text-body">
+          {value === null ? "—" : `${clamped}%`}
+        </span>
+        {secondaryValue !== undefined && (
+          <span className="usage-gauge-secondary-value text-body-secondary">
+            {secondaryValue}
+          </span>
+        )}
+      </div>
+      {footer}
     </div>
   );
 }

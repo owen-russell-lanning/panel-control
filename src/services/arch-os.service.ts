@@ -254,12 +254,16 @@ export class ArchOsService implements OsService {
           } catch (error) {
             this.logger.debug(`Unable to read GPU usage for ${card}: ${error}`);
           }
+          const label =
+            productName ??
+            pciName ??
+            `${vendorName} GPU${pciAddress ? ` (${pciAddress})` : ` ${index}`}`;
           return {
             id: card,
-            label:
-              productName ??
-              pciName ??
-              `${vendorName} GPU${pciAddress ? ` (${pciAddress})` : ` ${index}`}`,
+            label: label.replace(
+              /^Navi\s+48\b.*\b9070\s*XT\b.*$/i,
+              "Radeon RX 9070 XT"
+            ),
             usage,
           };
         })
