@@ -1,10 +1,21 @@
+import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as winston from "winston";
+import { DiskInfo } from "../types";
 import { CpuInfo, MemoryInfo, OsService } from "./os.service";
 
 interface CpuTimes {
   idle: number;
   total: number;
+}
+
+interface BlockDevice {
+  name: string;
+  path: string;
+  type: string;
+  size: number;
+  mountpoints?: Array<string | null>;
+  children?: BlockDevice[];
 }
 
 function calculateUsage(previous: CpuTimes | undefined, current: CpuTimes | undefined): number {
@@ -64,6 +75,171 @@ export class ArchOsService implements OsService {
       usedBytes: Math.max(0, totalKb - availableKb) * 1024,
       totalBytes: totalKb * 1024,
     };
+  }
+
+  public getDisks(): DiskInfo[] {
+    const disks: DiskInfo[] = [];
+    try {
+      const output = execFileSync(
+        "lsblk",
+        ["--json", "--bytes", "--output", "NAME,PATH,TYPE,SIZE,MOUNTPOINTS"],
+        { encoding: "utf-8", timeout: 5000 }
+      );
+      const parsed = JSON.parse(output) as {
+        blockdevices: BlockDevice[];
+      };
+      const getUsedBytes = (
+        device: BlockDevice
+      ): { bytes: number; available: boolean; mounted: boolean } => {
+        let usedBytes = 0;
+        let available = false;
+        const mountpoint = device.mountpoints?.find(
+          (candidate) => candidate && !candidate.startsWith("[")
+        );
+        let mounted = mountpoint !== undefined;
+        if (mountpoint) {
+          try {
+            const stats = fs.statfsSync(mountpoint);
+            usedBytes += Math.max(0, stats.blocks - stats.bavail) * stats.bsize;
+            available = true;
+          } catch (error) {
+            this.logger.debug(
+              `Unable to read disk usage for ${mountpoint}: ${error}`
+            );
+          }
+        }
+        for (const child of device.children ?? []) {
+          const childUsage = getUsedBytes(child);
+          usedBytes += childUsage.bytes;
+          available ||= childUsage.available;
+          mounted ||= childUsage.mounted;
+        }
+        return { bytes: usedBytes, available, mounted };
+      };
+
+      const localDisks = parsed.blockdevices
+        .filter(
+          (device) =>
+            device.type === "disk" &&
+            !device.name.startsWith("zram") &&
+            device.size > 0
+        )
+        .flatMap((device) => {
+          const usage = getUsedBytes(device);
+          if (!usage.mounted) {
+            return [];
+          }
+          return {
+            id: device.path,
+            label: device.name,
+            usedBytes: usage.available ? usage.bytes : null,
+            totalBytes: device.size,
+          };
+        });
+      disks.push(...localDisks);
+    } catch (error) {
+      this.logger.warn(`Failed to enumerate Linux disks: ${error}`);
+    }
+
+    const networkFilesystems = new Set([
+      "9p",
+      "afs",
+      "ceph",
+      "cifs",
+      "davfs",
+      "fuse.gvfsd-fuse",
+      "fuse.rclone",
+      "fuse.sshfs",
+      "glusterfs",
+      "nfs",
+      "nfs4",
+      "smb3",
+      "sshfs",
+    ]);
+    try {
+      const mountEntries = fs.readFileSync("/proc/self/mounts", "utf-8");
+      for (const line of mountEntries.split("\n")) {
+        const [source, rawMountpoint, filesystem] = line.split(/\s+/);
+        if (
+          !source ||
+          !rawMountpoint ||
+          !filesystem ||
+          !networkFilesystems.has(filesystem)
+        ) {
+          continue;
+        }
+        const mountpoint = rawMountpoint.replace(
+          /\\(040|011|012|134)/g,
+          (_escape, code: string) => {
+            switch (code) {
+              case "040":
+                return " ";
+              case "011":
+                return "\t";
+              case "012":
+                return "\n";
+              case "134":
+                return "\\";
+              default:
+                return _escape;
+            }
+          }
+        );
+        const paths =
+          filesystem === "fuse.gvfsd-fuse"
+            ? this.getGvfsSharePaths(mountpoint)
+            : [mountpoint];
+        for (const path of paths) {
+          let usedBytes: number | null = null;
+          let totalBytes = 0;
+          try {
+            const stats = fs.statfsSync(path);
+            const availableBytes = stats.blocks * stats.bsize;
+            if (availableBytes > 0) {
+              totalBytes = availableBytes;
+              usedBytes =
+                Math.max(0, stats.blocks - stats.bavail) * stats.bsize;
+            }
+          } catch (error) {
+            this.logger.debug(
+              `Unable to read disk usage for ${path}: ${error}`
+            );
+          }
+          const shareName = path.slice(mountpoint.length).replace(/^[/\\]/, "");
+          const label =
+            filesystem === "fuse.gvfsd-fuse" && shareName
+              ? shareName
+                  .replace(/^smb-share:server=/, "")
+                  .replace(",share=", "/")
+              : source;
+          disks.push({
+            id: `network:${path}`,
+            label,
+            usedBytes,
+            totalBytes,
+          });
+        }
+      }
+    } catch (error) {
+      this.logger.warn(`Failed to enumerate Linux network mounts: ${error}`);
+    }
+
+    return disks.sort((left, right) => left.label.localeCompare(right.label));
+  }
+
+  private getGvfsSharePaths(mountpoint: string): string[] {
+    try {
+      const shares = fs
+        .readdirSync(mountpoint, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => `${mountpoint}/${entry.name}`);
+      return shares.length > 0 ? shares : [mountpoint];
+    } catch (error) {
+      this.logger.debug(
+        `Unable to enumerate GVFS shares at ${mountpoint}: ${error}`
+      );
+      return [mountpoint];
+    }
   }
 
   private static readCpuTimes(): Map<string, CpuTimes> {

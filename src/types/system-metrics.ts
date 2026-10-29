@@ -1,3 +1,5 @@
+import { DiskInfo } from "./disk-info";
+
 export interface SystemMetrics {
   cpuUsage: number;
   cpuSpeedMHz: number;
@@ -5,4 +7,5 @@ export interface SystemMetrics {
   memoryUsage: number;
   memoryUsedBytes: number;
   memoryTotalBytes: number;
+  diskUsages: DiskInfo[];
 }

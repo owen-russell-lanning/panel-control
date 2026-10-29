@@ -16,6 +16,7 @@ import { clampRefreshSeconds } from "./utils/settings.util";
 export function App(): React.JSX.Element {
   const dispatch = useAppDispatch();
   const latestMetricsRef = useRef<SystemMetrics | undefined>(undefined);
+  const hasReceivedInitialMetricsRef = useRef(false);
   const isMenuOpen = useAppSelector((state) => state.ui.isMenuOpen);
   const currentPage = useAppSelector((state) => state.ui.currentPage);
   const isColorPickerOpen = useAppSelector((state) => state.ui.isColorPickerOpen);
@@ -37,14 +38,28 @@ export function App(): React.JSX.Element {
     if (!window.panel) {
       return;
     }
+    let active = true;
     const unsubscribe = window.panel.system.onMetrics((metrics) => {
       latestMetricsRef.current = metrics;
+      if (!hasReceivedInitialMetricsRef.current) {
+        hasReceivedInitialMetricsRef.current = true;
+        dispatch(setSystemMetrics(metrics));
+      }
+    });
+    void window.panel.system.getMetrics().then((metrics) => {
+      if (active && !hasReceivedInitialMetricsRef.current) {
+        hasReceivedInitialMetricsRef.current = true;
+        latestMetricsRef.current = metrics;
+        dispatch(setSystemMetrics(metrics));
+      }
     });
     return () => {
+      active = false;
       latestMetricsRef.current = undefined;
+      hasReceivedInitialMetricsRef.current = false;
       unsubscribe();
     };
-  }, []);
+  }, [dispatch]);
 
   useEffect(() => {
     const interval = setInterval(() => {

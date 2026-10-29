@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check2, XLg } from "react-bootstrap-icons";
+import { XLg } from "react-bootstrap-icons";
 import { SystemMetricsProvider } from "../store";
 import { useAppSelector } from "../store/hooks";
 import { resolveSegmentRenderer, Segment } from "../segments";
+import { LayoutSegmentContext } from "../segments/layout-segment.context";
 import { LayoutSegment, SystemMetrics } from "../types";
 
 const PREVIEW_REFRESH_MS = 5000;
@@ -27,12 +28,14 @@ export function SegmentRendererDialog({
   const memoryUsage = useAppSelector((state) => state.system.memoryUsage);
   const memoryUsedBytes = useAppSelector((state) => state.system.memoryUsedBytes);
   const memoryTotalBytes = useAppSelector((state) => state.system.memoryTotalBytes);
+  const diskUsages = useAppSelector((state) => state.system.diskUsages);
   const latestCpuRef = useRef(cpuUsage);
   const latestCpuSpeedRef = useRef(cpuSpeedMHz);
     const latestCpuCoreUsagesRef = useRef(cpuCoreUsages);
   const latestMemoryRef = useRef(memoryUsage);
   const latestMemoryUsedRef = useRef(memoryUsedBytes);
   const latestMemoryTotalRef = useRef(memoryTotalBytes);
+  const latestDiskUsagesRef = useRef(diskUsages);
   const [previewMetrics, setPreviewMetrics] = useState<SystemMetrics>({
     cpuUsage,
     cpuSpeedMHz,
@@ -40,6 +43,7 @@ export function SegmentRendererDialog({
     memoryUsage,
     memoryUsedBytes,
     memoryTotalBytes,
+    diskUsages,
   });
 
   useEffect(() => {
@@ -64,6 +68,10 @@ export function SegmentRendererDialog({
   }, [memoryUsedBytes, memoryTotalBytes]);
 
   useEffect(() => {
+    latestDiskUsagesRef.current = diskUsages;
+  }, [diskUsages]);
+
+  useEffect(() => {
     const interval = setInterval(() => {
       setPreviewMetrics({
         cpuUsage: latestCpuRef.current,
@@ -72,6 +80,7 @@ export function SegmentRendererDialog({
         memoryUsage: latestMemoryRef.current,
         memoryUsedBytes: latestMemoryUsedRef.current,
         memoryTotalBytes: latestMemoryTotalRef.current,
+        diskUsages: latestDiskUsagesRef.current,
       });
     }, PREVIEW_REFRESH_MS);
     return () => clearInterval(interval);
@@ -101,49 +110,52 @@ export function SegmentRendererDialog({
           </button>
         </div>
         <SystemMetricsProvider value={previewMetrics}>
-          <div className="renderer-preview-grid">
-            {definition.renderers.map((renderer) => {
-              const Renderer = renderer.component;
-              const isSelected = renderer.id === selectedRenderer?.id;
-              return (
-                <button
-                  key={renderer.id}
-                  type="button"
-                  className={`renderer-preview-card ${
-                    isSelected ? "selected" : ""
-                  }`}
-                  aria-pressed={isSelected}
-                  onClick={() => onSelect(renderer.id)}
-                >
-                  <div
-                    className="renderer-preview-tile settings-panel"
-                    style={{
-                      height: `calc(var(--layout-cell-size) * ${definition.cellHeight} + var(--layout-grid-gap) * ${definition.cellHeight - 1})`,
-                    }}
+          <LayoutSegmentContext.Provider value={segment}>
+            <div className="renderer-preview-grid">
+              {definition.renderers.map((renderer) => {
+                const Renderer = renderer.component;
+                const isSelected = renderer.id === selectedRenderer?.id;
+                return (
+                  <button
+                    key={renderer.id}
+                    type="button"
+                    className={`renderer-preview-card ${
+                      isSelected ? "selected" : ""
+                    }`}
+                    aria-pressed={isSelected}
+                    onClick={() => onSelect(renderer.id)}
                   >
-                    <div className="d-flex align-items-center gap-2 layout-grid-segment-header">
-                      {SegmentIcon && (
-                        <SegmentIcon
-                          size={16}
-                          className="text-body-secondary"
-                        />
+                    <div
+                      className={`renderer-preview-tile settings-panel ${
+                        definition.id === "disk-usage" && renderer.id === "full-bar"
+                          ? "disk-usage-full-segment"
+                          : ""
+                      }`}
+                      style={{
+                        height: `calc(var(--layout-cell-size) * ${definition.cellHeight} + var(--layout-grid-gap) * ${definition.cellHeight - 1})`,
+                      }}
+                    >
+                      {definition.id !== "disk-usage" && (
+                        <div className="d-flex align-items-center gap-2 layout-grid-segment-header">
+                          {SegmentIcon && (
+                            <SegmentIcon
+                              size={16}
+                              className="text-body-secondary"
+                            />
+                          )}
+                          <span className="fw-medium text-body text-truncate">
+                            {definition.name}
+                          </span>
+                        </div>
                       )}
-                      <span className="fw-medium text-body text-truncate">
-                        {definition.name}
-                      </span>
+                      <Renderer />
                     </div>
-                    {isSelected && (
-                      <span className="renderer-preview-check" aria-hidden="true">
-                        <Check2 size={13} />
-                      </span>
-                    )}
-                    <Renderer />
-                  </div>
-                  <span className="fw-medium text-body">{renderer.name}</span>
-                </button>
-              );
-            })}
-          </div>
+                    <span className="fw-medium text-body">{renderer.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </LayoutSegmentContext.Provider>
         </SystemMetricsProvider>
       </div>
     </div>,

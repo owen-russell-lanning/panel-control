@@ -14,6 +14,7 @@ export function useSystemMetrics(): SystemMetrics {
   const memoryUsage = useAppSelector((state) => state.system.memoryUsage);
   const memoryUsedBytes = useAppSelector((state) => state.system.memoryUsedBytes);
   const memoryTotalBytes = useAppSelector((state) => state.system.memoryTotalBytes);
+  const diskUsages = useAppSelector((state) => state.system.diskUsages);
   return preview ?? {
     cpuUsage,
     cpuSpeedMHz,
@@ -21,5 +22,6 @@ export function useSystemMetrics(): SystemMetrics {
     memoryUsage,
     memoryUsedBytes,
     memoryTotalBytes,
+    diskUsages,
   };
 }

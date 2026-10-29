@@ -1,5 +1,11 @@
 import { contextBridge, ipcRenderer } from "electron";
-import { ApplicationSettings, DisplayInfo, Layout, SystemMetrics } from "./types";
+import {
+  ApplicationSettings,
+  DiskInfo,
+  DisplayInfo,
+  Layout,
+  SystemMetrics,
+} from "./types";
 
 const api = {
   platform: process.platform,
@@ -17,6 +23,9 @@ const api = {
     list: (): Promise<DisplayInfo[]> => ipcRenderer.invoke("display:list"),
   },
   system: {
+    getDisks: (): Promise<DiskInfo[]> => ipcRenderer.invoke("system:disks"),
+    getMetrics: (): Promise<SystemMetrics> =>
+      ipcRenderer.invoke("system:metrics:get"),
     onMetrics: (callback: (metrics: SystemMetrics) => void): (() => void) => {
       const listener = (_event: Electron.IpcRendererEvent, metrics: SystemMetrics) =>
         callback(metrics);

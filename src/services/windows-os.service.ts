@@ -1,11 +1,14 @@
 import { execFileSync } from "child_process";
 import * as winston from "winston";
+import { DiskInfo } from "../types";
 import { CpuInfo, MemoryInfo, OsService } from "./os.service";
 
 const CPU_INFO_COMMAND =
   '$processors = Get-CimInstance Win32_Processor; $coreUsage = @(Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor | Where-Object { $_.Name -ne "_Total" } | Sort-Object { [int]$_.Name } | ForEach-Object { $_.PercentProcessorTime }); [PSCustomObject]@{ Usage = ($processors | Measure-Object LoadPercentage -Average).Average; SpeedMHz = ($processors | Measure-Object CurrentClockSpeed -Average).Average; CoreUsage = $coreUsage } | ConvertTo-Json -Compress';
 const MEMORY_INFO_COMMAND =
   '$memory = Get-CimInstance Win32_OperatingSystem; "$($memory.TotalVisibleMemorySize),$($memory.FreePhysicalMemory)"';
+const DISK_INFO_COMMAND =
+  'Get-CimInstance Win32_LogicalDisk -Filter "DriveType = 3" | Select-Object DeviceID, VolumeName, Size, FreeSpace | ConvertTo-Json -Compress';
 
 export class WindowsOsService implements OsService {
   constructor(public readonly logger: winston.Logger) {}
@@ -66,6 +69,44 @@ export class WindowsOsService implements OsService {
     } catch (error) {
       this.logger.warn(`Failed to read memory info: ${error}`);
       return { usedBytes: 0, totalBytes: 0 };
+    }
+  }
+
+  public getDisks(): DiskInfo[] {
+    try {
+      const output = execFileSync("powershell.exe", [
+        "-NoProfile",
+        "-Command",
+        DISK_INFO_COMMAND,
+      ], { encoding: "utf-8", timeout: 5000 });
+      const parsed = JSON.parse(output.trim()) as {
+        DeviceID: string;
+        VolumeName?: string;
+        Size: number;
+        FreeSpace: number;
+      } | Array<{
+        DeviceID: string;
+        VolumeName?: string;
+        Size: number;
+        FreeSpace: number;
+      }>;
+      const entries = Array.isArray(parsed) ? parsed : [parsed];
+      return entries.flatMap((entry) => {
+        const totalBytes = Number(entry.Size);
+        const freeBytes = Number(entry.FreeSpace);
+        if (!entry.DeviceID || !Number.isFinite(totalBytes) || totalBytes <= 0 || !Number.isFinite(freeBytes)) {
+          return [];
+        }
+        return [{
+          id: entry.DeviceID,
+          label: entry.DeviceID,
+          usedBytes: Math.max(0, totalBytes - freeBytes),
+          totalBytes,
+        }];
+      });
+    } catch (error) {
+      this.logger.warn(`Failed to read disk usage: ${error}`);
+      return [];
     }
   }
 }

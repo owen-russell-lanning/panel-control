@@ -90,6 +90,14 @@ app.whenReady().then(async () => {
     return getServices().display.getDisplays();
   });
 
+  ipcMain.handle("system:disks", () => {
+    return getServices().systemMetrics.getDiskUsages();
+  });
+
+  ipcMain.handle("system:metrics:get", () => {
+    return getServices().systemMetrics.collect();
+  });
+
   ipcMain.handle("layout:list", () => {
     return getServices().layouts.getLayouts();
   });

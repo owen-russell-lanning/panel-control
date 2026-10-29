@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowRepeat, XLg } from "react-bootstrap-icons";
+import { XLg } from "react-bootstrap-icons";
 import {
   LAYOUT_GRID_COLUMNS,
   clampCellHeight,
@@ -10,6 +10,7 @@ import {
   Segment,
   resolveSegmentRenderer,
 } from "../segments";
+import { LayoutSegmentContext } from "../segments/layout-segment.context";
 import { LayoutSegment } from "../types";
 
 interface Props {
@@ -39,7 +40,8 @@ export function LayoutGrid({
         const definition = getSegmentDefinition(segment.type);
         const renderer = resolveSegmentRenderer(definition, segment);
         const segmentName = definition?.name ?? segment.type;
-        const useDefinitionSize = segment.type === "cpu-core-usage";
+        const useDefinitionSize =
+          segment.type === "cpu-core-usage" || segment.type === "disk-usage";
         const cellWidth = clampCellWidth(
           useDefinitionSize
             ? definition?.cellWidth ?? segment.cellWidth ?? 1
@@ -53,50 +55,74 @@ export function LayoutGrid({
         const SegmentIcon = definition?.icon;
         const SegmentComponent = renderer?.component;
         const renderers = definition?.renderers ?? [];
+        const canChangeRenderer = Boolean(onSelectRenderer && renderers.length > 1);
+        const isDiskFullBar =
+          segment.type === "disk-usage" && renderer?.id === "full-bar";
+        const isDiskWidget =
+          segment.type === "disk-usage" && !isDiskFullBar;
 
         return (
           <div
             key={segment.id}
-            className="layout-grid-segment settings-panel"
+            className={`layout-grid-segment settings-panel ${
+              isDiskFullBar ? "disk-usage-full-segment" : ""
+            } ${isDiskWidget ? "disk-usage-bar-segment" : ""} ${
+              canChangeRenderer ? "renderer-selectable" : ""
+            }`}
+            role={canChangeRenderer ? "group" : undefined}
+            tabIndex={canChangeRenderer ? 0 : undefined}
+            aria-label={
+              canChangeRenderer ? `Change renderer for ${segmentName}` : undefined
+            }
             style={{
               gridColumn: `span ${cellWidth}`,
               gridRow: `span ${cellHeight}`,
             }}
+            onClick={
+              canChangeRenderer ? () => onSelectRenderer?.(segment) : undefined
+            }
+            onKeyDown={
+              canChangeRenderer
+                ? (event) => {
+                    if (
+                      event.target === event.currentTarget &&
+                      (event.key === "Enter" || event.key === " ")
+                    ) {
+                      event.preventDefault();
+                      onSelectRenderer?.(segment);
+                    }
+                  }
+                : undefined
+            }
           >
             {onRemoveSegment && (
               <button
                 type="button"
                 className="icon-btn layout-grid-segment-remove"
                 aria-label={`Remove ${segmentName}`}
-                onClick={() => onRemoveSegment(segment)}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onRemoveSegment(segment);
+                }}
               >
                 <XLg size={14} />
               </button>
             )}
-            {onSelectRenderer && renderers.length > 1 && (
-              <button
-                type="button"
-                className={`icon-btn layout-grid-segment-renderer ${
-                  onRemoveSegment ? "before-remove" : ""
-                }`}
-                aria-label={`Choose renderer for ${segmentName} (currently ${
-                  renderer?.name ?? "default"
-                })`}
-                title="Choose renderer"
-                onClick={() => onSelectRenderer(segment)}
-              >
-                <ArrowRepeat size={14} />
-              </button>
+            {segment.type !== "disk-usage" && (
+              <div className="d-flex align-items-center gap-2 layout-grid-segment-header">
+                {SegmentIcon && (
+                  <SegmentIcon size={16} className="text-body-secondary" />
+                )}
+                <span className="fw-medium text-body text-truncate">
+                  {segmentName}
+                </span>
+              </div>
             )}
-            <div className="d-flex align-items-center gap-2 layout-grid-segment-header">
-              {SegmentIcon && (
-                <SegmentIcon size={16} className="text-body-secondary" />
-              )}
-              <span className="fw-medium text-body text-truncate">
-                {segmentName}
-              </span>
-            </div>
-            {SegmentComponent && <SegmentComponent />}
+            {SegmentComponent && (
+              <LayoutSegmentContext.Provider value={segment}>
+                <SegmentComponent />
+              </LayoutSegmentContext.Provider>
+            )}
           </div>
         );
       })}

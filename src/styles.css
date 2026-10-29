@@ -546,20 +546,18 @@ body {
   overflow: hidden;
 }
 
+.layout-grid-segment.renderer-selectable {
+  cursor: pointer;
+}
+
+.layout-grid-segment.renderer-selectable:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
 .layout-grid-segment-remove {
   position: absolute;
   top: 6px;
   right: 6px;
-}
-
-.layout-grid-segment-renderer {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-}
-
-.layout-grid-segment-renderer.before-remove {
-  right: 36px;
 }
 
 .layout-grid-segment-header {
@@ -613,6 +611,146 @@ body {
   min-width: 0;
   border: 1px solid var(--settings-panel-outline-color, rgba(255, 255, 255, 0.06));
   border-radius: 2px;
+}
+
+.disk-usage-widget {
+  display: flex;
+  flex: 1 1 0;
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+}
+
+.layout-grid-segment.disk-usage-full-segment {
+  padding: 0;
+}
+
+.disk-usage-full-bar {
+  position: relative;
+  flex: 1 1 0;
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background-color: var(--bs-body-bg);
+}
+
+.disk-usage-full-bar-fill {
+  height: 100%;
+  background-color: var(--bs-primary);
+  transition: width 180ms ease;
+}
+
+.disk-usage-full-bar-content {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  color: var(--bs-body-color);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+.disk-usage-full-bar-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.disk-usage-full-bar-name-group,
+.disk-usage-name-group {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+}
+
+.disk-usage-full-bar-name-group {
+  flex: 1 1 0;
+}
+
+.disk-usage-network-icon {
+  flex: 0 0 auto;
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.disk-usage-full-bar-details {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.disk-usage-full-segment .layout-grid-segment-remove {
+  z-index: 2;
+}
+
+.disk-usage-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.layout-grid-segment.disk-usage-bar-segment .disk-usage-heading {
+  padding-right: 28px;
+}
+
+.disk-usage-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--bs-body-color);
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.disk-usage-percent {
+  flex-shrink: 0;
+  color: var(--bs-body-color);
+  font-size: 0.75rem;
+}
+
+.disk-usage-track {
+  position: relative;
+  display: block;
+  flex: 0 0 10px;
+  width: 100%;
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid var(--settings-panel-outline-color, rgba(255, 255, 255, 0.06));
+  border-radius: 4px;
+  background-color: var(--bs-body-bg);
+}
+
+.disk-usage-fill {
+  display: block;
+  height: 100%;
+  flex: 0 0 auto;
+  background-color: var(--bs-primary);
+  transition: width 180ms ease;
+}
+
+.disk-usage-capacity {
+  align-self: flex-end;
+  color: var(--bs-secondary-color);
+  font-size: 0.7rem;
 }
 
 .renderer-preview-card {

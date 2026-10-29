@@ -12,6 +12,8 @@ import {
   Segment,
 } from "../segments";
 import { LayoutSegment } from "../types";
+import { DiskInfo } from "../types";
+import { DiskSelectionDialog } from "../components/DiskSelectionDialog";
 
 const createSegmentId = (): string =>
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -38,6 +40,7 @@ export function LayoutEditorPage(): React.JSX.Element {
     useState<LayoutSegment | null>(null);
   const [segmentToConfigure, setSegmentToConfigure] =
     useState<LayoutSegment | null>(null);
+  const [diskSegmentToAdd, setDiskSegmentToAdd] = useState<Segment | null>(null);
   const isMainLayout = editingLayout?.id === mainLayoutId;
   const segmentToConfigureDefinition = segmentToConfigure
     ? getSegmentDefinition(segmentToConfigure.type)
@@ -55,7 +58,7 @@ export function LayoutEditorPage(): React.JSX.Element {
     dispatch(closeLayoutEditor());
   };
 
-  const handleAddSegment = (definition: Segment) => {
+  const saveNewSegment = (definition: Segment, diskId?: string) => {
     if (!editingLayout) {
       return;
     }
@@ -64,6 +67,7 @@ export function LayoutEditorPage(): React.JSX.Element {
       type: definition.id,
       cellWidth: definition.cellWidth,
       cellHeight: definition.cellHeight,
+      ...(diskId ? { diskId } : {}),
     };
     dispatch(
       saveLayout({
@@ -72,6 +76,22 @@ export function LayoutEditorPage(): React.JSX.Element {
       })
     );
     setIsAddDialogOpen(false);
+  };
+
+  const handleAddSegment = (definition: Segment) => {
+    if (definition.id === "disk-usage") {
+      setIsAddDialogOpen(false);
+      setDiskSegmentToAdd(definition);
+      return;
+    }
+    saveNewSegment(definition);
+  };
+
+  const handleSelectDisk = (disk: DiskInfo) => {
+    if (diskSegmentToAdd) {
+      saveNewSegment(diskSegmentToAdd, disk.id);
+    }
+    setDiskSegmentToAdd(null);
   };
 
   const handleRemoveSegment = () => {
@@ -153,6 +173,12 @@ export function LayoutEditorPage(): React.JSX.Element {
         <AddSegmentDialog
           onAdd={handleAddSegment}
           onClose={() => setIsAddDialogOpen(false)}
+        />
+      )}
+      {diskSegmentToAdd && (
+        <DiskSelectionDialog
+          onSelect={handleSelectDisk}
+          onClose={() => setDiskSegmentToAdd(null)}
         />
       )}
       {segmentToRemove && (

@@ -1,4 +1,5 @@
 import * as winston from "winston";
+import { DiskInfo } from "../types";
 import { createChildLogger } from "../utils";
 import { ArchOsService } from "./arch-os.service";
 import { WindowsOsService } from "./windows-os.service";
@@ -6,6 +7,7 @@ import { WindowsOsService } from "./windows-os.service";
 export interface OsService {
   getCpuInfo(): CpuInfo;
   getMemoryInfo(): MemoryInfo;
+  getDisks(): DiskInfo[];
 }
 
 export interface CpuInfo {

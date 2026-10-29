@@ -1,9 +1,14 @@
 import { BrowserWindow } from "electron";
 import * as winston from "winston";
-import { SystemMetrics } from "../types";
+import { DiskInfo, SystemMetrics } from "../types";
 import { OsService } from "./os.service";
 
+const DISK_CACHE_TTL_MS = 5 * 60 * 1000;
+
 export class SystemMetricsService {
+  private diskUsages: DiskInfo[] = [];
+  private diskCacheExpiresAt = 0;
+
   constructor(
     private readonly osService: OsService,
     public readonly logger: winston.Logger
@@ -24,7 +29,22 @@ export class SystemMetricsService {
           : 0,
       memoryUsedBytes: memoryInfo.usedBytes,
       memoryTotalBytes: memoryInfo.totalBytes,
+      diskUsages: this.getDiskUsages(),
     };
+  }
+
+  public getDiskUsages(): DiskInfo[] {
+    if (Date.now() < this.diskCacheExpiresAt) {
+      return this.diskUsages;
+    }
+    try {
+      this.diskUsages = this.osService.getDisks();
+    } catch (error) {
+      this.logger.warn(`Failed to refresh disk usage cache: ${error}`);
+      this.diskUsages = [];
+    }
+    this.diskCacheExpiresAt = Date.now() + DISK_CACHE_TTL_MS;
+    return this.diskUsages;
   }
 
   public broadcast(): void {
