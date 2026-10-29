@@ -22,3 +22,4 @@ export * from "./settings.slice";
 export * from "./displays.slice";
 export * from "./layouts.slice";
 export * from "./system.slice";
+export * from "./system.context";

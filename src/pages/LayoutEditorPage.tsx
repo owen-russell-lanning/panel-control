@@ -3,6 +3,7 @@ import { Check2, Plus, Star } from "react-bootstrap-icons";
 import { PageHeader } from "../components/PageHeader";
 import { AddSegmentDialog } from "../components/AddSegmentDialog";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { SegmentRendererDialog } from "../components/SegmentRendererDialog";
 import { LayoutGrid } from "../components/LayoutGrid";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { closeLayoutEditor, saveLayout, updateSettings } from "../store";
@@ -35,7 +36,12 @@ export function LayoutEditorPage(): React.JSX.Element {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [segmentToRemove, setSegmentToRemove] =
     useState<LayoutSegment | null>(null);
+  const [segmentToConfigure, setSegmentToConfigure] =
+    useState<LayoutSegment | null>(null);
   const isMainLayout = editingLayout?.id === mainLayoutId;
+  const segmentToConfigureDefinition = segmentToConfigure
+    ? getSegmentDefinition(segmentToConfigure.type)
+    : undefined;
 
   const handleBack = () => {
     if (editingLayout) {
@@ -83,6 +89,23 @@ export function LayoutEditorPage(): React.JSX.Element {
     setSegmentToRemove(null);
   };
 
+  const handleChangeRenderer = (rendererId: string) => {
+    if (!editingLayout || !segmentToConfigure) {
+      return;
+    }
+    dispatch(
+      saveLayout({
+        ...editingLayout,
+        segments: editingLayout.segments.map((candidate) =>
+          candidate.id === segmentToConfigure.id
+            ? { ...candidate, rendererId }
+            : candidate
+        ),
+      })
+    );
+    setSegmentToConfigure(null);
+  };
+
   return (
     <div className="container-fluid p-4 page-fill">
       <PageHeader
@@ -124,6 +147,7 @@ export function LayoutEditorPage(): React.JSX.Element {
       <LayoutGrid
         segments={editingLayout?.segments ?? []}
         onRemoveSegment={setSegmentToRemove}
+        onSelectRenderer={setSegmentToConfigure}
       />
       {isAddDialogOpen && (
         <AddSegmentDialog
@@ -139,6 +163,14 @@ export function LayoutEditorPage(): React.JSX.Element {
           )} from this layout?`}
           onConfirm={handleRemoveSegment}
           onClose={() => setSegmentToRemove(null)}
+        />
+      )}
+      {segmentToConfigure && segmentToConfigureDefinition && (
+        <SegmentRendererDialog
+          definition={segmentToConfigureDefinition}
+          segment={segmentToConfigure}
+          onSelect={handleChangeRenderer}
+          onClose={() => setSegmentToConfigure(null)}
         />
       )}
     </div>

@@ -1,6 +1,7 @@
 export interface LayoutSegment {
   id: string;
   type: string;
+  rendererId?: string;
   cellWidth: number;
   cellHeight: number;
 }

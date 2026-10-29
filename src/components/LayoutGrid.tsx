@@ -1,16 +1,21 @@
 import React from "react";
-import { XLg } from "react-bootstrap-icons";
+import { ArrowRepeat, XLg } from "react-bootstrap-icons";
 import {
   LAYOUT_GRID_COLUMNS,
   clampCellHeight,
   clampCellWidth,
 } from "../constants/layout-grid";
-import { SEGMENT_CATALOG, Segment } from "../segments";
+import {
+  SEGMENT_CATALOG,
+  Segment,
+  resolveSegmentRenderer,
+} from "../segments";
 import { LayoutSegment } from "../types";
 
 interface Props {
   segments: LayoutSegment[];
   onRemoveSegment?: (segment: LayoutSegment) => void;
+  onSelectRenderer?: (segment: LayoutSegment) => void;
 }
 
 const getSegmentDefinition = (type: string): Segment | undefined =>
@@ -19,6 +24,7 @@ const getSegmentDefinition = (type: string): Segment | undefined =>
 export function LayoutGrid({
   segments,
   onRemoveSegment,
+  onSelectRenderer,
 }: Props): React.JSX.Element {
   return (
     <div
@@ -31,6 +37,7 @@ export function LayoutGrid({
     >
       {segments.map((segment) => {
         const definition = getSegmentDefinition(segment.type);
+        const renderer = resolveSegmentRenderer(definition, segment);
         const segmentName = definition?.name ?? segment.type;
         const cellWidth = clampCellWidth(
           segment.cellWidth ?? definition?.cellWidth ?? 1
@@ -39,7 +46,9 @@ export function LayoutGrid({
           segment.cellHeight ?? definition?.cellHeight ?? 1
         );
         const SegmentIcon = definition?.icon;
-        const SegmentComponent = definition?.component;
+        const SegmentComponent = renderer?.component;
+        const renderers = definition?.renderers ?? [];
+
         return (
           <div
             key={segment.id}
@@ -57,6 +66,21 @@ export function LayoutGrid({
                 onClick={() => onRemoveSegment(segment)}
               >
                 <XLg size={14} />
+              </button>
+            )}
+            {onSelectRenderer && renderers.length > 1 && (
+              <button
+                type="button"
+                className={`icon-btn layout-grid-segment-renderer ${
+                  onRemoveSegment ? "before-remove" : ""
+                }`}
+                aria-label={`Choose renderer for ${segmentName} (currently ${
+                  renderer?.name ?? "default"
+                })`}
+                title="Choose renderer"
+                onClick={() => onSelectRenderer(segment)}
+              >
+                <ArrowRepeat size={14} />
               </button>
             )}
             <div className="d-flex align-items-center gap-2 layout-grid-segment-header">

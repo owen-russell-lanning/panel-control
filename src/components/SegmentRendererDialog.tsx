@@ -1,0 +1,113 @@
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Check2, XLg } from "react-bootstrap-icons";
+import { SystemMetricsProvider } from "../store";
+import { useAppSelector } from "../store/hooks";
+import { resolveSegmentRenderer, Segment } from "../segments";
+import { LayoutSegment, SystemMetrics } from "../types";
+
+const PREVIEW_REFRESH_MS = 5000;
+
+interface Props {
+  definition: Segment;
+  segment: LayoutSegment;
+  onSelect: (rendererId: string) => void;
+  onClose: () => void;
+}
+
+export function SegmentRendererDialog({
+  definition,
+  segment,
+  onSelect,
+  onClose,
+}: Props): React.JSX.Element {
+  const cpuUsage = useAppSelector((state) => state.system.cpuUsage);
+  const latestCpuRef = useRef(cpuUsage);
+  const [previewMetrics, setPreviewMetrics] = useState<SystemMetrics>({
+    cpuUsage,
+  });
+
+  useEffect(() => {
+    latestCpuRef.current = cpuUsage;
+  }, [cpuUsage]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setPreviewMetrics({ cpuUsage: latestCpuRef.current });
+    }, PREVIEW_REFRESH_MS);
+    return () => clearInterval(interval);
+  }, []);
+
+  const selectedRenderer = resolveSegmentRenderer(definition, segment);
+  const SegmentIcon = definition.icon;
+
+  return createPortal(
+    <div className="dialog-backdrop" onClick={onClose}>
+      <div
+        className="dialog-panel renderer-dialog p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Choose renderer for ${definition.name}`}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="d-flex align-items-center justify-content-between mb-3">
+          <h2 className="page-title mb-0">Choose renderer</h2>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Close dialog"
+            onClick={onClose}
+          >
+            <XLg size={16} />
+          </button>
+        </div>
+        <SystemMetricsProvider value={previewMetrics}>
+          <div className="renderer-preview-grid">
+            {definition.renderers.map((renderer) => {
+              const Renderer = renderer.component;
+              const isSelected = renderer.id === selectedRenderer?.id;
+              return (
+                <button
+                  key={renderer.id}
+                  type="button"
+                  className={`renderer-preview-card ${
+                    isSelected ? "selected" : ""
+                  }`}
+                  aria-pressed={isSelected}
+                  onClick={() => onSelect(renderer.id)}
+                >
+                  <div
+                    className="renderer-preview-tile settings-panel"
+                    style={{
+                      height: `calc(var(--layout-cell-size) * ${definition.cellHeight} + var(--layout-grid-gap) * ${definition.cellHeight - 1})`,
+                    }}
+                  >
+                    <div className="d-flex align-items-center gap-2 layout-grid-segment-header">
+                      {SegmentIcon && (
+                        <SegmentIcon
+                          size={16}
+                          className="text-body-secondary"
+                        />
+                      )}
+                      <span className="fw-medium text-body text-truncate">
+                        {definition.name}
+                      </span>
+                    </div>
+                    {isSelected && (
+                      <span className="renderer-preview-check" aria-hidden="true">
+                        <Check2 size={13} />
+                      </span>
+                    )}
+                    <Renderer />
+                  </div>
+                  <span className="fw-medium text-body">{renderer.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </SystemMetricsProvider>
+      </div>
+    </div>,
+    document.body
+  );
+}
