@@ -1,5 +1,5 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { DiskInfo, SystemMetrics } from "../types";
+import { DiskInfo, GpuInfo, SystemMetrics } from "../types";
 
 interface SystemState {
   cpuUsage: number;
@@ -7,6 +7,7 @@ interface SystemState {
   cpuCoreUsages: number[];
   cpuTemperatureC: number | null;
   gpuTemperatureC: number | null;
+  gpuUsages: GpuInfo[];
   memoryUsage: number;
   memoryUsedBytes: number;
   memoryTotalBytes: number;
@@ -19,6 +20,7 @@ const initialState: SystemState = {
   cpuCoreUsages: [],
   cpuTemperatureC: null,
   gpuTemperatureC: null,
+  gpuUsages: [],
   memoryUsage: 0,
   memoryUsedBytes: 0,
   memoryTotalBytes: 0,
@@ -35,6 +37,7 @@ export const systemSlice = createSlice({
       state.cpuCoreUsages = action.payload.cpuCoreUsages;
       state.cpuTemperatureC = action.payload.cpuTemperatureC;
       state.gpuTemperatureC = action.payload.gpuTemperatureC;
+      state.gpuUsages = action.payload.gpuUsages;
       state.memoryUsage = action.payload.memoryUsage;
       state.memoryUsedBytes = action.payload.memoryUsedBytes;
       state.memoryTotalBytes = action.payload.memoryTotalBytes;

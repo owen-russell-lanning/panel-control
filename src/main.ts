@@ -94,6 +94,10 @@ app.whenReady().then(async () => {
     return getServices().systemMetrics.getDiskUsages();
   });
 
+  ipcMain.handle("system:gpus", () => {
+    return getServices().systemMetrics.getGpus();
+  });
+
   ipcMain.handle("system:metrics:get", () => {
     return getServices().systemMetrics.collect();
   });

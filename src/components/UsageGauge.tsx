@@ -10,13 +10,14 @@ const getAccentColor = (): string =>
   "#0d6efd";
 
 interface Props {
-  value: number;
+  value: number | null;
 }
 
 export function UsageGauge({ value }: Props): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const chartRef = useRef<Chart<"doughnut"> | undefined>(undefined);
-  const clamped = Math.max(0, Math.min(100, value));
+  const clamped =
+    value === null ? 0 : Math.max(0, Math.min(100, value));
 
   useEffect(() => {
     if (!canvasRef.current) {
@@ -67,7 +68,9 @@ export function UsageGauge({ value }: Props): React.JSX.Element {
   return (
     <div className="usage-gauge">
       <canvas ref={canvasRef} />
-      <span className="usage-gauge-value text-body">{clamped}%</span>
+      <span className="usage-gauge-value text-body">
+        {value === null ? "—" : `${clamped}%`}
+      </span>
     </div>
   );
 }

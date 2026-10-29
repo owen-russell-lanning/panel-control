@@ -1,6 +1,6 @@
 import { BrowserWindow } from "electron";
 import * as winston from "winston";
-import { DiskInfo, SystemMetrics } from "../types";
+import { DiskInfo, GpuInfo, SystemMetrics } from "../types";
 import { OsService } from "./os.service";
 
 const DISK_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -25,6 +25,7 @@ export class SystemMetricsService {
       ),
       cpuTemperatureC: this.osService.getCpuTemperatureC(),
       gpuTemperatureC: this.osService.getGpuTemperatureC(),
+      gpuUsages: this.osService.getGpus(),
       memoryUsage:
         memoryInfo.totalBytes > 0
           ? Math.round((memoryInfo.usedBytes / memoryInfo.totalBytes) * 1000) / 10
@@ -47,6 +48,10 @@ export class SystemMetricsService {
     }
     this.diskCacheExpiresAt = Date.now() + DISK_CACHE_TTL_MS;
     return this.diskUsages;
+  }
+
+  public getGpus(): GpuInfo[] {
+    return this.osService.getGpus();
   }
 
   public broadcast(): void {

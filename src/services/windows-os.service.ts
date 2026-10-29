@@ -1,6 +1,6 @@
 import { execFileSync } from "child_process";
 import * as winston from "winston";
-import { DiskInfo } from "../types";
+import { DiskInfo, GpuInfo } from "../types";
 import { CpuInfo, MemoryInfo, OsService } from "./os.service";
 
 const CPU_INFO_COMMAND =
@@ -93,6 +93,38 @@ export class WindowsOsService implements OsService {
     } catch (error) {
       this.logger.debug(`Unable to read GPU temperature: ${error}`);
       return null;
+    }
+  }
+
+  public getGpus(): GpuInfo[] {
+    try {
+      const output = execFileSync("nvidia-smi", [
+        "--query-gpu=index,name,utilization.gpu",
+        "--format=csv,noheader,nounits",
+      ], { encoding: "utf-8", timeout: 5000 });
+      return output
+        .trim()
+        .split(/\r?\n/)
+        .filter(Boolean)
+        .flatMap((line) => {
+          const [id, ...fields] = line.split(",").map((field) => field.trim());
+          const usage = Number(fields.pop());
+          const label = fields.join(", ");
+          if (!id || !label) {
+            return [];
+          }
+          return {
+            id,
+            label,
+            usage:
+              Number.isFinite(usage) && usage >= 0 && usage <= 100
+                ? usage
+                : null,
+          };
+        });
+    } catch (error) {
+      this.logger.debug(`Unable to enumerate GPUs: ${error}`);
+      return [];
     }
   }
 

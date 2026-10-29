@@ -12,8 +12,9 @@ import {
   Segment,
 } from "../segments";
 import { LayoutSegment } from "../types";
-import { DiskInfo } from "../types";
+import { DiskInfo, GpuInfo } from "../types";
 import { DiskSelectionDialog } from "../components/DiskSelectionDialog";
+import { GpuSelectionDialog } from "../components/GpuSelectionDialog";
 
 const createSegmentId = (): string =>
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -41,6 +42,7 @@ export function LayoutEditorPage(): React.JSX.Element {
   const [segmentToConfigure, setSegmentToConfigure] =
     useState<LayoutSegment | null>(null);
   const [diskSegmentToAdd, setDiskSegmentToAdd] = useState<Segment | null>(null);
+  const [gpuSegmentToAdd, setGpuSegmentToAdd] = useState<Segment | null>(null);
   const isMainLayout = editingLayout?.id === mainLayoutId;
   const segmentToConfigureDefinition = segmentToConfigure
     ? getSegmentDefinition(segmentToConfigure.type)
@@ -58,7 +60,11 @@ export function LayoutEditorPage(): React.JSX.Element {
     dispatch(closeLayoutEditor());
   };
 
-  const saveNewSegment = (definition: Segment, diskId?: string) => {
+  const saveNewSegment = (
+    definition: Segment,
+    diskId?: string,
+    gpuId?: string
+  ) => {
     if (!editingLayout) {
       return;
     }
@@ -68,6 +74,7 @@ export function LayoutEditorPage(): React.JSX.Element {
       cellWidth: definition.cellWidth,
       cellHeight: definition.cellHeight,
       ...(diskId ? { diskId } : {}),
+      ...(gpuId ? { gpuId } : {}),
     };
     dispatch(
       saveLayout({
@@ -84,6 +91,11 @@ export function LayoutEditorPage(): React.JSX.Element {
       setDiskSegmentToAdd(definition);
       return;
     }
+    if (definition.id === "gpu-usage") {
+      setIsAddDialogOpen(false);
+      setGpuSegmentToAdd(definition);
+      return;
+    }
     saveNewSegment(definition);
   };
 
@@ -92,6 +104,13 @@ export function LayoutEditorPage(): React.JSX.Element {
       saveNewSegment(diskSegmentToAdd, disk.id);
     }
     setDiskSegmentToAdd(null);
+  };
+
+  const handleSelectGpu = (gpu: GpuInfo) => {
+    if (gpuSegmentToAdd) {
+      saveNewSegment(gpuSegmentToAdd, undefined, gpu.id);
+    }
+    setGpuSegmentToAdd(null);
   };
 
   const handleRemoveSegment = () => {
@@ -179,6 +198,12 @@ export function LayoutEditorPage(): React.JSX.Element {
         <DiskSelectionDialog
           onSelect={handleSelectDisk}
           onClose={() => setDiskSegmentToAdd(null)}
+        />
+      )}
+      {gpuSegmentToAdd && (
+        <GpuSelectionDialog
+          onSelect={handleSelectGpu}
+          onClose={() => setGpuSegmentToAdd(null)}
         />
       )}
       {segmentToRemove && (

@@ -31,6 +31,7 @@ export function SegmentRendererDialog({
   const gpuTemperatureC = useAppSelector(
     (state) => state.system.gpuTemperatureC
   );
+  const gpuUsages = useAppSelector((state) => state.system.gpuUsages);
   const memoryUsage = useAppSelector((state) => state.system.memoryUsage);
   const memoryUsedBytes = useAppSelector((state) => state.system.memoryUsedBytes);
   const memoryTotalBytes = useAppSelector((state) => state.system.memoryTotalBytes);
@@ -40,6 +41,7 @@ export function SegmentRendererDialog({
   const latestCpuCoreUsagesRef = useRef(cpuCoreUsages);
   const latestCpuTemperatureRef = useRef(cpuTemperatureC);
   const latestGpuTemperatureRef = useRef(gpuTemperatureC);
+  const latestGpuUsagesRef = useRef(gpuUsages);
   const latestMemoryRef = useRef(memoryUsage);
   const latestMemoryUsedRef = useRef(memoryUsedBytes);
   const latestMemoryTotalRef = useRef(memoryTotalBytes);
@@ -50,6 +52,7 @@ export function SegmentRendererDialog({
     cpuCoreUsages,
     cpuTemperatureC,
     gpuTemperatureC,
+    gpuUsages,
     memoryUsage,
     memoryUsedBytes,
     memoryTotalBytes,
@@ -77,6 +80,10 @@ export function SegmentRendererDialog({
   }, [gpuTemperatureC]);
 
   useEffect(() => {
+    latestGpuUsagesRef.current = gpuUsages;
+  }, [gpuUsages]);
+
+  useEffect(() => {
     latestMemoryRef.current = memoryUsage;
   }, [memoryUsage]);
 
@@ -97,6 +104,7 @@ export function SegmentRendererDialog({
         cpuCoreUsages: latestCpuCoreUsagesRef.current,
         cpuTemperatureC: latestCpuTemperatureRef.current,
         gpuTemperatureC: latestGpuTemperatureRef.current,
+        gpuUsages: latestGpuUsagesRef.current,
         memoryUsage: latestMemoryRef.current,
         memoryUsedBytes: latestMemoryUsedRef.current,
         memoryTotalBytes: latestMemoryTotalRef.current,
@@ -147,9 +155,11 @@ export function SegmentRendererDialog({
                   >
                     <div
                       className={`renderer-preview-tile settings-panel ${
-                        ["disk-usage", "cpu-temperature", "gpu-temperature"].includes(
-                          definition.id
-                        ) &&
+                        [
+                          "disk-usage",
+                          "cpu-temperature",
+                          "gpu-temperature",
+                        ].includes(definition.id) &&
                         renderer.id === "full-bar"
                           ? `${definition.id}-full-segment`
                           : ""

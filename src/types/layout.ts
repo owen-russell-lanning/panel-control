@@ -3,6 +3,7 @@ export interface LayoutSegment {
   type: string;
   rendererId?: string;
   diskId?: string;
+  gpuId?: string;
   cellWidth: number;
   cellHeight: number;
 }

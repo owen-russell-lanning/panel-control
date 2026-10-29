@@ -1,7 +1,7 @@
 import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as winston from "winston";
-import { DiskInfo } from "../types";
+import { DiskInfo, GpuInfo } from "../types";
 import { CpuInfo, MemoryInfo, OsService } from "./os.service";
 
 interface CpuTimes {
@@ -66,10 +66,6 @@ export class ArchOsService implements OsService {
 
   public getCpuTemperatureC(): number | null {
     const temperatures: number[] = [];
-    try {
-    } catch (error) {
-      this.logger.debug(`Unable to enumerate GPU DRM sensors: ${error}`);
-    }
     try {
       for (const sensor of fs.readdirSync("/sys/class/hwmon")) {
         const sensorPath = `/sys/class/hwmon/${sensor}`;
@@ -187,6 +183,91 @@ export class ArchOsService implements OsService {
     return temperatures.length > 0
       ? Math.round(Math.max(...temperatures) * 10) / 10
       : null;
+  }
+
+  public getGpus(): GpuInfo[] {
+    const pciNames = new Map<string, string>();
+    try {
+      const output = execFileSync("lspci", ["-D"], {
+        encoding: "utf-8",
+        timeout: 5000,
+      });
+      for (const line of output.split("\n")) {
+        const match = line.match(
+          /^([0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7])\s+[^:]+:\s+(.+?)(?:\s+\(rev [^)]+\))?$/i
+        );
+        if (match) {
+          const name = match[2].replace(
+            /^(?:Advanced Micro Devices, Inc\. \[AMD\/ATI\]|NVIDIA Corporation|Intel Corporation)\s+/i,
+            ""
+          );
+          pciNames.set(match[1].toLowerCase(), name);
+        }
+      }
+    } catch (error) {
+      this.logger.debug(`Unable to read GPU names from lspci: ${error}`);
+    }
+
+    try {
+      return fs
+        .readdirSync("/sys/class/drm")
+        .filter((card) => /^card\d+$/.test(card))
+        .flatMap((card) => {
+          const devicePath = `/sys/class/drm/${card}/device`;
+          if (!fs.existsSync(devicePath)) {
+            return [];
+          }
+          const index = Number(card.slice(4));
+          const vendor = this.readOptionalFile(`${devicePath}/vendor`);
+          let pciAddress: string | undefined;
+          try {
+            pciAddress = fs.realpathSync(devicePath).split("/").pop();
+          } catch (error) {
+            this.logger.debug(
+              `Unable to resolve GPU PCI address for ${card}: ${error}`
+            );
+          }
+          const productName =
+            this.readOptionalFile(`${devicePath}/product_name`) ??
+            this.readOptionalFile(`${devicePath}/model_name`);
+          const pciName = pciAddress
+            ? pciNames.get(pciAddress.toLowerCase())
+            : undefined;
+          const vendorName =
+            vendor === "0x1002"
+              ? "AMD"
+              : vendor === "0x10de"
+                ? "NVIDIA"
+                : vendor === "0x8086"
+                  ? "Intel"
+                  : "GPU";
+          let usage: number | null = null;
+          try {
+            const value = Number(
+              fs
+                .readFileSync(`${devicePath}/gpu_busy_percent`, "utf-8")
+                .trim()
+            );
+            if (Number.isFinite(value) && value >= 0 && value <= 100) {
+              usage = value;
+            }
+          } catch (error) {
+            this.logger.debug(`Unable to read GPU usage for ${card}: ${error}`);
+          }
+          return {
+            id: card,
+            label:
+              productName ??
+              pciName ??
+              `${vendorName} GPU${pciAddress ? ` (${pciAddress})` : ` ${index}`}`,
+            usage,
+          };
+        })
+        .sort((left, right) => left.label.localeCompare(right.label));
+    } catch (error) {
+      this.logger.warn(`Failed to enumerate Linux GPUs: ${error}`);
+      return [];
+    }
   }
 
   public getMemoryInfo(): MemoryInfo {
@@ -396,6 +477,15 @@ export class ArchOsService implements OsService {
       }
     } catch (error) {
       this.logger.debug(`Unable to enumerate GPU sensor at ${path}: ${error}`);
+    }
+  }
+
+  private readOptionalFile(path: string): string | undefined {
+    try {
+      const value = fs.readFileSync(path, "utf-8").trim();
+      return value || undefined;
+    } catch {
+      return undefined;
     }
   }
 

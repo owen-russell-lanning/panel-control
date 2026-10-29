@@ -3,6 +3,7 @@ import {
   ApplicationSettings,
   DiskInfo,
   DisplayInfo,
+  GpuInfo,
   Layout,
   SystemMetrics,
 } from "./types";
@@ -24,6 +25,7 @@ const api = {
   },
   system: {
     getDisks: (): Promise<DiskInfo[]> => ipcRenderer.invoke("system:disks"),
+    getGpus: (): Promise<GpuInfo[]> => ipcRenderer.invoke("system:gpus"),
     getMetrics: (): Promise<SystemMetrics> =>
       ipcRenderer.invoke("system:metrics:get"),
     onMetrics: (callback: (metrics: SystemMetrics) => void): (() => void) => {

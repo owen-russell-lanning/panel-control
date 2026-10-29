@@ -17,6 +17,7 @@ export function useSystemMetrics(): SystemMetrics {
   const gpuTemperatureC = useAppSelector(
     (state) => state.system.gpuTemperatureC
   );
+  const gpuUsages = useAppSelector((state) => state.system.gpuUsages);
   const memoryUsage = useAppSelector((state) => state.system.memoryUsage);
   const memoryUsedBytes = useAppSelector((state) => state.system.memoryUsedBytes);
   const memoryTotalBytes = useAppSelector((state) => state.system.memoryTotalBytes);
@@ -27,6 +28,7 @@ export function useSystemMetrics(): SystemMetrics {
     cpuCoreUsages,
     cpuTemperatureC,
     gpuTemperatureC,
+    gpuUsages,
     memoryUsage,
     memoryUsedBytes,
     memoryTotalBytes,
