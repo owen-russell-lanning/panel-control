@@ -13,7 +13,7 @@ interface Props {
   value: number;
 }
 
-export function CpuGauge({ value }: Props): React.JSX.Element {
+export function UsageGauge({ value }: Props): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const chartRef = useRef<Chart<"doughnut"> | undefined>(undefined);
   const clamped = Math.max(0, Math.min(100, value));
@@ -65,9 +65,9 @@ export function CpuGauge({ value }: Props): React.JSX.Element {
   }, [clamped]);
 
   return (
-    <div className="cpu-gauge">
+    <div className="usage-gauge">
       <canvas ref={canvasRef} />
-      <span className="cpu-gauge-value text-body">{clamped}%</span>
+      <span className="usage-gauge-value text-body">{clamped}%</span>
     </div>
   );
 }

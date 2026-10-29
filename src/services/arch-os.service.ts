@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import * as winston from "winston";
-import { OsService } from "./os.service";
+import { CpuInfo, MemoryInfo, OsService } from "./os.service";
 
 interface CpuTimes {
   idle: number;
@@ -14,16 +14,37 @@ export class ArchOsService implements OsService {
     this.previousTimes = ArchOsService.readCpuTimes();
   }
 
-  public getCpuUsage(): number {
+  public getCpuInfo(): CpuInfo {
     const currentTimes = ArchOsService.readCpuTimes();
     const totalDelta = currentTimes.total - this.previousTimes.total;
     const idleDelta = currentTimes.idle - this.previousTimes.idle;
     this.previousTimes = currentTimes;
 
-    if (totalDelta <= 0) {
-      return 0;
+    const cpuInfo = fs.readFileSync("/proc/cpuinfo", "utf-8");
+    const speeds = [...cpuInfo.matchAll(/^cpu MHz\s*:\s*([\d.]+)/gm)]
+      .map((match) => Number(match[1]))
+      .filter(Number.isFinite);
+    return {
+      usage:
+        totalDelta > 0 ? 100 * (1 - idleDelta / totalDelta) : 0,
+      speedMHz:
+        speeds.length > 0
+          ? speeds.reduce((sum, speed) => sum + speed, 0) / speeds.length
+          : 0,
+    };
+  }
+
+  public getMemoryInfo(): MemoryInfo {
+    const memoryInfo = fs.readFileSync("/proc/meminfo", "utf-8");
+    const totalKb = Number(memoryInfo.match(/^MemTotal:\s+(\d+)/m)?.[1]);
+    const availableKb = Number(memoryInfo.match(/^MemAvailable:\s+(\d+)/m)?.[1]);
+    if (totalKb <= 0 || !Number.isFinite(availableKb)) {
+      return { usedBytes: 0, totalBytes: 0 };
     }
-    return 100 * (1 - idleDelta / totalDelta);
+    return {
+      usedBytes: Math.max(0, totalKb - availableKb) * 1024,
+      totalBytes: totalKb * 1024,
+    };
   }
 
   private static readCpuTimes(): CpuTimes {

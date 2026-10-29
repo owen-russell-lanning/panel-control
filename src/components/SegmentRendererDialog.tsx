@@ -22,9 +22,21 @@ export function SegmentRendererDialog({
   onClose,
 }: Props): React.JSX.Element {
   const cpuUsage = useAppSelector((state) => state.system.cpuUsage);
+  const cpuSpeedMHz = useAppSelector((state) => state.system.cpuSpeedMHz);
+  const memoryUsage = useAppSelector((state) => state.system.memoryUsage);
+  const memoryUsedBytes = useAppSelector((state) => state.system.memoryUsedBytes);
+  const memoryTotalBytes = useAppSelector((state) => state.system.memoryTotalBytes);
   const latestCpuRef = useRef(cpuUsage);
+  const latestCpuSpeedRef = useRef(cpuSpeedMHz);
+  const latestMemoryRef = useRef(memoryUsage);
+  const latestMemoryUsedRef = useRef(memoryUsedBytes);
+  const latestMemoryTotalRef = useRef(memoryTotalBytes);
   const [previewMetrics, setPreviewMetrics] = useState<SystemMetrics>({
     cpuUsage,
+    cpuSpeedMHz,
+    memoryUsage,
+    memoryUsedBytes,
+    memoryTotalBytes,
   });
 
   useEffect(() => {
@@ -32,8 +44,27 @@ export function SegmentRendererDialog({
   }, [cpuUsage]);
 
   useEffect(() => {
+    latestCpuSpeedRef.current = cpuSpeedMHz;
+  }, [cpuSpeedMHz]);
+
+  useEffect(() => {
+    latestMemoryRef.current = memoryUsage;
+  }, [memoryUsage]);
+
+  useEffect(() => {
+    latestMemoryUsedRef.current = memoryUsedBytes;
+    latestMemoryTotalRef.current = memoryTotalBytes;
+  }, [memoryUsedBytes, memoryTotalBytes]);
+
+  useEffect(() => {
     const interval = setInterval(() => {
-      setPreviewMetrics({ cpuUsage: latestCpuRef.current });
+      setPreviewMetrics({
+        cpuUsage: latestCpuRef.current,
+        cpuSpeedMHz: latestCpuSpeedRef.current,
+        memoryUsage: latestMemoryRef.current,
+        memoryUsedBytes: latestMemoryUsedRef.current,
+        memoryTotalBytes: latestMemoryTotalRef.current,
+      });
     }, PREVIEW_REFRESH_MS);
     return () => clearInterval(interval);
   }, []);

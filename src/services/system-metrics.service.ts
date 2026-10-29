@@ -10,8 +10,18 @@ export class SystemMetricsService {
   ) {}
 
   public collect(): SystemMetrics {
-    const cpuUsage = this.osService.getCpuUsage();
-    return { cpuUsage: Math.round(cpuUsage * 10) / 10 };
+    const cpuInfo = this.osService.getCpuInfo();
+    const memoryInfo = this.osService.getMemoryInfo();
+    return {
+      cpuUsage: Math.round(cpuInfo.usage * 10) / 10,
+      cpuSpeedMHz: Math.round(cpuInfo.speedMHz * 10) / 10,
+      memoryUsage:
+        memoryInfo.totalBytes > 0
+          ? Math.round((memoryInfo.usedBytes / memoryInfo.totalBytes) * 1000) / 10
+          : 0,
+      memoryUsedBytes: memoryInfo.usedBytes,
+      memoryTotalBytes: memoryInfo.totalBytes,
+    };
   }
 
   public broadcast(): void {

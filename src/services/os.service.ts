@@ -4,7 +4,18 @@ import { ArchOsService } from "./arch-os.service";
 import { WindowsOsService } from "./windows-os.service";
 
 export interface OsService {
-  getCpuUsage(): number;
+  getCpuInfo(): CpuInfo;
+  getMemoryInfo(): MemoryInfo;
+}
+
+export interface CpuInfo {
+  usage: number;
+  speedMHz: number;
+}
+
+export interface MemoryInfo {
+  usedBytes: number;
+  totalBytes: number;
 }
 
 export function createOsService(parentLogger: winston.Logger): OsService {
