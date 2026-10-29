@@ -128,6 +128,26 @@ export function LayoutEditorPage(): React.JSX.Element {
     setSegmentToRemove(null);
   };
 
+  const handleMoveSegment = (
+    segmentId: string,
+    gridColumn: number,
+    gridRow: number
+  ) => {
+    if (!editingLayout) {
+      return;
+    }
+    dispatch(
+      saveLayout({
+        ...editingLayout,
+        segments: editingLayout.segments.map((segment) =>
+          segment.id === segmentId
+            ? { ...segment, gridColumn, gridRow }
+            : segment
+        ),
+      })
+    );
+  };
+
   const handleChangeRenderer = (rendererId: string) => {
     if (!editingLayout || !segmentToConfigure) {
       return;
@@ -186,6 +206,7 @@ export function LayoutEditorPage(): React.JSX.Element {
       <LayoutGrid
         segments={editingLayout?.segments ?? []}
         onRemoveSegment={setSegmentToRemove}
+        onMoveSegment={handleMoveSegment}
         onSelectRenderer={setSegmentToConfigure}
       />
       {isAddDialogOpen && (

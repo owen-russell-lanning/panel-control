@@ -6,6 +6,8 @@ export interface LayoutSegment {
   gpuId?: string;
   cellWidth: number;
   cellHeight: number;
+  gridColumn?: number;
+  gridRow?: number;
 }
 
 export interface Layout {

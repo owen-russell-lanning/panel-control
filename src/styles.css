@@ -540,6 +540,10 @@ body {
   padding: 12px;
 }
 
+.layout-grid.dragging-segment {
+  padding-bottom: 160px;
+}
+
 .layout-grid-segment {
   position: relative;
   display: flex;
@@ -559,6 +563,40 @@ body {
 
 .layout-grid-segment.renderer-selectable:hover {
   border-color: rgba(255, 255, 255, 0.18);
+}
+
+.layout-grid-segment.segment-draggable {
+  cursor: grab;
+}
+
+.layout-grid.dragging-segment .layout-grid-segment {
+  cursor: grabbing;
+}
+
+.layout-grid-segment.dragging {
+  opacity: 0.12;
+  user-select: none;
+}
+
+.layout-grid-segment.drag-placeholder {
+  border: 2px dashed var(--bs-primary, #0d6efd);
+  background: rgba(13, 110, 253, 0.08);
+  pointer-events: none;
+}
+
+.layout-grid-drag-preview {
+  position: fixed;
+  z-index: 1080;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  overflow: hidden;
+  padding: 12px;
+  border: 2px solid var(--bs-primary, #0d6efd);
+  background: var(--bs-body-bg, #212529);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  opacity: 0.96;
+  pointer-events: none;
 }
 
 .layout-grid-segment-remove {
