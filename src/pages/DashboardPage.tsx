@@ -1,4 +1,5 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { Fullscreen } from "react-bootstrap-icons";
 import { PageHeader } from "../components/PageHeader";
 import { LayoutGrid } from "../components/LayoutGrid";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
@@ -6,6 +7,12 @@ import { loadLayouts } from "../store";
 
 export function DashboardPage(): React.JSX.Element {
   const dispatch = useAppDispatch();
+  const [isDashboardFullscreen, setIsDashboardFullscreen] = useState(false);
+  const swipeStartRef = useRef<{
+    touchId: number;
+    x: number;
+    y: number;
+  } | null>(null);
   const mainLayoutId = useAppSelector(
     (state) => state.settings.settings.mainLayoutId
   );
@@ -17,9 +24,99 @@ export function DashboardPage(): React.JSX.Element {
     dispatch(loadLayouts());
   }, [dispatch]);
 
+  useEffect(() => {
+    if (!isDashboardFullscreen) {
+      return;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsDashboardFullscreen(false);
+      }
+    };
+    const handleTouchStart = (event: TouchEvent) => {
+      const touch = event.changedTouches[0];
+      if (touch && touch.clientY <= 32) {
+        swipeStartRef.current = {
+          touchId: touch.identifier,
+          x: touch.clientX,
+          y: touch.clientY,
+        };
+      }
+    };
+    const handleTouchMove = (event: TouchEvent) => {
+      const start = swipeStartRef.current;
+      if (!start) {
+        return;
+      }
+      const touch = Array.from(event.touches).find(
+        ({ identifier }) => identifier === start.touchId
+      );
+      if (!touch) {
+        return;
+      }
+      const deltaY = touch.clientY - start.y;
+      const deltaX = Math.abs(touch.clientX - start.x);
+      if (deltaY > 8 && deltaX <= 80) {
+        event.preventDefault();
+      }
+      if (deltaY >= 64 && deltaX <= 80) {
+        swipeStartRef.current = null;
+        setIsDashboardFullscreen(false);
+      } else if (deltaY < -12 || deltaX > 60) {
+        swipeStartRef.current = null;
+      }
+    };
+    const clearSwipe = (event: TouchEvent) => {
+      if (
+        Array.from(event.changedTouches).some(
+          ({ identifier }) => identifier === swipeStartRef.current?.touchId
+        )
+      ) {
+        swipeStartRef.current = null;
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("touchstart", handleTouchStart, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener("touchmove", handleTouchMove, {
+      capture: true,
+      passive: false,
+    });
+    window.addEventListener("touchend", clearSwipe, true);
+    window.addEventListener("touchcancel", clearSwipe, true);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("touchstart", handleTouchStart, true);
+      window.removeEventListener("touchmove", handleTouchMove, true);
+      window.removeEventListener("touchend", clearSwipe, true);
+      window.removeEventListener("touchcancel", clearSwipe, true);
+    };
+  }, [isDashboardFullscreen]);
+
   return (
-    <div className="container-fluid p-4 page-fill">
-      <PageHeader title="Dashboard" />
+    <div
+      className={`container-fluid ${
+        isDashboardFullscreen ? "p-0" : "p-4"
+      } page-fill`}
+    >
+      {!isDashboardFullscreen && (
+        <PageHeader
+          title="Dashboard"
+          actions={
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Enter fullscreen"
+              title="Enter fullscreen"
+              onClick={() => setIsDashboardFullscreen(true)}
+            >
+              <Fullscreen size={20} />
+            </button>
+          }
+        />
+      )}
       {mainLayout ? (
         <LayoutGrid segments={mainLayout.segments} hideScrollbar />
       ) : (

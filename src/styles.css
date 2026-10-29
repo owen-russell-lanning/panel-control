@@ -759,7 +759,7 @@ body {
 .metric-summary-temperature-fill {
   height: 100%;
   border-radius: inherit;
-  background-color: var(--bs-warning, #ffc107);
+  background-color: var(--bs-primary);
   transition: width 250ms ease;
 }
 
