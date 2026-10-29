@@ -3,5 +3,7 @@ export * from "./settings.service";
 export * from "./display.service";
 export * from "./layouts.service";
 export * from "./os.service";
+export * from "./poll-worker.service";
+export * from "./system-metrics.service";
 export * from "./arch-os.service";
 export * from "./windows-os.service";

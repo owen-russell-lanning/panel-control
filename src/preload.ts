@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import { ApplicationSettings, DisplayInfo, Layout } from "./types";
+import { ApplicationSettings, DisplayInfo, Layout, SystemMetrics } from "./types";
 
 const api = {
   platform: process.platform,
@@ -15,6 +15,14 @@ const api = {
   },
   display: {
     list: (): Promise<DisplayInfo[]> => ipcRenderer.invoke("display:list"),
+  },
+  system: {
+    onMetrics: (callback: (metrics: SystemMetrics) => void): (() => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, metrics: SystemMetrics) =>
+        callback(metrics);
+      ipcRenderer.on("system:metrics", listener);
+      return () => ipcRenderer.removeListener("system:metrics", listener);
+    },
   },
   layout: {
     list: (): Promise<Layout[]> => ipcRenderer.invoke("layout:list"),

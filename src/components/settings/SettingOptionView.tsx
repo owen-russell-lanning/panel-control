@@ -2,6 +2,7 @@ import React from "react";
 import { SettingOption } from "../../types";
 import { SettingColorOptionView } from "./SettingColorOptionView";
 import { SettingDisplayOptionView } from "./SettingDisplayOptionView";
+import { SettingSliderOptionView } from "./SettingSliderOptionView";
 import { SettingToggleOptionView } from "./SettingToggleOptionView";
 
 interface Props {
@@ -16,5 +17,7 @@ export function SettingOptionView({ option }: Props): React.JSX.Element {
       return <SettingColorOptionView option={option} />;
     case "display":
       return <SettingDisplayOptionView option={option} />;
+    case "slider":
+      return <SettingSliderOptionView option={option} />;
   }
 }

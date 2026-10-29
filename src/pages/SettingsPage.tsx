@@ -6,6 +6,15 @@ import { SettingsSubPage } from "../types";
 import { SettingsSubPageView } from "../components/settings";
 import { PageHeader } from "../components/PageHeader";
 import { DEFAULT_HIGHLIGHT_COLOR } from "../utils/color.util";
+import {
+  clampPollSeconds,
+  clampRefreshSeconds,
+  DEFAULT_POLL_SECONDS,
+  DEFAULT_REFRESH_SECONDS,
+  MAX_POLL_SECONDS,
+  MAX_REFRESH_SECONDS,
+  MIN_INTERVAL_SECONDS,
+} from "../utils/settings.util";
 
 export function SettingsPage(): React.JSX.Element {
   const dispatch = useAppDispatch();
@@ -69,10 +78,48 @@ export function SettingsPage(): React.JSX.Element {
               dispatch(updateSettings({ isDebug: value }));
             },
           },
+          {
+            id: "poll-seconds",
+            label: "Poll interval",
+            description: "How often the background worker collects system metrics",
+            type: "slider",
+            value: clampPollSeconds(settings.pollSeconds),
+            min: MIN_INTERVAL_SECONDS,
+            max: MAX_POLL_SECONDS,
+            unit: "s",
+            defaultValue: DEFAULT_POLL_SECONDS,
+            resetMessage: `Are you sure you want to reset the poll interval to ${DEFAULT_POLL_SECONDS} s?`,
+            onChange: (value: number) => {
+              dispatch(updateSettings({ pollSeconds: clampPollSeconds(value) }));
+            },
+          },
+          {
+            id: "refresh-seconds",
+            label: "Refresh interval",
+            description: "How often the UI updates system metrics",
+            type: "slider",
+            value: clampRefreshSeconds(settings.refreshSeconds),
+            min: MIN_INTERVAL_SECONDS,
+            max: MAX_REFRESH_SECONDS,
+            unit: "s",
+            defaultValue: DEFAULT_REFRESH_SECONDS,
+            resetMessage: `Are you sure you want to reset the refresh interval to ${DEFAULT_REFRESH_SECONDS} s?`,
+            onChange: (value: number) => {
+              dispatch(updateSettings({ refreshSeconds: clampRefreshSeconds(value) }));
+            },
+          },
         ],
       },
     ];
-  }, [settings.isDebug, settings.theme?.highlightColor, settings.displayId, displays, dispatch]);
+  }, [
+    settings.isDebug,
+    settings.pollSeconds,
+    settings.refreshSeconds,
+    settings.theme?.highlightColor,
+    settings.displayId,
+    displays,
+    dispatch,
+  ]);
 
   const activeSubPage = subPages.find((p) => p.id === activeSubPageId);
 

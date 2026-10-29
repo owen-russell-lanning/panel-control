@@ -1,7 +1,7 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { Gear, Grid, Speedometer2, XLg } from "react-bootstrap-icons";
 import { useAppDispatch, useAppSelector } from "./store/hooks";
-import { closeMenu, loadSettings, setCurrentPage } from "./store";
+import { closeMenu, loadSettings, setCurrentPage, setSystemMetrics } from "./store";
 import {
   DashboardPage,
   LayoutEditorPage,
@@ -9,11 +9,13 @@ import {
   SettingsPage,
 } from "./pages";
 import { ColorPickerPanel } from "./components/ColorPickerPanel";
-import { AppPage } from "./types";
+import { AppPage, SystemMetrics } from "./types";
 import { DEFAULT_HIGHLIGHT_COLOR, hexToRgbTriplet } from "./utils/color.util";
+import { clampRefreshSeconds } from "./utils/settings.util";
 
 export function App(): React.JSX.Element {
   const dispatch = useAppDispatch();
+  const latestMetricsRef = useRef<SystemMetrics | undefined>(undefined);
   const isMenuOpen = useAppSelector((state) => state.ui.isMenuOpen);
   const currentPage = useAppSelector((state) => state.ui.currentPage);
   const isColorPickerOpen = useAppSelector((state) => state.ui.isColorPickerOpen);
@@ -23,10 +25,36 @@ export function App(): React.JSX.Element {
   const highlightColor = useAppSelector(
     (state) => state.settings.settings.theme?.highlightColor
   );
+  const refreshSeconds = useAppSelector((state) =>
+    clampRefreshSeconds(state.settings.settings.refreshSeconds)
+  );
 
   useEffect(() => {
     dispatch(loadSettings());
   }, [dispatch]);
+
+  useEffect(() => {
+    if (!window.panel) {
+      return;
+    }
+    const unsubscribe = window.panel.system.onMetrics((metrics) => {
+      latestMetricsRef.current = metrics;
+    });
+    return () => {
+      latestMetricsRef.current = undefined;
+      unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const metrics = latestMetricsRef.current;
+      if (metrics) {
+        dispatch(setSystemMetrics(metrics));
+      }
+    }, refreshSeconds * 1000);
+    return () => clearInterval(interval);
+  }, [dispatch, refreshSeconds]);
 
   useEffect(() => {
     const color = highlightColor ?? DEFAULT_HIGHLIGHT_COLOR;

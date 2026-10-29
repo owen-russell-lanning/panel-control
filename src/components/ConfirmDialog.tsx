@@ -1,4 +1,5 @@
 import React from "react";
+import { createPortal } from "react-dom";
 import { XLg } from "react-bootstrap-icons";
 
 interface Props {
@@ -18,7 +19,7 @@ export function ConfirmDialog({
   onConfirm,
   onClose,
 }: Props): React.JSX.Element {
-  return (
+  return createPortal(
     <div className="dialog-backdrop" onClick={onClose}>
       <div
         className="dialog-panel p-4"
@@ -52,6 +53,7 @@ export function ConfirmDialog({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

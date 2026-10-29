@@ -3,6 +3,7 @@ import { uiReducer } from "./ui.slice";
 import { settingsReducer } from "./settings.slice";
 import { displaysReducer } from "./displays.slice";
 import { layoutsReducer } from "./layouts.slice";
+import { systemReducer } from "./system.slice";
 
 export const store = configureStore({
   reducer: {
@@ -10,6 +11,7 @@ export const store = configureStore({
     settings: settingsReducer,
     displays: displaysReducer,
     layouts: layoutsReducer,
+    system: systemReducer,
   },
 });
 
@@ -19,3 +21,4 @@ export * from "./ui.slice";
 export * from "./settings.slice";
 export * from "./displays.slice";
 export * from "./layouts.slice";
+export * from "./system.slice";

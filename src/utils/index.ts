@@ -1,2 +1,3 @@
 export * from "./logger.util";
 export * from "./color.util";
+export * from "./settings.util";

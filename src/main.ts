@@ -55,6 +55,10 @@ app.whenReady().then(async () => {
         services.display.switchToDisplay(settings.displayId, win ?? undefined);
       }
 
+      if (settings.pollSeconds !== previous.pollSeconds) {
+        services.pollWorker.reload();
+      }
+
       return services.settings.getSettings();
     }
   );

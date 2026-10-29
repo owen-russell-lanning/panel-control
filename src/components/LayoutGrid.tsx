@@ -39,6 +39,7 @@ export function LayoutGrid({
           segment.cellHeight ?? definition?.cellHeight ?? 1
         );
         const SegmentIcon = definition?.icon;
+        const SegmentComponent = definition?.component;
         return (
           <div
             key={segment.id}
@@ -66,6 +67,7 @@ export function LayoutGrid({
                 {segmentName}
               </span>
             </div>
+            {SegmentComponent && <SegmentComponent />}
           </div>
         );
       })}

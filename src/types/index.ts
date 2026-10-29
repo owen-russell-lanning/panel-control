@@ -4,3 +4,4 @@ export * from "./display-info";
 export * from "./layout";
 export * from "./objects";
 export * from "./settings-framework";
+export * from "./system-metrics";
