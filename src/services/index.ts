@@ -4,6 +4,8 @@ export * from "./display.service";
 export * from "./layouts.service";
 export * from "./os.service";
 export * from "./poll-worker.service";
+export * from "./poll-registry.service";
 export * from "./system-metrics.service";
+export * from "./self-metrics.service";
 export * from "./arch-os.service";
 export * from "./windows-os.service";

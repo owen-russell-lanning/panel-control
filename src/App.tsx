@@ -1,7 +1,13 @@
 import React, { useEffect, useRef } from "react";
 import { Gear, Grid, Speedometer2, XLg } from "react-bootstrap-icons";
 import { useAppDispatch, useAppSelector } from "./store/hooks";
-import { closeMenu, loadSettings, setCurrentPage, setSystemMetrics } from "./store";
+import {
+  closeMenu,
+  loadSettings,
+  setCurrentPage,
+  setAppMetrics,
+  setSystemMetrics,
+} from "./store";
 import {
   DashboardPage,
   LayoutEditorPage,
@@ -9,7 +15,7 @@ import {
   SettingsPage,
 } from "./pages";
 import { ColorPickerPanel } from "./components/ColorPickerPanel";
-import { AppPage, SystemMetrics } from "./types";
+import { AppMetrics, AppPage, SystemMetrics } from "./types";
 import { DEFAULT_HIGHLIGHT_COLOR, hexToRgbTriplet } from "./utils/color.util";
 import { MIN_SYSTEM_INFO_POLL_SECONDS } from "./utils/settings.util";
 
@@ -17,6 +23,8 @@ export function App(): React.JSX.Element {
   const dispatch = useAppDispatch();
   const latestMetricsRef = useRef<SystemMetrics | undefined>(undefined);
   const hasReceivedInitialMetricsRef = useRef(false);
+  const latestAppMetricsRef = useRef<AppMetrics | undefined>(undefined);
+  const hasReceivedInitialAppMetricsRef = useRef(false);
   const isMenuOpen = useAppSelector((state) => state.ui.isMenuOpen);
   const currentPage = useAppSelector((state) => state.ui.currentPage);
   const isColorPickerOpen = useAppSelector((state) => state.ui.isColorPickerOpen);
@@ -59,10 +67,41 @@ export function App(): React.JSX.Element {
   }, [dispatch]);
 
   useEffect(() => {
+    if (!window.panel) {
+      return;
+    }
+    let active = true;
+    const unsubscribe = window.panel.app.onMetrics((metrics) => {
+      latestAppMetricsRef.current = metrics;
+      if (!hasReceivedInitialAppMetricsRef.current) {
+        hasReceivedInitialAppMetricsRef.current = true;
+        dispatch(setAppMetrics(metrics));
+      }
+    });
+    void window.panel.app.getMetrics().then((metrics) => {
+      if (active && !hasReceivedInitialAppMetricsRef.current) {
+        hasReceivedInitialAppMetricsRef.current = true;
+        latestAppMetricsRef.current = metrics;
+        dispatch(setAppMetrics(metrics));
+      }
+    });
+    return () => {
+      active = false;
+      latestAppMetricsRef.current = undefined;
+      hasReceivedInitialAppMetricsRef.current = false;
+      unsubscribe();
+    };
+  }, [dispatch]);
+
+  useEffect(() => {
     const interval = setInterval(() => {
       const metrics = latestMetricsRef.current;
       if (metrics) {
         dispatch(setSystemMetrics(metrics));
+      }
+      const appMetrics = latestAppMetricsRef.current;
+      if (appMetrics) {
+        dispatch(setAppMetrics(appMetrics));
       }
     }, MIN_SYSTEM_INFO_POLL_SECONDS * 1000);
     return () => clearInterval(interval);

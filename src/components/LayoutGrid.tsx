@@ -64,6 +64,7 @@ const DEFINITION_SIZE_SEGMENT_TYPES = new Set<SegmentType>([
   SegmentType.CpuTemperature,
   SegmentType.GpuTemperature,
   SegmentType.GpuMemory,
+  SegmentType.AppUsage,
 ]);
 
 const METRIC_SEGMENT_TYPES = new Set<SegmentType>([

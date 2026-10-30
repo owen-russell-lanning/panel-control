@@ -4,6 +4,7 @@ import { PageHeader } from "../components/PageHeader";
 import { LayoutGrid } from "../components/LayoutGrid";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { loadLayouts } from "../store";
+import { useActiveSegmentTypes } from "../segments";
 
 export function DashboardPage(): React.JSX.Element {
   const dispatch = useAppDispatch();
@@ -19,6 +20,8 @@ export function DashboardPage(): React.JSX.Element {
   const mainLayout = useAppSelector((state) =>
     state.layouts.layouts.find((layout) => layout.id === mainLayoutId)
   );
+
+  useActiveSegmentTypes(mainLayout?.segments);
 
   useEffect(() => {
     dispatch(loadLayouts());

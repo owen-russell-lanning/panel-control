@@ -28,7 +28,7 @@ export function AddSegmentDialog({ onAdd, onClose }: Props): React.JSX.Element {
   return (
     <div className="dialog-backdrop" onClick={onClose}>
       <div
-        className="dialog-panel wide p-5"
+        className="dialog-panel wide add-segment-dialog p-5"
         role="dialog"
         aria-modal="true"
         aria-label="Add segment"
@@ -63,7 +63,7 @@ export function AddSegmentDialog({ onAdd, onClose }: Props): React.JSX.Element {
         {segments.length === 0 ? (
           <small className="text-body-secondary">None yet.</small>
         ) : (
-          <div className="d-flex flex-column gap-1">
+          <div className="dialog-segment-options d-flex flex-column gap-1">
             {segments.map((segment) => (
               <button
                 key={segment.id}

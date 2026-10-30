@@ -1,4 +1,5 @@
 import { Segment, SegmentCategory } from "./segment";
+import { AppUsageSegment } from "./app-usage.segment";
 import { CpuUsageSegment } from "./cpu-usage.segment";
 import { CpuTemperatureSegment } from "./cpu-temperature.segment";
 import { CpuCoreUsageSegment } from "./cpu-core-usage.segment";
@@ -22,4 +23,5 @@ export const SEGMENT_CATALOG: Segment[] = [
   new CpuCoreUsageSegment(),
   new DiskUsageSegment(),
   new MemoryUsageSegment(),
+  new AppUsageSegment(),
 ];

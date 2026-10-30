@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from "electron";
 import {
   ApplicationSettings,
+  AppMetrics,
   DiskInfo,
   DisplayInfo,
   GpuInfo,
@@ -34,6 +35,22 @@ const api = {
       ipcRenderer.on("system:metrics", listener);
       return () => ipcRenderer.removeListener("system:metrics", listener);
     },
+  },
+  app: {
+    getMetrics: (): Promise<AppMetrics> =>
+      ipcRenderer.invoke("app:metrics:get"),
+    onMetrics: (callback: (metrics: AppMetrics) => void): (() => void) => {
+      const listener = (
+        _event: Electron.IpcRendererEvent,
+        metrics: AppMetrics
+      ) => callback(metrics);
+      ipcRenderer.on("app:metrics", listener);
+      return () => ipcRenderer.removeListener("app:metrics", listener);
+    },
+  },
+  poll: {
+    setActiveSegmentTypes: (types: string[]): Promise<void> =>
+      ipcRenderer.invoke("poll:active-segment-types", types),
   },
   layout: {
     list: (): Promise<Layout[]> => ipcRenderer.invoke("layout:list"),

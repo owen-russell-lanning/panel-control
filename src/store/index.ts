@@ -4,6 +4,7 @@ import { settingsReducer } from "./settings.slice";
 import { displaysReducer } from "./displays.slice";
 import { layoutsReducer } from "./layouts.slice";
 import { systemReducer } from "./system.slice";
+import { appReducer } from "./app.slice";
 
 export const store = configureStore({
   reducer: {
@@ -12,6 +13,7 @@ export const store = configureStore({
     displays: displaysReducer,
     layouts: layoutsReducer,
     system: systemReducer,
+    app: appReducer,
   },
 });
 
@@ -23,4 +25,5 @@ export * from "./settings.slice";
 export * from "./displays.slice";
 export * from "./layouts.slice";
 export * from "./system.slice";
+export * from "./app.slice";
 export * from "./system.context";

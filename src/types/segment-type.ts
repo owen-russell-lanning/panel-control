@@ -7,4 +7,5 @@ export enum SegmentType {
   GpuMemory = "gpu-memory",
   DiskUsage = "disk-usage",
   MemoryUsage = "memory-usage",
+  AppUsage = "app-usage",
 }

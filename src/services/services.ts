@@ -1,10 +1,11 @@
 import * as winston from "winston";
-import { Constructor } from "../types";
+import { Constructor, SegmentType } from "../types";
 import { clampSystemInfoPollSeconds, createChildLogger } from "../utils";
 import { DisplayService } from "./display.service";
 import { LayoutsService } from "./layouts.service";
 import { OsService, createOsService } from "./os.service";
-import { PollWorker } from "./poll-worker.service";
+import { PollRegistry } from "./poll-registry.service";
+import { SelfMetricsService } from "./self-metrics.service";
 import { SettingsService } from "./settings.service";
 import { DISK_POLL_INTERVAL_SECONDS, SystemMetricsService } from "./system-metrics.service";
 
@@ -15,8 +16,8 @@ export class Services {
   public readonly layouts: LayoutsService;
   public readonly os: OsService;
   public readonly systemMetrics: SystemMetricsService;
-  public readonly systemInfoPollWorker: PollWorker;
-  public readonly diskPollWorker: PollWorker;
+  public readonly selfMetrics: SelfMetricsService;
+  public readonly pollRegistry: PollRegistry;
 
   constructor() {
     this.logger = winston.createLogger({
@@ -49,27 +50,39 @@ export class Services {
       this.createLogger(SystemMetricsService)
     );
 
-    this.systemInfoPollWorker = new PollWorker(
-      () =>
+    this.selfMetrics = new SelfMetricsService(
+      this.createLogger(SelfMetricsService)
+    );
+
+    this.pollRegistry = new PollRegistry(this.createLogger(PollRegistry));
+
+    this.pollRegistry.register("system-metrics", {
+      alwaysOn: true,
+      intervalSeconds: () =>
         clampSystemInfoPollSeconds(
           this.settings.getSettings().systemInfoPollSeconds
         ),
-      this.createLogger(PollWorker),
-      () => this.systemMetrics.broadcast()
-    );
+      onTick: () => this.systemMetrics.broadcast(),
+    });
 
-    this.diskPollWorker = new PollWorker(
-      () => DISK_POLL_INTERVAL_SECONDS,
-      this.createLogger(PollWorker),
-      () => this.systemMetrics.getDiskUsages()
-    );
+    this.pollRegistry.register(SegmentType.DiskUsage, {
+      intervalSeconds: () => DISK_POLL_INTERVAL_SECONDS,
+      onTick: () => this.systemMetrics.getDiskUsages(),
+    });
+
+    this.pollRegistry.register(SegmentType.AppUsage, {
+      intervalSeconds: () =>
+        clampSystemInfoPollSeconds(
+          this.settings.getSettings().systemInfoPollSeconds
+        ),
+      onTick: () => this.selfMetrics.broadcast(),
+    });
   }
 
   public async init(): Promise<void> {
     this.display.init();
     this.systemMetrics.getDiskUsages();
-    this.systemInfoPollWorker.start();
-    this.diskPollWorker.start();
+    this.pollRegistry.start();
   }
 
   private createLogger<T>(serviceClass: Constructor<T>): winston.Logger{

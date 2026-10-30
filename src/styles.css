@@ -477,6 +477,17 @@ body {
   max-width: 720px;
 }
 
+.dialog-panel.add-segment-dialog {
+  display: flex;
+  max-height: calc(100vh - 32px);
+  flex-direction: column;
+}
+
+.dialog-panel.add-segment-dialog .dialog-segment-options {
+  min-height: 0;
+  overflow-y: auto;
+}
+
 .dialog-panel.renderer-dialog {
   max-width: 800px;
 }
@@ -1001,6 +1012,43 @@ body {
 
 .layout-grid-segment.gpu-memory-bar-segment .gpu-memory-heading {
   padding-right: 28px;
+}
+
+.app-usage-widget {
+  display: flex;
+  flex: 1 1 0;
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.app-usage-pair {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+}
+
+.app-usage-label {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--bs-secondary-color);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.app-usage-value {
+  flex: 0 0 auto;
+  color: var(--bs-body-color);
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 
 .disk-usage-name,

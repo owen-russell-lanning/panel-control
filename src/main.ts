@@ -79,7 +79,7 @@ app.whenReady().then(async () => {
       }
 
       if (settings.systemInfoPollSeconds !== previous.systemInfoPollSeconds) {
-        services.systemInfoPollWorker.reload();
+        services.pollRegistry.reload();
       }
 
       return services.settings.getSettings();
@@ -100,6 +100,14 @@ app.whenReady().then(async () => {
 
   ipcMain.handle("system:metrics:get", () => {
     return getServices().systemMetrics.getSystemMetrics();
+  });
+
+  ipcMain.handle("app:metrics:get", () => {
+    return getServices().selfMetrics.getSelfMetrics();
+  });
+
+  ipcMain.handle("poll:active-segment-types", (_event, types: string[]) => {
+    getServices().pollRegistry.setSegmentNeeds(types);
   });
 
   ipcMain.handle("layout:list", () => {

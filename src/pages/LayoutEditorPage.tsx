@@ -10,6 +10,7 @@ import { closeLayoutEditor, saveLayout, updateSettings } from "../store";
 import {
   SEGMENT_CATALOG,
   Segment,
+  useActiveSegmentTypes,
 } from "../segments";
 import {
   DiskInfo,
@@ -45,6 +46,8 @@ export function LayoutEditorPage(): React.JSX.Element {
     (state) => state.settings.settings.mainLayoutId
   );
   const [name, setName] = useState(editingLayout?.name ?? "New layout");
+
+  useActiveSegmentTypes(editingLayout?.segments);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [segmentToRemove, setSegmentToRemove] =
     useState<LayoutSegment | null>(null);
