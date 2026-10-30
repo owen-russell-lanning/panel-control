@@ -1,12 +1,25 @@
 import React from "react";
 import { GpuCard } from "react-bootstrap-icons";
+import { MetricBar } from "../components/MetricBar";
 import { useDisplaySystemMetrics, useSystemMetrics } from "../store";
 
-export function GpuTemperatureWidget(): React.JSX.Element {
+export function useGpuTemperatureMetric(): {
+  value: number | null;
+  displayText: string;
+} {
   const { gpuTemperatureC } = useSystemMetrics();
   const { gpuTemperatureC: displayTemperature } = useDisplaySystemMetrics();
-  const temperature = gpuTemperatureC;
-  const fill = temperature === null ? 0 : Math.min(100, temperature);
+  return {
+    value: gpuTemperatureC,
+    displayText:
+      displayTemperature === null
+        ? "—"
+        : `${displayTemperature.toFixed(1)}°C`,
+  };
+}
+
+export function GpuTemperatureWidget(): React.JSX.Element {
+  const { value, displayText } = useGpuTemperatureMetric();
 
   return (
     <div className="gpu-temperature-widget">
@@ -15,23 +28,16 @@ export function GpuTemperatureWidget(): React.JSX.Element {
           <GpuCard aria-hidden="true" />
           <span>GPU temperature</span>
         </div>
-        <span className="gpu-temperature-value tabular-nums">
-          {displayTemperature === null ? "—" : `${displayTemperature.toFixed(1)}°C`}
-        </span>
+        <span className="gpu-temperature-value tabular-nums">{displayText}</span>
       </div>
-      <div
-        className="gpu-temperature-track"
-        role="progressbar"
-        aria-label="GPU temperature"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={temperature === null ? undefined : fill}
-        aria-valuetext={
-          temperature === null ? "Temperature unavailable" : `${temperature}°C`
-        }
-      >
-        <div className="gpu-temperature-fill" style={{ width: `${fill}%` }} />
-      </div>
+      <MetricBar
+        ariaLabel="GPU temperature"
+        unavailableText="Temperature unavailable"
+        trackClassName="gpu-temperature-track"
+        fillClassName="gpu-temperature-fill"
+        value={value}
+        unit="°C"
+      />
     </div>
   );
 }

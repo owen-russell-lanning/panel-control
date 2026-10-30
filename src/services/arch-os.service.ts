@@ -254,6 +254,17 @@ export class ArchOsService implements OsService {
           } catch (error) {
             this.logger.debug(`Unable to read GPU usage for ${card}: ${error}`);
           }
+          const vramTotal = Number(
+            this.readOptionalFile(`${devicePath}/mem_info_vram_total`)
+          );
+          const vramUsed = Number(
+            this.readOptionalFile(`${devicePath}/mem_info_vram_used`)
+          );
+          const hasVram =
+            Number.isFinite(vramTotal) &&
+            vramTotal > 0 &&
+            Number.isFinite(vramUsed) &&
+            vramUsed >= 0;
           const label =
             productName ??
             pciName ??
@@ -265,6 +276,8 @@ export class ArchOsService implements OsService {
               "Radeon RX 9070 XT"
             ),
             usage,
+            memoryUsedBytes: hasVram ? vramUsed : null,
+            memoryTotalBytes: hasVram ? vramTotal : 0,
           };
         })
         .sort((left, right) => left.label.localeCompare(right.label));

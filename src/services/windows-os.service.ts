@@ -99,7 +99,7 @@ export class WindowsOsService implements OsService {
   public getGpus(): GpuInfo[] {
     try {
       const output = execFileSync("nvidia-smi", [
-        "--query-gpu=index,name,utilization.gpu",
+        "--query-gpu=index,name,utilization.gpu,memory.used,memory.total",
         "--format=csv,noheader,nounits",
       ], { encoding: "utf-8", timeout: 5000 });
       return output
@@ -108,11 +108,18 @@ export class WindowsOsService implements OsService {
         .filter(Boolean)
         .flatMap((line) => {
           const [id, ...fields] = line.split(",").map((field) => field.trim());
+          const memoryTotalMiB = Number(fields.pop());
+          const memoryUsedMiB = Number(fields.pop());
           const usage = Number(fields.pop());
           const label = fields.join(", ");
           if (!id || !label) {
             return [];
           }
+          const hasMemory =
+            Number.isFinite(memoryUsedMiB) &&
+            memoryUsedMiB >= 0 &&
+            Number.isFinite(memoryTotalMiB) &&
+            memoryTotalMiB > 0;
           return {
             id,
             label,
@@ -120,6 +127,8 @@ export class WindowsOsService implements OsService {
               Number.isFinite(usage) && usage >= 0 && usage <= 100
                 ? usage
                 : null,
+            memoryUsedBytes: hasMemory ? memoryUsedMiB * 1024 * 1024 : null,
+            memoryTotalBytes: hasMemory ? memoryTotalMiB * 1024 * 1024 : 0,
           };
         });
     } catch (error) {

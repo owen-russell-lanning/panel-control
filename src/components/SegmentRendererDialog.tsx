@@ -5,9 +5,16 @@ import { SystemMetricsProvider } from "../store";
 import { useAppSelector } from "../store/hooks";
 import { resolveSegmentRenderer, Segment } from "../segments";
 import { LayoutSegmentContext } from "../segments/layout-segment.context";
-import { LayoutSegment, SystemMetrics } from "../types";
+import { LayoutSegment, SegmentType, SystemMetrics } from "../types";
 
 const PREVIEW_REFRESH_MS = 5000;
+
+const METRIC_SEGMENT_TYPES = new Set<SegmentType>([
+  SegmentType.DiskUsage,
+  SegmentType.CpuTemperature,
+  SegmentType.GpuTemperature,
+  SegmentType.GpuMemory,
+]);
 
 interface Props {
   definition: Segment;
@@ -155,11 +162,7 @@ export function SegmentRendererDialog({
                   >
                     <div
                       className={`renderer-preview-tile settings-panel ${
-                        [
-                          "disk-usage",
-                          "cpu-temperature",
-                          "gpu-temperature",
-                        ].includes(definition.id) &&
+                        METRIC_SEGMENT_TYPES.has(definition.id) &&
                         renderer.id === "full-bar"
                           ? `${definition.id}-full-segment`
                           : ""
@@ -168,11 +171,7 @@ export function SegmentRendererDialog({
                         height: `calc(var(--layout-cell-size) * ${definition.cellHeight} + var(--layout-grid-gap) * ${definition.cellHeight - 1})`,
                       }}
                     >
-                      {![
-                        "disk-usage",
-                        "cpu-temperature",
-                        "gpu-temperature",
-                      ].includes(definition.id) && (
+                      {!METRIC_SEGMENT_TYPES.has(definition.id) && (
                         <div className="d-flex align-items-center gap-2 layout-grid-segment-header">
                           {SegmentIcon && (
                             <SegmentIcon

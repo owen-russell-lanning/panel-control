@@ -1,9 +1,10 @@
 import { GpuCard } from "react-bootstrap-icons";
+import { SegmentType } from "../types";
 import { GpuUsageGaugeRenderer } from "./gpu-usage-gauge.renderer";
 import { Segment, SegmentCategory, SegmentRenderer } from "./segment";
 
 export class GpuUsageSegment extends Segment {
-  public readonly id = "gpu-usage";
+  public readonly id = SegmentType.GpuUsage;
   public readonly category: SegmentCategory = "widgets";
   public readonly name = "GPU";
   public readonly icon = GpuCard;

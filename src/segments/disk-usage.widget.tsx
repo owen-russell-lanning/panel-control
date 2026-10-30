@@ -1,5 +1,6 @@
 import React from "react";
 import { Hdd, HddNetwork } from "react-bootstrap-icons";
+import { MetricBar } from "../components/MetricBar";
 import { DiskInfo } from "../types";
 import { useDisplaySystemMetrics, useSystemMetrics } from "../store";
 import { useLayoutSegment } from "./layout-segment.context";
@@ -14,7 +15,7 @@ export function useDiskUsageMetrics(): {
   displayDisk?: DiskInfo;
   diskId?: string;
   usage?: number;
-  displayUsage?: number;
+  displayText: string;
 } {
   const segment = useLayoutSegment();
   const diskId = segment?.diskId;
@@ -24,17 +25,19 @@ export function useDiskUsageMetrics(): {
   const displayDisk = displayDiskUsages.find(
     (candidate) => candidate.id === diskId
   );
+  const displayUsage = toUsage(displayDisk);
   return {
     disk,
     displayDisk,
     diskId,
     usage: toUsage(disk),
-    displayUsage: toUsage(displayDisk),
+    displayText: displayUsage === undefined ? "—" : `${displayUsage}%`,
   };
 }
 
 export function DiskUsageWidget(): React.JSX.Element {
-  const { disk, displayDisk, diskId, usage, displayUsage } = useDiskUsageMetrics();
+  const { disk, displayDisk, diskId, usage, displayText } =
+    useDiskUsageMetrics();
   const isNetworkDisk = disk?.id.startsWith("network:") ?? false;
 
   return (
@@ -54,24 +57,15 @@ export function DiskUsageWidget(): React.JSX.Element {
             {disk?.label ?? (diskId ? "Disk unavailable" : "Select a disk")}
           </span>
         </div>
-        <span className="disk-usage-percent tabular-nums">
-          {displayUsage === undefined ? "—" : `${displayUsage}%`}
-        </span>
+        <span className="disk-usage-percent tabular-nums">{displayText}</span>
       </div>
-      <div
-        className="disk-usage-track"
-        role="progressbar"
-        aria-label={`${disk?.label ?? "Disk"} usage`}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={usage}
-        aria-valuetext={usage === undefined ? "Usage unavailable" : `${usage}%`}
-      >
-        <div
-          className="disk-usage-fill"
-          style={{ width: `${usage ?? 0}%` }}
-        />
-      </div>
+      <MetricBar
+        ariaLabel={`${disk?.label ?? "Disk"} usage`}
+        unavailableText="Usage unavailable"
+        trackClassName="disk-usage-track"
+        fillClassName="disk-usage-fill"
+        value={usage}
+      />
       <span className="disk-usage-capacity tabular-nums">
         {displayDisk
           ? displayDisk.usedBytes === null

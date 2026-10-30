@@ -1,12 +1,25 @@
 import React from "react";
 import { ThermometerHalf } from "react-bootstrap-icons";
+import { MetricBar } from "../components/MetricBar";
 import { useDisplaySystemMetrics, useSystemMetrics } from "../store";
 
-export function CpuTemperatureWidget(): React.JSX.Element {
+export function useCpuTemperatureMetric(): {
+  value: number | null;
+  displayText: string;
+} {
   const { cpuTemperatureC } = useSystemMetrics();
   const { cpuTemperatureC: displayTemperature } = useDisplaySystemMetrics();
-  const temperature = cpuTemperatureC;
-  const fill = temperature === null ? 0 : Math.min(100, temperature);
+  return {
+    value: cpuTemperatureC,
+    displayText:
+      displayTemperature === null
+        ? "—"
+        : `${displayTemperature.toFixed(1)}°C`,
+  };
+}
+
+export function CpuTemperatureWidget(): React.JSX.Element {
+  const { value, displayText } = useCpuTemperatureMetric();
 
   return (
     <div className="cpu-temperature-widget">
@@ -15,26 +28,16 @@ export function CpuTemperatureWidget(): React.JSX.Element {
           <ThermometerHalf aria-hidden="true" />
           <span>CPU temperature</span>
         </div>
-        <span className="cpu-temperature-value tabular-nums">
-          {displayTemperature === null ? "—" : `${displayTemperature.toFixed(1)}°C`}
-        </span>
+        <span className="cpu-temperature-value tabular-nums">{displayText}</span>
       </div>
-      <div
-        className="cpu-temperature-track"
-        role="progressbar"
-        aria-label="CPU temperature"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={temperature === null ? undefined : fill}
-        aria-valuetext={
-          temperature === null ? "Temperature unavailable" : `${temperature}°C`
-        }
-      >
-        <div
-          className="cpu-temperature-fill"
-          style={{ width: `${fill}%` }}
-        />
-      </div>
+      <MetricBar
+        ariaLabel="CPU temperature"
+        unavailableText="Temperature unavailable"
+        trackClassName="cpu-temperature-track"
+        fillClassName="cpu-temperature-fill"
+        value={value}
+        unit="°C"
+      />
     </div>
   );
 }

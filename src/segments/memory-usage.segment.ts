@@ -1,10 +1,11 @@
 import { Memory } from "react-bootstrap-icons";
+import { SegmentType } from "../types";
 import { MemoryUsageGaugeRenderer } from "./memory-usage-gauge.renderer";
 import { MemoryUsageWidget } from "./memory-usage.widget";
 import { Segment, SegmentCategory, SegmentRenderer } from "./segment";
 
 export class MemoryUsageSegment extends Segment {
-  public readonly id = "memory-usage";
+  public readonly id = SegmentType.MemoryUsage;
   public readonly category: SegmentCategory = "widgets";
   public readonly name = "Memory usage";
   public readonly icon = Memory;

@@ -11,7 +11,7 @@ import {
   resolveSegmentRenderer,
 } from "../segments";
 import { LayoutSegmentContext } from "../segments/layout-segment.context";
-import { LayoutSegment } from "../types";
+import { LayoutSegment, SegmentType } from "../types";
 
 interface Props {
   segments: LayoutSegment[];
@@ -55,16 +55,32 @@ const LONG_PRESS_DELAY_MS = 350;
 const DRAG_START_DISTANCE_PX = 8;
 const EDGE_SCROLL_SIZE_PX = 64;
 
-const getSegmentDefinition = (type: string): Segment | undefined =>
+const getSegmentDefinition = (type: SegmentType): Segment | undefined =>
   SEGMENT_CATALOG.find((definition) => definition.id === type);
+
+const DEFINITION_SIZE_SEGMENT_TYPES = new Set<SegmentType>([
+  SegmentType.CpuCoreUsage,
+  SegmentType.DiskUsage,
+  SegmentType.CpuTemperature,
+  SegmentType.GpuTemperature,
+  SegmentType.GpuMemory,
+]);
+
+const METRIC_SEGMENT_TYPES = new Set<SegmentType>([
+  SegmentType.DiskUsage,
+  SegmentType.CpuTemperature,
+  SegmentType.GpuTemperature,
+  SegmentType.GpuMemory,
+]);
+
+const HEADERLESS_SEGMENT_TYPES = new Set<SegmentType>([
+  ...METRIC_SEGMENT_TYPES,
+  SegmentType.GpuUsage,
+]);
 
 const getSegmentCellWidth = (segment: LayoutSegment): number => {
   const definition = getSegmentDefinition(segment.type);
-  const useDefinitionSize =
-    segment.type === "cpu-core-usage" ||
-    segment.type === "disk-usage" ||
-    segment.type === "cpu-temperature" ||
-    segment.type === "gpu-temperature";
+  const useDefinitionSize = DEFINITION_SIZE_SEGMENT_TYPES.has(segment.type);
   return clampCellWidth(
     useDefinitionSize
       ? definition?.cellWidth ?? segment.cellWidth ?? 1
@@ -74,11 +90,7 @@ const getSegmentCellWidth = (segment: LayoutSegment): number => {
 
 const getSegmentCellHeight = (segment: LayoutSegment): number => {
   const definition = getSegmentDefinition(segment.type);
-  const useDefinitionSize =
-    segment.type === "cpu-core-usage" ||
-    segment.type === "disk-usage" ||
-    segment.type === "cpu-temperature" ||
-    segment.type === "gpu-temperature";
+  const useDefinitionSize = DEFINITION_SIZE_SEGMENT_TYPES.has(segment.type);
   return clampCellHeight(
     useDefinitionSize
       ? definition?.cellHeight ?? segment.cellHeight ?? 1
@@ -458,10 +470,7 @@ export function LayoutGrid({
         const renderers = definition?.renderers ?? [];
         const canChangeRenderer = Boolean(onSelectRenderer && renderers.length > 1);
         const isDragging = draggingSegmentId === segment.id;
-        const isMetricSegment =
-          segment.type === "disk-usage" ||
-          segment.type === "cpu-temperature" ||
-          segment.type === "gpu-temperature";
+        const isMetricSegment = METRIC_SEGMENT_TYPES.has(segment.type);
         const isFullBar = isMetricSegment && renderer?.id === "full-bar";
         const isRegularBar = isMetricSegment && !isFullBar;
 
@@ -520,10 +529,7 @@ export function LayoutGrid({
                 <XLg size={14} />
               </button>
             )}
-            {segment.type !== "disk-usage" &&
-              segment.type !== "cpu-temperature" &&
-              segment.type !== "gpu-temperature" &&
-              segment.type !== "gpu-usage" && (
+            {!HEADERLESS_SEGMENT_TYPES.has(segment.type) && (
                 <div className="d-flex align-items-center gap-2 layout-grid-segment-header">
                   {SegmentIcon && (
                     <SegmentIcon size={16} className="text-body-secondary" />

@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import { Icon } from "react-bootstrap-icons";
-import { LayoutSegment } from "../types";
+import { LayoutSegment, SegmentType } from "../types";
 
 export type SegmentCategory = "actions" | "widgets";
 
@@ -12,7 +12,7 @@ export interface SegmentRenderer {
 }
 
 export abstract class Segment {
-  public abstract readonly id: string;
+  public abstract readonly id: SegmentType;
   public abstract readonly category: SegmentCategory;
   public abstract readonly name: string;
   public abstract readonly icon: Icon;

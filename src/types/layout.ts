@@ -1,6 +1,8 @@
+import { SegmentType } from "./segment-type";
+
 export interface LayoutSegment {
   id: string;
-  type: string;
+  type: SegmentType;
   rendererId?: string;
   diskId?: string;
   gpuId?: string;

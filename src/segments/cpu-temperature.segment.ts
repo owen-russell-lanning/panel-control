@@ -1,10 +1,11 @@
 import { ThermometerHalf } from "react-bootstrap-icons";
+import { SegmentType } from "../types";
 import { CpuTemperatureFullBarRenderer } from "./cpu-temperature-full-bar.renderer";
 import { CpuTemperatureWidget } from "./cpu-temperature.widget";
 import { Segment, SegmentCategory, SegmentRenderer } from "./segment";
 
 export class CpuTemperatureSegment extends Segment {
-  public readonly id = "cpu-temperature";
+  public readonly id = SegmentType.CpuTemperature;
   public readonly category: SegmentCategory = "widgets";
   public readonly name = "CPU temperature";
   public readonly icon = ThermometerHalf;

@@ -1,9 +1,10 @@
 import { Cpu } from "react-bootstrap-icons";
+import { SegmentType } from "../types";
 import { CpuCoreUsageHeatmapRenderer } from "./cpu-core-usage-heatmap.renderer";
 import { Segment, SegmentCategory, SegmentRenderer } from "./segment";
 
 export class CpuCoreUsageSegment extends Segment {
-  public readonly id = "cpu-core-usage";
+  public readonly id = SegmentType.CpuCoreUsage;
   public readonly category: SegmentCategory = "widgets";
   public readonly name = "CPU core usage";
   public readonly icon = Cpu;

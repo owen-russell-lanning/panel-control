@@ -786,7 +786,8 @@ body {
 
 .disk-usage-widget,
 .cpu-temperature-widget,
-.gpu-temperature-widget {
+.gpu-temperature-widget,
+.gpu-memory-widget {
   display: flex;
   flex: 1 1 0;
   align-self: stretch;
@@ -834,13 +835,15 @@ body {
 
 .layout-grid-segment.disk-usage-full-segment,
 .layout-grid-segment.cpu-temperature-full-segment,
-.layout-grid-segment.gpu-temperature-full-segment {
+.layout-grid-segment.gpu-temperature-full-segment,
+.layout-grid-segment.gpu-memory-full-segment {
   padding: 0;
 }
 
 .disk-usage-full-bar,
 .cpu-temperature-full-bar,
-.gpu-temperature-full-bar {
+.gpu-temperature-full-bar,
+.gpu-memory-full-bar {
   position: relative;
   flex: 1 1 0;
   align-self: stretch;
@@ -854,7 +857,8 @@ body {
 
 .disk-usage-full-bar-fill,
 .cpu-temperature-full-bar-fill,
-.gpu-temperature-full-bar-fill {
+.gpu-temperature-full-bar-fill,
+.gpu-memory-full-bar-fill {
   height: 100%;
   background-color: var(--bs-primary);
   transition: width 180ms ease;
@@ -862,7 +866,8 @@ body {
 
 .disk-usage-full-bar-content,
 .cpu-temperature-full-bar-content,
-.gpu-temperature-full-bar-content {
+.gpu-temperature-full-bar-content,
+.gpu-memory-full-bar-content {
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -877,7 +882,8 @@ body {
 
 .disk-usage-full-bar-name,
 .cpu-temperature-full-bar-name,
-.gpu-temperature-full-bar-name {
+.gpu-temperature-full-bar-name,
+.gpu-memory-full-bar-name {
   min-width: 0;
   overflow: hidden;
   font-size: 0.75rem;
@@ -888,7 +894,8 @@ body {
 }
 
 .disk-usage-full-bar-name-group,
-.disk-usage-name-group {
+.disk-usage-name-group,
+.gpu-memory-name-group {
   display: flex;
   min-width: 0;
   align-items: center;
@@ -899,13 +906,16 @@ body {
   flex: 1 1 0;
 }
 
-.disk-usage-network-icon {
+.disk-usage-network-icon,
+.gpu-memory-icon {
   flex: 0 0 auto;
   width: 0.8rem;
   height: 0.8rem;
 }
 
-.cpu-temperature-full-bar-name-group {
+.cpu-temperature-full-bar-name-group,
+.gpu-temperature-full-bar-name-group,
+.gpu-memory-full-bar-name-group {
   display: flex;
   flex: 1 1 0;
   min-width: 0;
@@ -913,21 +923,9 @@ body {
   gap: 5px;
 }
 
-.gpu-temperature-full-bar-name-group {
-  display: flex;
-  flex: 1 1 0;
-  min-width: 0;
-  align-items: center;
-  gap: 5px;
-}
-
-.cpu-temperature-full-bar-icon {
-  flex: 0 0 auto;
-  width: 0.85rem;
-  height: 0.85rem;
-}
-
-.gpu-temperature-full-bar-icon {
+.cpu-temperature-full-bar-icon,
+.gpu-temperature-full-bar-icon,
+.gpu-memory-full-bar-icon {
   flex: 0 0 auto;
   width: 0.85rem;
   height: 0.85rem;
@@ -935,7 +933,8 @@ body {
 
 .disk-usage-full-bar-details,
 .cpu-temperature-full-bar-value,
-.gpu-temperature-full-bar-value {
+.gpu-temperature-full-bar-value,
+.gpu-memory-full-bar-value {
   flex-shrink: 0;
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
@@ -943,7 +942,8 @@ body {
 
 .disk-usage-full-segment .layout-grid-segment-remove,
 .cpu-temperature-full-segment .layout-grid-segment-remove,
-.gpu-temperature-full-segment .layout-grid-segment-remove {
+.gpu-temperature-full-segment .layout-grid-segment-remove,
+.gpu-memory-full-segment .layout-grid-segment-remove {
   z-index: 2;
 }
 
@@ -951,11 +951,13 @@ body {
 .layout-grid-segment.cpu-temperature-full-segment
   .cpu-temperature-full-bar-content,
 .layout-grid-segment.gpu-temperature-full-segment
-  .gpu-temperature-full-bar-content {
+  .gpu-temperature-full-bar-content,
+.layout-grid-segment.gpu-memory-full-segment .gpu-memory-full-bar-content {
   padding-right: 36px;
 }
 
-.disk-usage-heading {
+.disk-usage-heading,
+.gpu-memory-heading {
   display: flex;
   min-width: 0;
   align-items: center;
@@ -967,7 +969,12 @@ body {
   padding-right: 28px;
 }
 
-.disk-usage-name {
+.layout-grid-segment.gpu-memory-bar-segment .gpu-memory-heading {
+  padding-right: 28px;
+}
+
+.disk-usage-name,
+.gpu-memory-name {
   min-width: 0;
   overflow: hidden;
   color: var(--bs-body-color);
@@ -978,7 +985,8 @@ body {
   white-space: nowrap;
 }
 
-.disk-usage-percent {
+.disk-usage-percent,
+.gpu-memory-percent {
   flex-shrink: 0;
   color: var(--bs-body-color);
   font-size: 0.75rem;
@@ -993,7 +1001,8 @@ body {
 
 .disk-usage-track,
 .cpu-temperature-track,
-.gpu-temperature-track {
+.gpu-temperature-track,
+.gpu-memory-track {
   position: relative;
   display: block;
   flex: 0 0 10px;
@@ -1007,7 +1016,8 @@ body {
 
 .disk-usage-fill,
 .cpu-temperature-fill,
-.gpu-temperature-fill {
+.gpu-temperature-fill,
+.gpu-memory-fill {
   display: block;
   height: 100%;
   flex: 0 0 auto;
@@ -1015,7 +1025,8 @@ body {
   transition: width 180ms ease;
 }
 
-.disk-usage-capacity {
+.disk-usage-capacity,
+.gpu-memory-capacity {
   align-self: flex-end;
   color: var(--bs-secondary-color);
   font-size: 0.7rem;

@@ -5,5 +5,6 @@ export * from "./disk-info";
 export * from "./gpu-info";
 export * from "./layout";
 export * from "./objects";
+export * from "./segment-type";
 export * from "./settings-framework";
 export * from "./system-metrics";

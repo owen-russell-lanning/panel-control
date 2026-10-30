@@ -11,18 +11,27 @@ import {
   SEGMENT_CATALOG,
   Segment,
 } from "../segments";
-import { LayoutSegment } from "../types";
-import { DiskInfo, GpuInfo } from "../types";
+import {
+  DiskInfo,
+  GpuInfo,
+  LayoutSegment,
+  SegmentType,
+} from "../types";
 import { DiskSelectionDialog } from "../components/DiskSelectionDialog";
 import { GpuSelectionDialog } from "../components/GpuSelectionDialog";
 
 const createSegmentId = (): string =>
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-const getSegmentDefinition = (type: string): Segment | undefined =>
+const GPU_SELECTION_SEGMENT_TYPES = new Set<SegmentType>([
+  SegmentType.GpuUsage,
+  SegmentType.GpuMemory,
+]);
+
+const getSegmentDefinition = (type: SegmentType): Segment | undefined =>
   SEGMENT_CATALOG.find((definition) => definition.id === type);
 
-const getSegmentName = (type: string): string =>
+const getSegmentName = (type: SegmentType): string =>
   getSegmentDefinition(type)?.name ?? type;
 
 export function LayoutEditorPage(): React.JSX.Element {
@@ -86,12 +95,12 @@ export function LayoutEditorPage(): React.JSX.Element {
   };
 
   const handleAddSegment = (definition: Segment) => {
-    if (definition.id === "disk-usage") {
+    if (definition.id === SegmentType.DiskUsage) {
       setIsAddDialogOpen(false);
       setDiskSegmentToAdd(definition);
       return;
     }
-    if (definition.id === "gpu-usage") {
+    if (GPU_SELECTION_SEGMENT_TYPES.has(definition.id)) {
       setIsAddDialogOpen(false);
       setGpuSegmentToAdd(definition);
       return;
