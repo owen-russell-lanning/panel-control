@@ -1,7 +1,9 @@
 import React from "react";
-import { GpuCard, ThermometerHalf } from "react-bootstrap-icons";
+import { GpuCard, Memory, ThermometerHalf } from "react-bootstrap-icons";
+import { MetricBar } from "../components/MetricBar";
 import { UsageGauge } from "../components/UsageGauge";
 import { useDisplaySystemMetrics, useSystemMetrics } from "../store";
+import { useGpuMemoryMetrics } from "./gpu-memory.widget";
 import { useLayoutSegment } from "./layout-segment.context";
 
 export function GpuUsageGaugeRenderer(): React.JSX.Element {
@@ -9,14 +11,11 @@ export function GpuUsageGaugeRenderer(): React.JSX.Element {
   const { gpuUsages, gpuTemperatureC } = useSystemMetrics();
   const { gpuUsages: displayGpuUsages, gpuTemperatureC: displayTemperatureC } =
     useDisplaySystemMetrics();
+  const memory = useGpuMemoryMetrics();
   const gpu = gpuUsages.find((candidate) => candidate.id === segment?.gpuId);
   const displayGpu = displayGpuUsages.find(
     (candidate) => candidate.id === segment?.gpuId
   );
-  const temperatureProgress =
-    gpuTemperatureC === null
-      ? 0
-      : Math.max(0, Math.min(100, gpuTemperatureC));
 
   return (
     <div className="gpu-summary-widget">
@@ -29,28 +28,36 @@ export function GpuUsageGaugeRenderer(): React.JSX.Element {
         value={gpu?.usage ?? null}
         displayValue={displayGpu?.usage ?? null}
         footer={
-          <div className="metric-summary-temperature">
-            <div className="metric-summary-temperature-label">
-              <ThermometerHalf aria-hidden="true" />
-              <span>
-                {displayTemperatureC === null
-                  ? "—"
-                  : `${displayTemperatureC.toFixed(1)}°C`}
-              </span>
+          <div className="gpu-summary-footer">
+            <div className="metric-summary-memory">
+              <div className="metric-summary-memory-label">
+                <Memory aria-hidden="true" />
+                <span>{memory.usedText}</span>
+              </div>
+              <MetricBar
+                ariaLabel={`${gpu?.label ?? "GPU"} memory usage`}
+                unavailableText="Usage unavailable"
+                trackClassName="metric-summary-memory-track"
+                fillClassName="metric-summary-memory-fill"
+                value={memory.usage}
+              />
             </div>
-            <div
-              className="metric-summary-temperature-track"
-              role="progressbar"
-              aria-label="GPU temperature"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={
-                gpuTemperatureC === null ? undefined : temperatureProgress
-              }
-            >
-              <div
-                className="metric-summary-temperature-fill"
-                style={{ width: `${temperatureProgress}%` }}
+            <div className="metric-summary-temperature">
+              <div className="metric-summary-temperature-label">
+                <ThermometerHalf aria-hidden="true" />
+                <span>
+                  {displayTemperatureC === null
+                    ? "—"
+                    : `${displayTemperatureC.toFixed(1)}°C`}
+                </span>
+              </div>
+              <MetricBar
+                ariaLabel="GPU temperature"
+                unavailableText="Temperature unavailable"
+                trackClassName="metric-summary-temperature-track"
+                fillClassName="metric-summary-temperature-fill"
+                value={gpuTemperatureC}
+                unit="°C"
               />
             </div>
           </div>

@@ -23,11 +23,20 @@ const toCapacityText = (gpu?: GpuInfo): string => {
   return `${(gpu.memoryUsedBytes / 1e9).toFixed(1)} / ${(gpu.memoryTotalBytes / 1e9).toFixed(1)} GB`;
 };
 
+const toUsedText = (gpu?: GpuInfo): string => {
+  if (!gpu || gpu.memoryUsedBytes === null) {
+    return "—";
+  }
+  const usedGb = gpu.memoryUsedBytes / 1e9;
+  return `${usedGb >= 10 ? usedGb.toFixed(0) : usedGb.toFixed(1)} GB`;
+};
+
 export function useGpuMemoryMetrics(): {
   gpu?: GpuInfo;
   gpuId?: string;
   usage?: number;
   displayText: string;
+  usedText: string;
   capacityText: string;
 } {
   const segment = useLayoutSegment();
@@ -44,6 +53,7 @@ export function useGpuMemoryMetrics(): {
     gpuId,
     usage: toUsage(gpu),
     displayText: displayUsage === undefined ? "—" : `${displayUsage}%`,
+    usedText: toUsedText(displayGpu),
     capacityText: toCapacityText(displayGpu),
   };
 }
