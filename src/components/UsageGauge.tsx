@@ -13,6 +13,7 @@ const getAccentColor = (): string =>
 
 interface Props {
   value: number | null;
+  displayValue?: number | null;
   secondaryValue?: React.ReactNode;
   footer?: React.ReactNode;
   className?: string;
@@ -20,6 +21,7 @@ interface Props {
 
 export function UsageGauge({
   value,
+  displayValue,
   secondaryValue,
   footer,
   className,
@@ -27,6 +29,9 @@ export function UsageGauge({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const chartRef = useRef<Chart<"doughnut"> | undefined>(undefined);
   const clamped = value === null ? 0 : Math.max(0, Math.min(100, value));
+  const labelValue = displayValue ?? value;
+  const label =
+    labelValue === null ? "—" : `${Math.max(0, Math.min(100, labelValue))}%`;
 
   useEffect(() => {
     if (!canvasRef.current) {
@@ -82,7 +87,7 @@ export function UsageGauge({
       <canvas ref={canvasRef} />
       <div className="usage-gauge-readings">
         <span className="usage-gauge-value text-body">
-          {value === null ? "—" : `${clamped}%`}
+          {label}
         </span>
         {secondaryValue !== undefined && (
           <span className="usage-gauge-secondary-value text-body-secondary">

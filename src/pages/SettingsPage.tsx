@@ -7,13 +7,11 @@ import { SettingsSubPageView } from "../components/settings";
 import { PageHeader } from "../components/PageHeader";
 import { DEFAULT_HIGHLIGHT_COLOR } from "../utils/color.util";
 import {
-  clampRefreshSeconds,
   clampSystemInfoPollSeconds,
-  DEFAULT_REFRESH_SECONDS,
   DEFAULT_SYSTEM_INFO_POLL_SECONDS,
-  MAX_REFRESH_SECONDS,
   MAX_SYSTEM_INFO_POLL_SECONDS,
-  MIN_INTERVAL_SECONDS,
+  MIN_SYSTEM_INFO_POLL_SECONDS,
+  SYSTEM_INFO_POLL_STEP_SECONDS,
 } from "../utils/settings.util";
 
 export function SettingsPage(): React.JSX.Element {
@@ -84,30 +82,17 @@ export function SettingsPage(): React.JSX.Element {
             description: "How often the background worker collects system info",
             type: "slider",
             value: clampSystemInfoPollSeconds(settings.systemInfoPollSeconds),
-            min: MIN_INTERVAL_SECONDS,
+            min: MIN_SYSTEM_INFO_POLL_SECONDS,
             max: MAX_SYSTEM_INFO_POLL_SECONDS,
-            unit: "s",
+            step: SYSTEM_INFO_POLL_STEP_SECONDS,
             defaultValue: DEFAULT_SYSTEM_INFO_POLL_SECONDS,
             resetMessage: `Are you sure you want to reset the system info poll interval to ${DEFAULT_SYSTEM_INFO_POLL_SECONDS} s?`,
+            formatValue: (value: number) =>
+              value < 1 ? `${Math.round(value * 1000)} ms` : `${value} s`,
             onChange: (value: number) => {
               dispatch(
                 updateSettings({ systemInfoPollSeconds: clampSystemInfoPollSeconds(value) })
               );
-            },
-          },
-          {
-            id: "refresh-seconds",
-            label: "Refresh interval",
-            description: "How often the UI updates system metrics",
-            type: "slider",
-            value: clampRefreshSeconds(settings.refreshSeconds),
-            min: MIN_INTERVAL_SECONDS,
-            max: MAX_REFRESH_SECONDS,
-            unit: "s",
-            defaultValue: DEFAULT_REFRESH_SECONDS,
-            resetMessage: `Are you sure you want to reset the refresh interval to ${DEFAULT_REFRESH_SECONDS} s?`,
-            onChange: (value: number) => {
-              dispatch(updateSettings({ refreshSeconds: clampRefreshSeconds(value) }));
             },
           },
         ],
@@ -116,7 +101,6 @@ export function SettingsPage(): React.JSX.Element {
   }, [
     settings.isDebug,
     settings.systemInfoPollSeconds,
-    settings.refreshSeconds,
     settings.theme?.highlightColor,
     settings.displayId,
     displays,

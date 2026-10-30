@@ -7,6 +7,5 @@ export interface ApplicationSettings {
   isDebug?: boolean
   mainLayoutId?: string
   systemInfoPollSeconds?: number
-  refreshSeconds?: number
   theme?: ThemeSettings
 }

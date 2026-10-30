@@ -1,8 +1,8 @@
 import React from "react";
-import { useSystemMetrics } from "../store";
+import { useDisplaySystemMetrics } from "../store";
 
 export function CpuUsageWidget(): React.JSX.Element {
-  const { cpuUsage, cpuSpeedMHz } = useSystemMetrics();
+  const { cpuUsage, cpuSpeedMHz } = useDisplaySystemMetrics();
   const speedGHz = (cpuSpeedMHz / 1000).toFixed(2);
 
   return (

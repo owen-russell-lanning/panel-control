@@ -27,8 +27,9 @@ export function SettingSliderOptionView({ option }: Props): React.JSX.Element {
           )}
         </div>
         <span className="text-body-secondary text-nowrap">
-          {option.value}
-          {option.unit ? ` ${option.unit}` : ""}
+          {option.formatValue
+            ? option.formatValue(option.value)
+            : `${option.value}${option.unit ? ` ${option.unit}` : ""}`}
         </span>
       </div>
       <input

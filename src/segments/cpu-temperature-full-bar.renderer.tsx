@@ -1,9 +1,10 @@
 import React from "react";
 import { ThermometerHalf } from "react-bootstrap-icons";
-import { useSystemMetrics } from "../store";
+import { useDisplaySystemMetrics, useSystemMetrics } from "../store";
 
 export function CpuTemperatureFullBarRenderer(): React.JSX.Element {
   const { cpuTemperatureC } = useSystemMetrics();
+  const { cpuTemperatureC: displayTemperature } = useDisplaySystemMetrics();
   const temperature = cpuTemperatureC;
   const fill = temperature === null ? 0 : Math.min(100, temperature);
 
@@ -34,7 +35,7 @@ export function CpuTemperatureFullBarRenderer(): React.JSX.Element {
           </span>
         </div>
         <span className="cpu-temperature-full-bar-value tabular-nums">
-          {temperature === null ? "—" : `${temperature.toFixed(1)}°C`}
+          {displayTemperature === null ? "—" : `${displayTemperature.toFixed(1)}°C`}
         </span>
       </div>
     </div>

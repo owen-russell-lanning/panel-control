@@ -1,13 +1,18 @@
 import React from "react";
 import { GpuCard, ThermometerHalf } from "react-bootstrap-icons";
 import { UsageGauge } from "../components/UsageGauge";
-import { useSystemMetrics } from "../store";
+import { useDisplaySystemMetrics, useSystemMetrics } from "../store";
 import { useLayoutSegment } from "./layout-segment.context";
 
 export function GpuUsageGaugeRenderer(): React.JSX.Element {
   const segment = useLayoutSegment();
   const { gpuUsages, gpuTemperatureC } = useSystemMetrics();
+  const { gpuUsages: displayGpuUsages, gpuTemperatureC: displayTemperatureC } =
+    useDisplaySystemMetrics();
   const gpu = gpuUsages.find((candidate) => candidate.id === segment?.gpuId);
+  const displayGpu = displayGpuUsages.find(
+    (candidate) => candidate.id === segment?.gpuId
+  );
   const temperatureProgress =
     gpuTemperatureC === null
       ? 0
@@ -22,14 +27,15 @@ export function GpuUsageGaugeRenderer(): React.JSX.Element {
       <UsageGauge
         className="metric-summary-gauge"
         value={gpu?.usage ?? null}
+        displayValue={displayGpu?.usage ?? null}
         footer={
           <div className="metric-summary-temperature">
             <div className="metric-summary-temperature-label">
               <ThermometerHalf aria-hidden="true" />
               <span>
-                {gpuTemperatureC === null
+                {displayTemperatureC === null
                   ? "—"
-                  : `${gpuTemperatureC.toFixed(1)}°C`}
+                  : `${displayTemperatureC.toFixed(1)}°C`}
               </span>
             </div>
             <div

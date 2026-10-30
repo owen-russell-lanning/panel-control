@@ -37,6 +37,7 @@ export interface SliderSettingOption extends SettingOptionBase {
   unit?: string;
   defaultValue?: number;
   resetMessage?: string;
+  formatValue?: (value: number) => string;
   onChange: (value: number) => void;
 }
 

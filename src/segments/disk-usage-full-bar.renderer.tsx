@@ -3,7 +3,7 @@ import { Hdd, HddNetwork } from "react-bootstrap-icons";
 import { useDiskUsageMetrics } from "./disk-usage.widget";
 
 export function DiskUsageFullBarRenderer(): React.JSX.Element {
-  const { disk, diskId, usage } = useDiskUsageMetrics();
+  const { disk, diskId, usage, displayUsage } = useDiskUsageMetrics();
   const label = disk?.label ?? (diskId ? "Disk unavailable" : "Select a disk");
   const isNetworkDisk = disk?.id.startsWith("network:") ?? false;
 
@@ -37,7 +37,7 @@ export function DiskUsageFullBarRenderer(): React.JSX.Element {
           </span>
         </div>
         <span className="disk-usage-full-bar-details">
-          {usage === undefined ? "—" : `${usage}%`}
+          {displayUsage === undefined ? "—" : `${displayUsage}%`}
         </span>
       </div>
     </div>

@@ -1,10 +1,15 @@
 import React from "react";
 import { ThermometerHalf } from "react-bootstrap-icons";
 import { UsageGauge } from "../components/UsageGauge";
-import { useSystemMetrics } from "../store";
+import { useDisplaySystemMetrics, useSystemMetrics } from "../store";
 
 export function CpuUsageGaugeRenderer(): React.JSX.Element {
-  const { cpuUsage, cpuSpeedMHz, cpuTemperatureC } = useSystemMetrics();
+  const { cpuUsage, cpuTemperatureC } = useSystemMetrics();
+  const {
+    cpuUsage: displayCpuUsage,
+    cpuSpeedMHz,
+    cpuTemperatureC: displayTemperatureC,
+  } = useDisplaySystemMetrics();
   const temperatureProgress =
     cpuTemperatureC === null
       ? 0
@@ -14,6 +19,7 @@ export function CpuUsageGaugeRenderer(): React.JSX.Element {
     <UsageGauge
       className="metric-summary-gauge cpu-summary-gauge"
       value={cpuUsage}
+      displayValue={displayCpuUsage}
       secondaryValue={
         <span className="metric-summary-speed text-body">
           {(cpuSpeedMHz / 1000).toFixed(2)} GHz
@@ -24,9 +30,9 @@ export function CpuUsageGaugeRenderer(): React.JSX.Element {
           <div className="metric-summary-temperature-label">
             <ThermometerHalf aria-hidden="true" />
             <span>
-              {cpuTemperatureC === null
+              {displayTemperatureC === null
                 ? "—"
-                : `${cpuTemperatureC.toFixed(1)}°C`}
+                : `${displayTemperatureC.toFixed(1)}°C`}
             </span>
           </div>
           <div

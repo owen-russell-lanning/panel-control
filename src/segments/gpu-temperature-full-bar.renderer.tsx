@@ -1,9 +1,10 @@
 import React from "react";
 import { GpuCard } from "react-bootstrap-icons";
-import { useSystemMetrics } from "../store";
+import { useDisplaySystemMetrics, useSystemMetrics } from "../store";
 
 export function GpuTemperatureFullBarRenderer(): React.JSX.Element {
   const { gpuTemperatureC } = useSystemMetrics();
+  const { gpuTemperatureC: displayTemperature } = useDisplaySystemMetrics();
   const temperature = gpuTemperatureC;
   const fill = temperature === null ? 0 : Math.min(100, temperature);
 
@@ -34,7 +35,7 @@ export function GpuTemperatureFullBarRenderer(): React.JSX.Element {
           </span>
         </div>
         <span className="gpu-temperature-full-bar-value tabular-nums">
-          {temperature === null ? "—" : `${temperature.toFixed(1)}°C`}
+          {displayTemperature === null ? "—" : `${displayTemperature.toFixed(1)}°C`}
         </span>
       </div>
     </div>

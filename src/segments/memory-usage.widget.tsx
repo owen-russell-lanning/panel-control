@@ -1,8 +1,8 @@
 import React from "react";
-import { useSystemMetrics } from "../store";
+import { useDisplaySystemMetrics } from "../store";
 
 export function MemoryUsageWidget(): React.JSX.Element {
-  const { memoryUsage, memoryUsedBytes, memoryTotalBytes } = useSystemMetrics();
+  const { memoryUsage, memoryUsedBytes, memoryTotalBytes } = useDisplaySystemMetrics();
   const usedGb = (memoryUsedBytes / 1000 ** 3).toFixed(1);
   const totalGb = (memoryTotalBytes / 1000 ** 3).toFixed(1);
   return (

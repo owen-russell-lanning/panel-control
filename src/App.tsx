@@ -11,7 +11,7 @@ import {
 import { ColorPickerPanel } from "./components/ColorPickerPanel";
 import { AppPage, SystemMetrics } from "./types";
 import { DEFAULT_HIGHLIGHT_COLOR, hexToRgbTriplet } from "./utils/color.util";
-import { clampRefreshSeconds } from "./utils/settings.util";
+import { MIN_SYSTEM_INFO_POLL_SECONDS } from "./utils/settings.util";
 
 export function App(): React.JSX.Element {
   const dispatch = useAppDispatch();
@@ -25,9 +25,6 @@ export function App(): React.JSX.Element {
   );
   const highlightColor = useAppSelector(
     (state) => state.settings.settings.theme?.highlightColor
-  );
-  const refreshSeconds = useAppSelector((state) =>
-    clampRefreshSeconds(state.settings.settings.refreshSeconds)
   );
 
   useEffect(() => {
@@ -67,9 +64,9 @@ export function App(): React.JSX.Element {
       if (metrics) {
         dispatch(setSystemMetrics(metrics));
       }
-    }, refreshSeconds * 1000);
+    }, MIN_SYSTEM_INFO_POLL_SECONDS * 1000);
     return () => clearInterval(interval);
-  }, [dispatch, refreshSeconds]);
+  }, [dispatch]);
 
   useEffect(() => {
     const color = highlightColor ?? DEFAULT_HIGHLIGHT_COLOR;

@@ -1,27 +1,40 @@
 import React from "react";
 import { Hdd, HddNetwork } from "react-bootstrap-icons";
 import { DiskInfo } from "../types";
-import { useSystemMetrics } from "../store";
+import { useDisplaySystemMetrics, useSystemMetrics } from "../store";
 import { useLayoutSegment } from "./layout-segment.context";
+
+const toUsage = (disk?: DiskInfo): number | undefined =>
+  disk && disk.usedBytes !== null && disk.totalBytes > 0
+    ? Math.min(100, Math.round((disk.usedBytes / disk.totalBytes) * 100))
+    : undefined;
 
 export function useDiskUsageMetrics(): {
   disk?: DiskInfo;
+  displayDisk?: DiskInfo;
   diskId?: string;
   usage?: number;
+  displayUsage?: number;
 } {
   const segment = useLayoutSegment();
   const diskId = segment?.diskId;
   const { diskUsages } = useSystemMetrics();
+  const { diskUsages: displayDiskUsages } = useDisplaySystemMetrics();
   const disk = diskUsages.find((candidate) => candidate.id === diskId);
-  const usage =
-    disk && disk.usedBytes !== null && disk.totalBytes > 0
-      ? Math.min(100, Math.round((disk.usedBytes / disk.totalBytes) * 100))
-      : undefined;
-  return { disk, diskId, usage };
+  const displayDisk = displayDiskUsages.find(
+    (candidate) => candidate.id === diskId
+  );
+  return {
+    disk,
+    displayDisk,
+    diskId,
+    usage: toUsage(disk),
+    displayUsage: toUsage(displayDisk),
+  };
 }
 
 export function DiskUsageWidget(): React.JSX.Element {
-  const { disk, diskId, usage } = useDiskUsageMetrics();
+  const { disk, displayDisk, diskId, usage, displayUsage } = useDiskUsageMetrics();
   const isNetworkDisk = disk?.id.startsWith("network:") ?? false;
 
   return (
@@ -42,7 +55,7 @@ export function DiskUsageWidget(): React.JSX.Element {
           </span>
         </div>
         <span className="disk-usage-percent tabular-nums">
-          {usage === undefined ? "—" : `${usage}%`}
+          {displayUsage === undefined ? "—" : `${displayUsage}%`}
         </span>
       </div>
       <div
@@ -60,10 +73,10 @@ export function DiskUsageWidget(): React.JSX.Element {
         />
       </div>
       <span className="disk-usage-capacity tabular-nums">
-        {disk
-          ? disk.usedBytes === null
-            ? `Usage unavailable / ${(disk.totalBytes / 1e9).toFixed(1)} GB`
-            : `${(disk.usedBytes / 1e9).toFixed(1)} / ${(disk.totalBytes / 1e9).toFixed(1)} GB`
+        {displayDisk
+          ? displayDisk.usedBytes === null
+            ? `Usage unavailable / ${(displayDisk.totalBytes / 1e9).toFixed(1)} GB`
+            : `${(displayDisk.usedBytes / 1e9).toFixed(1)} / ${(displayDisk.totalBytes / 1e9).toFixed(1)} GB`
           : "—"}
       </span>
     </div>

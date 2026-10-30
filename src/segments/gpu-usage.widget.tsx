@@ -1,10 +1,10 @@
 import React from "react";
-import { useSystemMetrics } from "../store";
+import { useDisplaySystemMetrics } from "../store";
 import { useLayoutSegment } from "./layout-segment.context";
 
 export function GpuUsageWidget(): React.JSX.Element {
   const segment = useLayoutSegment();
-  const { gpuUsages } = useSystemMetrics();
+  const { gpuUsages } = useDisplaySystemMetrics();
   const gpu = gpuUsages.find((candidate) => candidate.id === segment?.gpuId);
 
   return (

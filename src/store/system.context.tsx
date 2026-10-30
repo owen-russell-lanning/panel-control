@@ -1,10 +1,26 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { SystemMetrics } from "../types";
-import { useAppSelector } from "./hooks";
+import { useAppSelector, useAppStore } from "./hooks";
+import type { RootState } from "./index";
 
 const SystemMetricsContext = createContext<SystemMetrics | undefined>(undefined);
 
 export const SystemMetricsProvider = SystemMetricsContext.Provider;
+
+export const DISPLAY_METRICS_UPDATE_MS = 500;
+
+const readSystemMetrics = (state: RootState): SystemMetrics => ({
+  cpuUsage: state.system.cpuUsage,
+  cpuSpeedMHz: state.system.cpuSpeedMHz,
+  cpuCoreUsages: state.system.cpuCoreUsages,
+  cpuTemperatureC: state.system.cpuTemperatureC,
+  gpuTemperatureC: state.system.gpuTemperatureC,
+  gpuUsages: state.system.gpuUsages,
+  memoryUsage: state.system.memoryUsage,
+  memoryUsedBytes: state.system.memoryUsedBytes,
+  memoryTotalBytes: state.system.memoryTotalBytes,
+  diskUsages: state.system.diskUsages,
+});
 
 export function useSystemMetrics(): SystemMetrics {
   const preview = useContext(SystemMetricsContext);
@@ -34,4 +50,27 @@ export function useSystemMetrics(): SystemMetrics {
     memoryTotalBytes,
     diskUsages,
   };
+}
+
+export function useDisplaySystemMetrics(): SystemMetrics {
+  const preview = useContext(SystemMetricsContext);
+  const store = useAppStore();
+  const [metrics, setMetrics] = useState<SystemMetrics>(() =>
+    readSystemMetrics(store.getState())
+  );
+
+  useEffect(() => {
+    let lastUpdateAt = 0;
+    const unsubscribe = store.subscribe(() => {
+      const now = Date.now();
+      if (now - lastUpdateAt < DISPLAY_METRICS_UPDATE_MS) {
+        return;
+      }
+      lastUpdateAt = now;
+      setMetrics(readSystemMetrics(store.getState()));
+    });
+    return unsubscribe;
+  }, [store]);
+
+  return preview ?? metrics;
 }
