@@ -1,5 +1,6 @@
 import { Segment, SegmentCategory } from "./segment";
 import { AppUsageSegment } from "./app-usage.segment";
+import { GoToLayoutSegment } from "./go-to-layout.segment";
 import { CpuUsageSegment } from "./cpu-usage.segment";
 import { CpuTemperatureSegment } from "./cpu-temperature.segment";
 import { CpuCoreUsageSegment } from "./cpu-core-usage.segment";
@@ -15,6 +16,7 @@ export const SEGMENT_CATEGORIES: { id: SegmentCategory; label: string }[] = [
 ];
 
 export const SEGMENT_CATALOG: Segment[] = [
+  new GoToLayoutSegment(),
   new CpuUsageSegment(),
   new CpuTemperatureSegment(),
   new GpuTemperatureSegment(),

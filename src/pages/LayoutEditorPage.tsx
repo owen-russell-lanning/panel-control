@@ -15,11 +15,14 @@ import {
 import {
   DiskInfo,
   GpuInfo,
+  Layout,
   LayoutSegment,
   SegmentType,
 } from "../types";
 import { DiskSelectionDialog } from "../components/DiskSelectionDialog";
 import { GpuSelectionDialog } from "../components/GpuSelectionDialog";
+import { LayoutSelectionDialog } from "../components/LayoutSelectionDialog";
+import { GoToLayoutEditDialog } from "../components/GoToLayoutEditDialog";
 
 const createSegmentId = (): string =>
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -55,6 +58,9 @@ export function LayoutEditorPage(): React.JSX.Element {
     useState<LayoutSegment | null>(null);
   const [diskSegmentToAdd, setDiskSegmentToAdd] = useState<Segment | null>(null);
   const [gpuSegmentToAdd, setGpuSegmentToAdd] = useState<Segment | null>(null);
+  const [layoutSegmentToAdd, setLayoutSegmentToAdd] =
+    useState<Segment | null>(null);
+  const [actionToEdit, setActionToEdit] = useState<LayoutSegment | null>(null);
   const isMainLayout = editingLayout?.id === mainLayoutId;
   const segmentToConfigureDefinition = segmentToConfigure
     ? getSegmentDefinition(segmentToConfigure.type)
@@ -75,7 +81,8 @@ export function LayoutEditorPage(): React.JSX.Element {
   const saveNewSegment = (
     definition: Segment,
     diskId?: string,
-    gpuId?: string
+    gpuId?: string,
+    layoutId?: string
   ) => {
     if (!editingLayout) {
       return;
@@ -87,6 +94,7 @@ export function LayoutEditorPage(): React.JSX.Element {
       cellHeight: definition.cellHeight,
       ...(diskId ? { diskId } : {}),
       ...(gpuId ? { gpuId } : {}),
+      ...(layoutId ? { layoutId } : {}),
     };
     dispatch(
       saveLayout({
@@ -108,6 +116,11 @@ export function LayoutEditorPage(): React.JSX.Element {
       setGpuSegmentToAdd(definition);
       return;
     }
+    if (definition.id === SegmentType.GoToLayout) {
+      setIsAddDialogOpen(false);
+      setLayoutSegmentToAdd(definition);
+      return;
+    }
     saveNewSegment(definition);
   };
 
@@ -123,6 +136,29 @@ export function LayoutEditorPage(): React.JSX.Element {
       saveNewSegment(gpuSegmentToAdd, undefined, gpu.id);
     }
     setGpuSegmentToAdd(null);
+  };
+
+  const handleSelectLayout = (layout: Layout) => {
+    if (layoutSegmentToAdd) {
+      saveNewSegment(layoutSegmentToAdd, undefined, undefined, layout.id);
+    }
+    setLayoutSegmentToAdd(null);
+  };
+
+  const handleSaveAction = (layoutId: string, label: string) => {
+    if (editingLayout && actionToEdit) {
+      dispatch(
+        saveLayout({
+          ...editingLayout,
+          segments: editingLayout.segments.map((segment) =>
+            segment.id === actionToEdit.id
+              ? { ...segment, layoutId, label: label || undefined }
+              : segment
+          ),
+        })
+      );
+    }
+    setActionToEdit(null);
   };
 
   const handleRemoveSegment = () => {
@@ -220,6 +256,7 @@ export function LayoutEditorPage(): React.JSX.Element {
         onRemoveSegment={setSegmentToRemove}
         onMoveSegment={handleMoveSegment}
         onSelectRenderer={setSegmentToConfigure}
+        onEditAction={setActionToEdit}
       />
       {isAddDialogOpen && (
         <AddSegmentDialog
@@ -237,6 +274,21 @@ export function LayoutEditorPage(): React.JSX.Element {
         <GpuSelectionDialog
           onSelect={handleSelectGpu}
           onClose={() => setGpuSegmentToAdd(null)}
+        />
+      )}
+      {layoutSegmentToAdd && (
+        <LayoutSelectionDialog
+          excludeLayoutId={editingLayout?.id}
+          onSelect={handleSelectLayout}
+          onClose={() => setLayoutSegmentToAdd(null)}
+        />
+      )}
+      {actionToEdit && (
+        <GoToLayoutEditDialog
+          segment={actionToEdit}
+          excludeLayoutId={editingLayout?.id}
+          onSave={handleSaveAction}
+          onClose={() => setActionToEdit(null)}
         />
       )}
       {segmentToRemove && (

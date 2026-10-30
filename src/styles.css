@@ -341,7 +341,7 @@ body {
   justify-content: flex-start;
   gap: 8px;
   width: 100%;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   font-family: monospace;
   color: var(--bs-body-color);
 }
@@ -1049,6 +1049,52 @@ body {
   color: var(--bs-body-color);
   font-size: 0.9rem;
   font-weight: 600;
+}
+
+.action-button {
+  display: flex;
+  flex: 1 1 0;
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--bs-body-color);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.action-button:hover:not(:disabled) {
+  color: #ffffff;
+}
+
+.action-button:disabled {
+  color: var(--bs-secondary-color);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.action-button-icon {
+  flex: 0 0 auto;
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.action-button-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .disk-usage-name,

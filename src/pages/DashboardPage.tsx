@@ -3,7 +3,7 @@ import { Fullscreen } from "react-bootstrap-icons";
 import { PageHeader } from "../components/PageHeader";
 import { LayoutGrid } from "../components/LayoutGrid";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
-import { loadLayouts } from "../store";
+import { goBackLayout, loadLayouts } from "../store";
 import { useActiveSegmentTypes } from "../segments";
 
 export function DashboardPage(): React.JSX.Element {
@@ -17,8 +17,13 @@ export function DashboardPage(): React.JSX.Element {
   const mainLayoutId = useAppSelector(
     (state) => state.settings.settings.mainLayoutId
   );
+  const dashboardLayoutId = useAppSelector(
+    (state) => state.ui.dashboardLayoutId
+  );
   const mainLayout = useAppSelector((state) =>
-    state.layouts.layouts.find((layout) => layout.id === mainLayoutId)
+    state.layouts.layouts.find(
+      (layout) => layout.id === (dashboardLayoutId ?? mainLayoutId)
+    )
   );
 
   useActiveSegmentTypes(mainLayout?.segments);
@@ -97,6 +102,56 @@ export function DashboardPage(): React.JSX.Element {
       window.removeEventListener("touchcancel", clearSwipe, true);
     };
   }, [isDashboardFullscreen]);
+
+  const canGoBack = dashboardLayoutId !== null;
+
+  useEffect(() => {
+    if (!canGoBack) {
+      return;
+    }
+    let touchStartX: number | null = null;
+    let touchStartY: number | null = null;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        dispatch(goBackLayout());
+      }
+    };
+    const handleTouchStart = (event: TouchEvent) => {
+      const touch = event.changedTouches[0];
+      if (touch) {
+        touchStartX = touch.clientX;
+        touchStartY = touch.clientY;
+      }
+    };
+    const handleTouchEnd = (event: TouchEvent) => {
+      if (touchStartX === null || touchStartY === null) {
+        return;
+      }
+      const startX = touchStartX;
+      const startY = touchStartY;
+      touchStartX = null;
+      touchStartY = null;
+      const touch = event.changedTouches[0];
+      if (!touch) {
+        return;
+      }
+      const deltaX = touch.clientX - startX;
+      const deltaY = touch.clientY - startY;
+      if (deltaX <= -40 && Math.abs(deltaY) <= Math.abs(deltaX) * 2) {
+        dispatch(goBackLayout());
+      }
+    };
+    if (!isDashboardFullscreen) {
+      window.addEventListener("keydown", handleKeyDown);
+    }
+    window.addEventListener("touchstart", handleTouchStart, { passive: true });
+    window.addEventListener("touchend", handleTouchEnd);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("touchstart", handleTouchStart);
+      window.removeEventListener("touchend", handleTouchEnd);
+    };
+  }, [canGoBack, isDashboardFullscreen, dispatch]);
 
   return (
     <div

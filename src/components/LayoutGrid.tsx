@@ -10,7 +10,10 @@ import {
   Segment,
   resolveSegmentRenderer,
 } from "../segments";
-import { LayoutSegmentContext } from "../segments/layout-segment.context";
+import {
+  LayoutSegmentContext,
+  LayoutSegmentEditActionContext,
+} from "../segments/layout-segment.context";
 import { LayoutSegment, SegmentType } from "../types";
 
 interface Props {
@@ -23,6 +26,7 @@ interface Props {
     gridRow: number
   ) => void;
   onSelectRenderer?: (segment: LayoutSegment) => void;
+  onEditAction?: (segment: LayoutSegment) => void;
 }
 
 interface PendingDrag {
@@ -65,6 +69,7 @@ const DEFINITION_SIZE_SEGMENT_TYPES = new Set<SegmentType>([
   SegmentType.GpuTemperature,
   SegmentType.GpuMemory,
   SegmentType.AppUsage,
+  SegmentType.GoToLayout,
 ]);
 
 const METRIC_SEGMENT_TYPES = new Set<SegmentType>([
@@ -77,6 +82,7 @@ const METRIC_SEGMENT_TYPES = new Set<SegmentType>([
 const HEADERLESS_SEGMENT_TYPES = new Set<SegmentType>([
   ...METRIC_SEGMENT_TYPES,
   SegmentType.GpuUsage,
+  SegmentType.GoToLayout,
 ]);
 
 const getSegmentCellWidth = (segment: LayoutSegment): number => {
@@ -105,6 +111,7 @@ export function LayoutGrid({
   hideScrollbar = false,
   onMoveSegment,
   onSelectRenderer,
+  onEditAction,
 }: Props): React.JSX.Element {
   const gridRef = useRef<HTMLDivElement>(null);
   const pendingDragRef = useRef<PendingDrag | null>(null);
@@ -542,7 +549,9 @@ export function LayoutGrid({
               )}
             {SegmentComponent && (
               <LayoutSegmentContext.Provider value={segment}>
-                <SegmentComponent />
+                <LayoutSegmentEditActionContext.Provider value={onEditAction}>
+                  <SegmentComponent />
+                </LayoutSegmentEditActionContext.Provider>
               </LayoutSegmentContext.Provider>
             )}
           </div>

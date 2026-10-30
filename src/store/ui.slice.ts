@@ -6,12 +6,16 @@ interface UiState {
   isMenuOpen: boolean;
   currentPage: AppPage;
   isColorPickerOpen: boolean;
+  dashboardLayoutId: string | null;
+  dashboardLayoutHistory: Array<string | null>;
 }
 
 const initialState: UiState = {
   isMenuOpen: false,
   currentPage: AppPage.Dashboard,
   isColorPickerOpen: false,
+  dashboardLayoutId: null,
+  dashboardLayoutHistory: [],
 };
 
 export const uiSlice = createSlice({
@@ -39,6 +43,19 @@ export const uiSlice = createSlice({
     closeColorPicker: (state) => {
       state.isColorPickerOpen = false;
     },
+    showLayout: (state, action: PayloadAction<string>) => {
+      if (state.dashboardLayoutId === action.payload) {
+        return;
+      }
+      state.dashboardLayoutHistory.push(state.dashboardLayoutId);
+      state.dashboardLayoutId = action.payload;
+      state.currentPage = AppPage.Dashboard;
+      state.isMenuOpen = false;
+      state.isColorPickerOpen = false;
+    },
+    goBackLayout: (state) => {
+      state.dashboardLayoutId = state.dashboardLayoutHistory.pop() ?? null;
+    },
   },
   extraReducers: (builder) => {
     builder.addCase(setActiveSubPage, (state) => {
@@ -54,5 +71,7 @@ export const {
   setCurrentPage,
   openColorPicker,
   closeColorPicker,
+  showLayout,
+  goBackLayout,
 } = uiSlice.actions;
 export const uiReducer = uiSlice.reducer;

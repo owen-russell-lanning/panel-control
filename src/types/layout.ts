@@ -6,6 +6,8 @@ export interface LayoutSegment {
   rendererId?: string;
   diskId?: string;
   gpuId?: string;
+  layoutId?: string;
+  label?: string;
   cellWidth: number;
   cellHeight: number;
   gridColumn?: number;
