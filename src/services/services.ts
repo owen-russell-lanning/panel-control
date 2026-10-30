@@ -1,12 +1,12 @@
 import * as winston from "winston";
 import { Constructor } from "../types";
-import { createChildLogger } from "../utils";
+import { clampSystemInfoPollSeconds, createChildLogger } from "../utils";
 import { DisplayService } from "./display.service";
 import { LayoutsService } from "./layouts.service";
 import { OsService, createOsService } from "./os.service";
 import { PollWorker } from "./poll-worker.service";
 import { SettingsService } from "./settings.service";
-import { SystemMetricsService } from "./system-metrics.service";
+import { DISK_POLL_INTERVAL_SECONDS, SystemMetricsService } from "./system-metrics.service";
 
 export class Services {
   public readonly logger: winston.Logger;
@@ -15,7 +15,8 @@ export class Services {
   public readonly layouts: LayoutsService;
   public readonly os: OsService;
   public readonly systemMetrics: SystemMetricsService;
-  public readonly pollWorker: PollWorker;
+  public readonly systemInfoPollWorker: PollWorker;
+  public readonly diskPollWorker: PollWorker;
 
   constructor() {
     this.logger = winston.createLogger({
@@ -48,16 +49,27 @@ export class Services {
       this.createLogger(SystemMetricsService)
     );
 
-    this.pollWorker = new PollWorker(
-      this.settings,
+    this.systemInfoPollWorker = new PollWorker(
+      () =>
+        clampSystemInfoPollSeconds(
+          this.settings.getSettings().systemInfoPollSeconds
+        ),
       this.createLogger(PollWorker),
       () => this.systemMetrics.broadcast()
+    );
+
+    this.diskPollWorker = new PollWorker(
+      () => DISK_POLL_INTERVAL_SECONDS,
+      this.createLogger(PollWorker),
+      () => this.systemMetrics.getDiskUsages()
     );
   }
 
   public async init(): Promise<void> {
     this.display.init();
-    this.pollWorker.start();
+    this.systemMetrics.getDiskUsages();
+    this.systemInfoPollWorker.start();
+    this.diskPollWorker.start();
   }
 
   private createLogger<T>(serviceClass: Constructor<T>): winston.Logger{

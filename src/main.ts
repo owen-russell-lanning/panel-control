@@ -78,8 +78,8 @@ app.whenReady().then(async () => {
         services.display.switchToDisplay(settings.displayId, win ?? undefined);
       }
 
-      if (settings.pollSeconds !== previous.pollSeconds) {
-        services.pollWorker.reload();
+      if (settings.systemInfoPollSeconds !== previous.systemInfoPollSeconds) {
+        services.systemInfoPollWorker.reload();
       }
 
       return services.settings.getSettings();
@@ -99,7 +99,7 @@ app.whenReady().then(async () => {
   });
 
   ipcMain.handle("system:metrics:get", () => {
-    return getServices().systemMetrics.collect();
+    return getServices().systemMetrics.getSystemMetrics();
   });
 
   ipcMain.handle("layout:list", () => {

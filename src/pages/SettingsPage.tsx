@@ -7,12 +7,12 @@ import { SettingsSubPageView } from "../components/settings";
 import { PageHeader } from "../components/PageHeader";
 import { DEFAULT_HIGHLIGHT_COLOR } from "../utils/color.util";
 import {
-  clampPollSeconds,
   clampRefreshSeconds,
-  DEFAULT_POLL_SECONDS,
+  clampSystemInfoPollSeconds,
   DEFAULT_REFRESH_SECONDS,
-  MAX_POLL_SECONDS,
+  DEFAULT_SYSTEM_INFO_POLL_SECONDS,
   MAX_REFRESH_SECONDS,
+  MAX_SYSTEM_INFO_POLL_SECONDS,
   MIN_INTERVAL_SECONDS,
 } from "../utils/settings.util";
 
@@ -79,18 +79,20 @@ export function SettingsPage(): React.JSX.Element {
             },
           },
           {
-            id: "poll-seconds",
-            label: "Poll interval",
-            description: "How often the background worker collects system metrics",
+            id: "system-info-poll-seconds",
+            label: "System info poll interval",
+            description: "How often the background worker collects system info",
             type: "slider",
-            value: clampPollSeconds(settings.pollSeconds),
+            value: clampSystemInfoPollSeconds(settings.systemInfoPollSeconds),
             min: MIN_INTERVAL_SECONDS,
-            max: MAX_POLL_SECONDS,
+            max: MAX_SYSTEM_INFO_POLL_SECONDS,
             unit: "s",
-            defaultValue: DEFAULT_POLL_SECONDS,
-            resetMessage: `Are you sure you want to reset the poll interval to ${DEFAULT_POLL_SECONDS} s?`,
+            defaultValue: DEFAULT_SYSTEM_INFO_POLL_SECONDS,
+            resetMessage: `Are you sure you want to reset the system info poll interval to ${DEFAULT_SYSTEM_INFO_POLL_SECONDS} s?`,
             onChange: (value: number) => {
-              dispatch(updateSettings({ pollSeconds: clampPollSeconds(value) }));
+              dispatch(
+                updateSettings({ systemInfoPollSeconds: clampSystemInfoPollSeconds(value) })
+              );
             },
           },
           {
@@ -113,7 +115,7 @@ export function SettingsPage(): React.JSX.Element {
     ];
   }, [
     settings.isDebug,
-    settings.pollSeconds,
+    settings.systemInfoPollSeconds,
     settings.refreshSeconds,
     settings.theme?.highlightColor,
     settings.displayId,

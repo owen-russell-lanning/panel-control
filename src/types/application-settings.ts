@@ -6,7 +6,7 @@ export interface ApplicationSettings {
   displayId?: number
   isDebug?: boolean
   mainLayoutId?: string
-  pollSeconds?: number
+  systemInfoPollSeconds?: number
   refreshSeconds?: number
   theme?: ThemeSettings
 }
