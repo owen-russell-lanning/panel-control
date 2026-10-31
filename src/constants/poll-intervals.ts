@@ -1,0 +1,1 @@
+export const GENERAL_POLL_INTERVAL_SECONDS = 5;

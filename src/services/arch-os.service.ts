@@ -1,7 +1,8 @@
 import { execFileSync } from "child_process";
 import * as fs from "fs";
+import * as path from "path";
 import * as winston from "winston";
-import { DiskInfo, GpuInfo } from "../types";
+import { DiskInfo, FullscreenApp, GpuInfo } from "../types";
 import { CpuInfo, MemoryInfo, OsService } from "./os.service";
 
 interface CpuTimes {
@@ -34,6 +35,75 @@ export class ArchOsService implements OsService {
 
   constructor(public readonly logger: winston.Logger) {
     this.previousTimes = ArchOsService.readCpuTimes();
+  }
+
+  public getFullscreenApp(): FullscreenApp | null {
+    if (process.env.XDG_SESSION_TYPE?.toLowerCase() === "wayland") {
+      this.logger.debug("Fullscreen app detection is unavailable on Wayland");
+      return null;
+    }
+
+    try {
+      const activeWindowOutput = execFileSync(
+        "xprop",
+        ["-root", "_NET_ACTIVE_WINDOW"],
+        { encoding: "utf-8", timeout: 2000 }
+      );
+      const windowId = /window id # (0x[0-9a-f]+)/i.exec(activeWindowOutput)?.[1];
+      if (!windowId || windowId === "0x0") {
+        return null;
+      }
+
+      const windowOutput = execFileSync(
+        "xprop",
+        [
+          "-id",
+          windowId,
+          "_NET_WM_STATE",
+          "_NET_WM_PID",
+          "_NET_WM_NAME",
+          "WM_NAME",
+        ],
+        { encoding: "utf-8", timeout: 2000 }
+      );
+      if (!/_NET_WM_STATE_FULLSCREEN/.test(windowOutput)) {
+        return null;
+      }
+
+      const processId = Number(
+        /_NET_WM_PID\(CARDINAL\)\s*=\s*(\d+)/.exec(windowOutput)?.[1]
+      );
+      if (!Number.isInteger(processId) || processId <= 0) {
+        return null;
+      }
+      const executablePath = fs.readlinkSync(`/proc/${processId}/exe`);
+      const processName = path.basename(executablePath);
+      const windowTitle =
+        /_NET_WM_NAME\([^)]*\)\s*=\s*"([^"]*)"/.exec(windowOutput)?.[1] ??
+        /WM_NAME\([^)]*\)\s*=\s*"([^"]*)"/.exec(windowOutput)?.[1] ??
+        "";
+      let steamAppId: string | undefined;
+      try {
+        const environment = fs
+          .readFileSync(`/proc/${processId}/environ`)
+          .toString("utf-8")
+          .split("\0");
+        steamAppId = environment
+          .map((entry) =>
+            /^(?:STEAM_COMPAT_APP_ID|SteamAppId|SteamGameId)=(\d+)$/.exec(
+              entry
+            )?.[1]
+          )
+          .find(Boolean);
+      } catch {
+        this.logger.debug(`Unable to read game process environment for ${processId}`);
+      }
+
+      return { processId, processName, executablePath, windowTitle, steamAppId };
+    } catch (error) {
+      this.logger.debug(`Unable to detect fullscreen app: ${error}`);
+      return null;
+    }
   }
 
   public getCpuInfo(): CpuInfo {

@@ -9,6 +9,7 @@ import { GpuMemorySegment } from "./gpu-memory.segment";
 import { GpuTemperatureSegment } from "./gpu-temperature.segment";
 import { GpuUsageSegment } from "./gpu-usage.segment";
 import { MemoryUsageSegment } from "./memory-usage.segment";
+import { GameSegment } from "./game.segment";
 
 export const SEGMENT_CATEGORIES: { id: SegmentCategory; label: string }[] = [
   { id: "actions", label: "Actions" },
@@ -26,4 +27,5 @@ export const SEGMENT_CATALOG: Segment[] = [
   new DiskUsageSegment(),
   new MemoryUsageSegment(),
   new AppUsageSegment(),
+  new GameSegment(),
 ];

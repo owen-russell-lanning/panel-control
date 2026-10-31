@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from "electron";
 import {
   ApplicationSettings,
   AppMetrics,
+  CurrentGame,
   DiskInfo,
   DisplayInfo,
   GpuInfo,
@@ -46,6 +47,18 @@ const api = {
       ) => callback(metrics);
       ipcRenderer.on("app:metrics", listener);
       return () => ipcRenderer.removeListener("app:metrics", listener);
+    },
+  },
+  game: {
+    getCurrent: (): Promise<CurrentGame | null> =>
+      ipcRenderer.invoke("game:current:get"),
+    onCurrent: (callback: (game: CurrentGame | null) => void): (() => void) => {
+      const listener = (
+        _event: Electron.IpcRendererEvent,
+        game: CurrentGame | null
+      ) => callback(game);
+      ipcRenderer.on("game:current", listener);
+      return () => ipcRenderer.removeListener("game:current", listener);
     },
   },
   poll: {

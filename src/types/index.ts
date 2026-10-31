@@ -4,6 +4,7 @@ export * from "./application-settings";
 export * from "./display-info";
 export * from "./disk-info";
 export * from "./gpu-info";
+export * from "./fullscreen-app";
 export * from "./layout";
 export * from "./objects";
 export * from "./segment-type";

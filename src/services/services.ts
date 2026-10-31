@@ -1,7 +1,9 @@
 import * as winston from "winston";
+import { GENERAL_POLL_INTERVAL_SECONDS } from "../constants/poll-intervals";
 import { Constructor, SegmentType } from "../types";
 import { clampSystemInfoPollSeconds, createChildLogger } from "../utils";
 import { DisplayService } from "./display.service";
+import { GameService } from "./game.service";
 import { LayoutsService } from "./layouts.service";
 import { OsService, createOsService } from "./os.service";
 import { PollRegistry } from "./poll-registry.service";
@@ -15,6 +17,7 @@ export class Services {
   public readonly display: DisplayService;
   public readonly layouts: LayoutsService;
   public readonly os: OsService;
+  public readonly game: GameService;
   public readonly systemMetrics: SystemMetricsService;
   public readonly selfMetrics: SelfMetricsService;
   public readonly pollRegistry: PollRegistry;
@@ -44,6 +47,11 @@ export class Services {
     this.layouts = new LayoutsService(this.createLogger(LayoutsService));
 
     this.os = createOsService(this.logger);
+
+    this.game = new GameService(
+      this.os,
+      this.createLogger(GameService)
+    );
 
     this.systemMetrics = new SystemMetricsService(
       this.os,
@@ -76,6 +84,11 @@ export class Services {
           this.settings.getSettings().systemInfoPollSeconds
         ),
       onTick: () => this.selfMetrics.broadcast(),
+    });
+
+    this.pollRegistry.register(SegmentType.Game, {
+      intervalSeconds: () => GENERAL_POLL_INTERVAL_SECONDS,
+      onTick: () => this.game.broadcast(),
     });
   }
 

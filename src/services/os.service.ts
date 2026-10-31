@@ -1,5 +1,5 @@
 import * as winston from "winston";
-import { DiskInfo, GpuInfo } from "../types";
+import { DiskInfo, FullscreenApp, GpuInfo } from "../types";
 import { createChildLogger } from "../utils";
 import { ArchOsService } from "./arch-os.service";
 import { WindowsOsService } from "./windows-os.service";
@@ -9,6 +9,7 @@ export interface OsService {
   getCpuTemperatureC(): number | null;
   getGpuTemperatureC(): number | null;
   getGpus(): GpuInfo[];
+  getFullscreenApp(): FullscreenApp | null;
   getMemoryInfo(): MemoryInfo;
   getDisks(): DiskInfo[];
 }

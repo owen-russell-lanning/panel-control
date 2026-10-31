@@ -106,6 +106,10 @@ app.whenReady().then(async () => {
     return getServices().selfMetrics.getSelfMetrics();
   });
 
+  ipcMain.handle("game:current:get", () => {
+    return getServices().game.getCurrentGame();
+  });
+
   ipcMain.handle("poll:active-segment-types", (_event, types: string[]) => {
     getServices().pollRegistry.setSegmentNeeds(types);
   });

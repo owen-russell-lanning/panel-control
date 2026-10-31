@@ -1,6 +1,6 @@
 import { execFileSync } from "child_process";
 import * as winston from "winston";
-import { DiskInfo, GpuInfo } from "../types";
+import { DiskInfo, FullscreenApp, GpuInfo } from "../types";
 import { CpuInfo, MemoryInfo, OsService } from "./os.service";
 
 const CPU_INFO_COMMAND =
@@ -11,9 +11,78 @@ const CPU_TEMPERATURE_COMMAND =
   "Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature | Where-Object { $_.InstanceName -match 'CPU|Processor|Package' } | ForEach-Object { [math]::Round($_.CurrentTemperature / 10 - 273.15, 1) } | ConvertTo-Json -Compress";
 const DISK_INFO_COMMAND =
   'Get-CimInstance Win32_LogicalDisk -Filter "DriveType = 3" | Select-Object DeviceID, VolumeName, Size, FreeSpace | ConvertTo-Json -Compress';
+const FULLSCREEN_APP_COMMAND = `
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+public struct WindowRect { public int Left, Top, Right, Bottom; }
+public static class ForegroundWindow {
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out WindowRect rect);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
+}
+"@
+$handle = [ForegroundWindow]::GetForegroundWindow()
+if ($handle -ne [IntPtr]::Zero) {
+  $rect = New-Object WindowRect
+  $processId = [uint32]0
+  if ([ForegroundWindow]::GetWindowRect($handle, [ref]$rect)) {
+    [void][ForegroundWindow]::GetWindowThreadProcessId($handle, [ref]$processId)
+    $screen = [System.Windows.Forms.Screen]::FromHandle($handle).Bounds
+    if ($rect.Left -le $screen.Left -and $rect.Top -le $screen.Top -and $rect.Right -ge $screen.Right -and $rect.Bottom -ge $screen.Bottom) {
+      $process = Get-Process -Id $processId -ErrorAction SilentlyContinue
+      if ($process) {
+        $exePath = ""
+        try { $exePath = $process.Path } catch {}
+        $title = New-Object System.Text.StringBuilder 1024
+        [void][ForegroundWindow]::GetWindowText($handle, $title, $title.Capacity)
+        [PSCustomObject]@{ ProcessId = $processId; ProcessName = $process.ProcessName; ExecutablePath = $exePath; WindowTitle = $title.ToString() } | ConvertTo-Json -Compress
+      }
+    }
+  }
+}`;
 
 export class WindowsOsService implements OsService {
   constructor(public readonly logger: winston.Logger) {}
+
+  public getFullscreenApp(): FullscreenApp | null {
+    try {
+      const output = execFileSync(
+        "powershell.exe",
+        ["-NoProfile", "-NonInteractive", "-Command", FULLSCREEN_APP_COMMAND],
+        { encoding: "utf-8", timeout: 5000 }
+      ).trim();
+      if (!output) {
+        return null;
+      }
+      const parsed = JSON.parse(output) as {
+        ProcessId: number;
+        ProcessName: string;
+        ExecutablePath: string;
+        WindowTitle: string;
+      };
+      if (
+        !Number.isFinite(parsed.ProcessId) ||
+        !parsed.ProcessName ||
+        !parsed.ExecutablePath
+      ) {
+        this.logger.debug(`Unexpected fullscreen app output: ${output}`);
+        return null;
+      }
+      return {
+        processId: parsed.ProcessId,
+        processName: parsed.ProcessName,
+        executablePath: parsed.ExecutablePath,
+        windowTitle: parsed.WindowTitle ?? "",
+      };
+    } catch (error) {
+      this.logger.debug(`Unable to detect fullscreen app: ${error}`);
+      return null;
+    }
+  }
 
   public getCpuInfo(): CpuInfo {
     try {
