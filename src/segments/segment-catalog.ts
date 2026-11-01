@@ -1,6 +1,7 @@
 import { Segment, SegmentCategory } from "./segment";
 import { AppUsageSegment } from "./app-usage.segment";
 import { GoToLayoutSegment } from "./go-to-layout.segment";
+import { MusicControlSegment } from "./music-control.segment";
 import { CpuUsageSegment } from "./cpu-usage.segment";
 import { CpuTemperatureSegment } from "./cpu-temperature.segment";
 import { CpuCoreUsageSegment } from "./cpu-core-usage.segment";
@@ -12,6 +13,7 @@ import { MemoryUsageSegment } from "./memory-usage.segment";
 import { GameSegment } from "./game.segment";
 import { GameSummarySegment } from "./game-summary.segment";
 import { GameFrameTimeSegment } from "./game-frame-time.segment";
+import { MusicSegment } from "./music.segment";
 
 export const SEGMENT_CATEGORIES: { id: SegmentCategory; label: string }[] = [
   { id: "actions", label: "Actions" },
@@ -20,6 +22,7 @@ export const SEGMENT_CATEGORIES: { id: SegmentCategory; label: string }[] = [
 
 export const SEGMENT_CATALOG: Segment[] = [
   new GoToLayoutSegment(),
+  new MusicControlSegment(),
   new CpuUsageSegment(),
   new CpuTemperatureSegment(),
   new GpuTemperatureSegment(),
@@ -32,4 +35,5 @@ export const SEGMENT_CATALOG: Segment[] = [
   new GameSegment(),
   new GameSummarySegment(),
   new GameFrameTimeSegment(),
+  new MusicSegment(),
 ];

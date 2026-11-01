@@ -9,6 +9,7 @@ import {
   InstalledSteamGame,
   Layout,
   MonitoringHelperStatus,
+  MusicTrack,
   SystemMetrics,
 } from "./types";
 
@@ -70,6 +71,20 @@ const api = {
       ) => callback(game);
       ipcRenderer.on("game:current", listener);
       return () => ipcRenderer.removeListener("game:current", listener);
+    },
+  },
+  music: {
+    getCurrent: (): Promise<MusicTrack | null> =>
+      ipcRenderer.invoke("music:current:get"),
+    sendCommand: (command: "playPause" | "next" | "previous"): Promise<void> =>
+      ipcRenderer.invoke("music:command", command),
+    onCurrent: (callback: (track: MusicTrack | null) => void): (() => void) => {
+      const listener = (
+        _event: Electron.IpcRendererEvent,
+        track: MusicTrack | null
+      ) => callback(track);
+      ipcRenderer.on("music:current", listener);
+      return () => ipcRenderer.removeListener("music:current", listener);
     },
   },
   poll: {

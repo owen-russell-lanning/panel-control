@@ -114,6 +114,17 @@ app.whenReady().then(async () => {
     return getServices().game.getCurrentGame();
   });
 
+  ipcMain.handle("music:current:get", () => {
+    return getServices().music.getCurrentTrack();
+  });
+
+  ipcMain.handle(
+    "music:command",
+    (_event, command: "playPause" | "next" | "previous") => {
+      getServices().music.sendCommand(command);
+    }
+  );
+
   ipcMain.handle("game:steam:list", () => {
     return getServices().game.listInstalledSteamGames();
   });

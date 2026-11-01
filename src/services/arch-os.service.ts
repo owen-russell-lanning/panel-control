@@ -7,6 +7,7 @@ import {
   FullscreenApp,
   GpuInfo,
   MonitoringHelperStatus,
+  MusicTrack,
   SteamGame,
 } from "../types";
 import { CpuInfo, MemoryInfo, OsService } from "./os.service";
@@ -639,5 +640,239 @@ export class ArchOsService implements OsService {
       });
     }
     return cpuTimes;
+  }
+
+  public getCurrentMusicTrack(): MusicTrack | null {
+    try {
+      const listOutput = execFileSync(
+        "busctl",
+        ["--user", "list", "--acquired", "--json=short"],
+        { encoding: "utf8", timeout: 2000 }
+      );
+      const services = JSON.parse(listOutput) as Array<{ name?: string }>;
+      const mprisServices = services
+        .map((entry) => entry.name)
+        .filter(
+          (name): name is string =>
+            typeof name === "string" && name.startsWith("org.mpris.MediaPlayer2.")
+        );
+
+      let pausedTrack: MusicTrack | null = null;
+
+      for (const serviceName of mprisServices) {
+        try {
+          const rawProps = execFileSync(
+            "busctl",
+            [
+              "--user",
+              "call",
+              "--json=short",
+              serviceName,
+              "/org/mpris/MediaPlayer2",
+              "org.freedesktop.DBus.Properties",
+              "GetAll",
+              "s",
+              "org.mpris.MediaPlayer2.Player",
+            ],
+            { encoding: "utf8", timeout: 2000 }
+          );
+
+          const props = JSON.parse(rawProps) as {
+            data?: Array<Record<string, { type?: string; data?: unknown }>>;
+          };
+          const data = props.data?.[0];
+          if (!data) {
+            continue;
+          }
+
+          const playbackStatus = data.PlaybackStatus?.data as string | undefined;
+          if (
+            playbackStatus !== "Playing" &&
+            playbackStatus !== "Paused" &&
+            playbackStatus !== "Stopped"
+          ) {
+            continue;
+          }
+
+          const metadata = (data.Metadata?.data ?? {}) as Record<
+            string,
+            { type?: string; data?: unknown }
+          >;
+
+          const title =
+            typeof metadata["xesam:title"]?.data === "string"
+              ? (metadata["xesam:title"]?.data as string)
+              : undefined;
+
+          let artist: string | undefined;
+          const artistData = metadata["xesam:artist"]?.data;
+          if (Array.isArray(artistData) && artistData.length > 0) {
+            artist = artistData.map(String).join(", ");
+          } else if (typeof artistData === "string") {
+            artist = artistData;
+          }
+
+          const album =
+            typeof metadata["xesam:album"]?.data === "string"
+              ? (metadata["xesam:album"]?.data as string)
+              : undefined;
+
+          const artUrl =
+            typeof metadata["mpris:artUrl"]?.data === "string"
+              ? (metadata["mpris:artUrl"]?.data as string)
+              : undefined;
+
+          const lengthMicroseconds =
+            typeof metadata["mpris:length"]?.data === "number"
+              ? (metadata["mpris:length"]?.data as number)
+              : undefined;
+          const lengthSeconds =
+            lengthMicroseconds != null
+              ? Math.round(lengthMicroseconds / 1000000)
+              : undefined;
+
+          const positionMicroseconds =
+            typeof data.Position?.data === "number"
+              ? (data.Position?.data as number)
+              : undefined;
+          const positionSeconds =
+            positionMicroseconds != null
+              ? Math.round(positionMicroseconds / 1000000)
+              : undefined;
+
+          let playerName = serviceName.replace("org.mpris.MediaPlayer2.", "");
+          try {
+            const rawIdentity = execFileSync(
+              "busctl",
+              [
+                "--user",
+                "call",
+                "--json=short",
+                serviceName,
+                "/org/mpris/MediaPlayer2",
+                "org.freedesktop.DBus.Properties",
+                "Get",
+                "ss",
+                "org.mpris.MediaPlayer2",
+                "Identity",
+              ],
+              { encoding: "utf8", timeout: 1000 }
+            );
+            const identityJson = JSON.parse(rawIdentity) as {
+              data?: Array<{ data?: unknown }>;
+            };
+            const identity = identityJson.data?.[0]?.data;
+            if (typeof identity === "string" && identity.trim().length > 0) {
+              playerName = identity.trim();
+            }
+          } catch {
+            // Keep default playerName
+          }
+
+          if (!title && !artist) {
+            continue;
+          }
+
+          const track: MusicTrack = {
+            player: playerName,
+            playbackStatus,
+            title: title || "Unknown Title",
+            artist: artist || "Unknown Artist",
+            album,
+            artUrl,
+            positionSeconds,
+            lengthSeconds,
+          };
+
+          if (playbackStatus === "Playing") {
+            return track;
+          }
+
+          if (!pausedTrack && playbackStatus === "Paused") {
+            pausedTrack = track;
+          }
+        } catch {
+          // Ignore failed queries for individual player
+        }
+      }
+
+      return pausedTrack;
+    } catch (error) {
+      this.logger.debug(`Failed to retrieve current music track: ${error}`);
+      return null;
+    }
+  }
+
+  public sendMusicCommand(command: "playPause" | "next" | "previous"): void {
+    try {
+      const listOutput = execFileSync(
+        "busctl",
+        ["--user", "list", "--acquired", "--json=short"],
+        { encoding: "utf8", timeout: 2000 }
+      );
+      const services = JSON.parse(listOutput) as Array<{ name?: string }>;
+      const mprisServices = services
+        .map((entry) => entry.name)
+        .filter(
+          (name): name is string =>
+            typeof name === "string" && name.startsWith("org.mpris.MediaPlayer2.")
+        );
+
+      let targetService = mprisServices[0];
+      for (const serviceName of mprisServices) {
+        try {
+          const rawProps = execFileSync(
+            "busctl",
+            [
+              "--user",
+              "call",
+              "--json=short",
+              serviceName,
+              "/org/mpris/MediaPlayer2",
+              "org.freedesktop.DBus.Properties",
+              "Get",
+              "ss",
+              "org.mpris.MediaPlayer2.Player",
+              "PlaybackStatus",
+            ],
+            { encoding: "utf8", timeout: 1000 }
+          );
+          const props = JSON.parse(rawProps) as {
+            data?: Array<{ data?: unknown }>;
+          };
+          if (props.data?.[0]?.data === "Playing") {
+            targetService = serviceName;
+            break;
+          }
+        } catch {
+          // Check next service
+        }
+      }
+
+      if (!targetService) {
+        return;
+      }
+
+      const methodMap = {
+        playPause: "PlayPause",
+        next: "Next",
+        previous: "Previous",
+      } as const;
+
+      execFileSync(
+        "busctl",
+        [
+          "--user",
+          "call",
+          targetService,
+          "/org/mpris/MediaPlayer2",
+          "org.mpris.MediaPlayer2.Player",
+          methodMap[command],
+        ],
+        { encoding: "utf8", timeout: 2000 }
+      );
+    } catch (error) {
+      this.logger.debug(`Failed to send music command ${command}: ${error}`);
+    }
   }
 }

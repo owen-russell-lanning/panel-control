@@ -8,6 +8,7 @@ import { clampSystemInfoPollSeconds, createChildLogger } from "../utils";
 import { DisplayService } from "./display.service";
 import { GameService } from "./game.service";
 import { LayoutsService } from "./layouts.service";
+import { MusicService } from "./music.service";
 import { OsService, createOsService } from "./os.service";
 import { PollRegistry } from "./poll-registry.service";
 import { SelfMetricsService } from "./self-metrics.service";
@@ -21,6 +22,7 @@ export class Services {
   public readonly layouts: LayoutsService;
   public readonly os: OsService;
   public readonly game: GameService;
+  public readonly music: MusicService;
   public readonly systemMetrics: SystemMetricsService;
   public readonly selfMetrics: SelfMetricsService;
   public readonly pollRegistry: PollRegistry;
@@ -55,6 +57,11 @@ export class Services {
       this.os,
       this.settings,
       this.createLogger(GameService)
+    );
+
+    this.music = new MusicService(
+      this.os,
+      this.createLogger(MusicService)
     );
 
     this.systemMetrics = new SystemMetricsService(
@@ -93,6 +100,11 @@ export class Services {
     this.pollRegistry.register(SegmentType.Game, {
       intervalSeconds: () => GENERAL_POLL_INTERVAL_SECONDS,
       onTick: () => this.game.broadcast(),
+    });
+
+    this.pollRegistry.register(SegmentType.Music, {
+      intervalSeconds: () => 1,
+      onTick: () => this.music.broadcast(),
     });
 
     this.pollRegistry.register(GAME_PERFORMANCE_POLL_KEY, {

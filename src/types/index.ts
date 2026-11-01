@@ -6,6 +6,7 @@ export * from "./disk-info";
 export * from "./gpu-info";
 export * from "./fullscreen-app";
 export * from "./layout";
+export * from "./music-track";
 export * from "./objects";
 export * from "./segment-type";
 export * from "./settings-framework";

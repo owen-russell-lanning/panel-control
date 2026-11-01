@@ -12,4 +12,6 @@ export enum SegmentType {
   GameSummary = "game-summary",
   GameFrameTime = "game-frame-time",
   GoToLayout = "go-to-layout",
+  Music = "music",
+  MusicControl = "music-control",
 }

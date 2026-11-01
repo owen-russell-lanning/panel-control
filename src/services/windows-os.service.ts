@@ -7,6 +7,7 @@ import {
   FullscreenApp,
   GpuInfo,
   MonitoringHelperStatus,
+  MusicTrack,
   SteamGame,
 } from "../types";
 import { CpuInfo, MemoryInfo, OsService } from "./os.service";
@@ -299,5 +300,13 @@ export class WindowsOsService implements OsService {
       this.logger.warn(`Failed to read disk usage: ${error}`);
       return [];
     }
+  }
+
+  public getCurrentMusicTrack(): MusicTrack | null {
+    return null;
+  }
+
+  public sendMusicCommand(_command: "playPause" | "next" | "previous"): void {
+    // No-op for windows
   }
 }

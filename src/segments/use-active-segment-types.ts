@@ -21,6 +21,9 @@ export function useActiveSegmentTypes(
     ) {
       types.add(GAME_PERFORMANCE_POLL_KEY);
     }
+    if (types.has(SegmentType.MusicControl)) {
+      types.add(SegmentType.Music);
+    }
     void window.panel.poll.setActiveSegmentTypes(Array.from(types));
     return () => {
       void window.panel?.poll.setActiveSegmentTypes([]);

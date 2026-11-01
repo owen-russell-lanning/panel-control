@@ -6,6 +6,7 @@ import { layoutsReducer } from "./layouts.slice";
 import { systemReducer } from "./system.slice";
 import { appReducer } from "./app.slice";
 import { gameReducer } from "./game.slice";
+import { musicReducer } from "./music.slice";
 
 export const store = configureStore({
   reducer: {
@@ -16,6 +17,7 @@ export const store = configureStore({
     system: systemReducer,
     app: appReducer,
     game: gameReducer,
+    music: musicReducer,
   },
 });
 
@@ -29,4 +31,5 @@ export * from "./layouts.slice";
 export * from "./system.slice";
 export * from "./app.slice";
 export * from "./game.slice";
+export * from "./music.slice";
 export * from "./system.context";

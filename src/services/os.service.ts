@@ -4,6 +4,7 @@ import {
   FullscreenApp,
   GpuInfo,
   MonitoringHelperStatus,
+  MusicTrack,
   SteamGame,
 } from "../types";
 import { createChildLogger } from "../utils";
@@ -25,6 +26,8 @@ export interface OsService {
   ): string | undefined;
   getMemoryInfo(): MemoryInfo;
   getDisks(): DiskInfo[];
+  getCurrentMusicTrack(): MusicTrack | null;
+  sendMusicCommand(command: "playPause" | "next" | "previous"): void;
 }
 
 export interface CpuInfo {

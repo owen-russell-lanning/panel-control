@@ -7,6 +7,7 @@ import {
   setCurrentPage,
   setAppMetrics,
   setCurrentGame,
+  setCurrentTrack,
   setSystemMetrics,
 } from "./store";
 import {
@@ -83,6 +84,30 @@ export function App(): React.JSX.Element {
       },
       (error: unknown) => {
         console.error("Failed to get current game:", error);
+      }
+    );
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (!window.panel) {
+      return;
+    }
+    let active = true;
+    const unsubscribe = window.panel.music.onCurrent((track) => {
+      dispatch(setCurrentTrack(track));
+    });
+    void window.panel.music.getCurrent().then(
+      (track) => {
+        if (active) {
+          dispatch(setCurrentTrack(track));
+        }
+      },
+      (error: unknown) => {
+        console.error("Failed to get current music track:", error);
       }
     );
     return () => {
