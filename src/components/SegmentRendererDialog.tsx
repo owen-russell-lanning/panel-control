@@ -171,19 +171,20 @@ export function SegmentRendererDialog({
                         height: `calc(var(--layout-cell-size) * ${definition.cellHeight} + var(--layout-grid-gap) * ${definition.cellHeight - 1})`,
                       }}
                     >
-                      {!METRIC_SEGMENT_TYPES.has(definition.id) && (
-                        <div className="d-flex align-items-center gap-2 layout-grid-segment-header">
-                          {SegmentIcon && (
-                            <SegmentIcon
-                              size={16}
-                              className="text-body-secondary"
-                            />
-                          )}
-                          <span className="fw-medium text-body text-truncate">
-                            {definition.name}
-                          </span>
-                        </div>
-                      )}
+                      {!METRIC_SEGMENT_TYPES.has(definition.id) &&
+                        definition.id !== SegmentType.GoToLayout && (
+                          <div className="d-flex align-items-center gap-2 layout-grid-segment-header">
+                            {SegmentIcon && (
+                              <SegmentIcon
+                                size={16}
+                                className="text-body-secondary"
+                              />
+                            )}
+                            <span className="fw-medium text-body text-truncate">
+                              {definition.name}
+                            </span>
+                          </div>
+                        )}
                       <Renderer />
                     </div>
                     <span className="fw-medium text-body">{renderer.name}</span>

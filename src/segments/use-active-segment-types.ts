@@ -21,6 +21,15 @@ export function useActiveSegmentTypes(
     ) {
       types.add(GAME_PERFORMANCE_POLL_KEY);
     }
+    if (
+      segmentList.some(
+        (segment) =>
+          segment.type === SegmentType.GoToLayout &&
+          segment.rendererId === "current-game"
+      )
+    ) {
+      types.add(SegmentType.Game);
+    }
     if (types.has(SegmentType.MusicControl)) {
       types.add(SegmentType.Music);
     }
