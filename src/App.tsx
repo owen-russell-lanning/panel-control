@@ -6,6 +6,7 @@ import {
   loadSettings,
   setCurrentPage,
   setAppMetrics,
+  setCurrentGame,
   setSystemMetrics,
 } from "./store";
 import {
@@ -62,6 +63,30 @@ export function App(): React.JSX.Element {
       active = false;
       latestMetricsRef.current = undefined;
       hasReceivedInitialMetricsRef.current = false;
+      unsubscribe();
+    };
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (!window.panel) {
+      return;
+    }
+    let active = true;
+    const unsubscribe = window.panel.game.onCurrent((game) => {
+      dispatch(setCurrentGame(game));
+    });
+    void window.panel.game.getCurrent().then(
+      (game) => {
+        if (active) {
+          dispatch(setCurrentGame(game));
+        }
+      },
+      (error: unknown) => {
+        console.error("Failed to get current game:", error);
+      }
+    );
+    return () => {
+      active = false;
       unsubscribe();
     };
   }, [dispatch]);

@@ -6,7 +6,9 @@ import {
   DiskInfo,
   DisplayInfo,
   GpuInfo,
+  InstalledSteamGame,
   Layout,
+  MonitoringHelperStatus,
   SystemMetrics,
 } from "./types";
 
@@ -50,6 +52,15 @@ const api = {
     },
   },
   game: {
+    listSteamGames: (): Promise<InstalledSteamGame[]> =>
+      ipcRenderer.invoke("game:steam:list"),
+    getMonitoringHelperStatus: (): Promise<MonitoringHelperStatus> =>
+      ipcRenderer.invoke("game:monitoring-helper:get"),
+    setMonitoringEnabled: (
+      appId: string,
+      enabled: boolean
+    ): Promise<InstalledSteamGame[]> =>
+      ipcRenderer.invoke("game:monitoring-enabled:set", appId, enabled),
     getCurrent: (): Promise<CurrentGame | null> =>
       ipcRenderer.invoke("game:current:get"),
     onCurrent: (callback: (game: CurrentGame | null) => void): (() => void) => {

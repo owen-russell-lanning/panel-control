@@ -4,12 +4,14 @@ import { PollWorker } from "./poll-worker.service";
 interface PollRegistration {
   intervalSeconds: () => number;
   onTick: () => void;
+  onStop?: () => void;
   alwaysOn?: boolean;
 }
 
 interface PollEntry {
   worker: PollWorker;
   alwaysOn: boolean;
+  onStop?: () => void;
 }
 
 export class PollRegistry {
@@ -25,6 +27,7 @@ export class PollRegistry {
     }
     this.entries.set(key, {
       alwaysOn: registration.alwaysOn ?? false,
+      onStop: registration.onStop,
       worker: new PollWorker(
         registration.intervalSeconds,
         this.logger.child({ service: key }),
@@ -61,6 +64,7 @@ export class PollRegistry {
         entry.worker.start();
       } else {
         entry.worker.stop();
+        entry.onStop?.();
       }
     }
   }

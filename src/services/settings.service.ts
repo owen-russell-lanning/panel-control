@@ -45,9 +45,18 @@ export class SettingsService {
 
     try {
       const content = fs.readFileSync(this.filePath, "utf-8");
-      const settings = JSON.parse(content) as ApplicationSettings;
+      const parsedSettings = JSON.parse(content) as ApplicationSettings;
+      const {
+        gameFpsEnabledAppIds,
+        ...settings
+      } = parsedSettings;
+      const normalizedSettings: ApplicationSettings = {
+        ...settings,
+        gameMonitoringEnabledAppIds:
+          settings.gameMonitoringEnabledAppIds ?? gameFpsEnabledAppIds,
+      };
       this.logger.info(`Settings loaded from ${this.filePath}`);
-      return settings;
+      return normalizedSettings;
     } catch (error) {
       this.logger.warn(`Failed to parse settings, creating empty settings at ${this.filePath}: ${error}`);
       const fallbackSettings: ApplicationSettings = {};

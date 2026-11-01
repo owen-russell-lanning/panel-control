@@ -11,7 +11,20 @@ export interface SteamGame {
   name: string;
 }
 
+export interface InstalledSteamGame extends SteamGame {
+  monitoringEnabled: boolean;
+  monitoringConfigured: boolean;
+  iconDataUrl?: string;
+}
+
+export interface MonitoringHelperStatus {
+  name: string;
+  installed: boolean;
+}
+
 export interface CurrentGame {
   app: FullscreenApp;
   steamGame: SteamGame | null;
+  fps: number | null;
+  frameTimeSamples: number[];
 }

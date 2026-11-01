@@ -2,8 +2,15 @@ import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import * as winston from "winston";
-import { DiskInfo, FullscreenApp, GpuInfo } from "../types";
+import {
+  DiskInfo,
+  FullscreenApp,
+  GpuInfo,
+  MonitoringHelperStatus,
+  SteamGame,
+} from "../types";
 import { CpuInfo, MemoryInfo, OsService } from "./os.service";
+import { SteamGameMonitoringService } from "./steam-game-monitoring.service";
 
 interface CpuTimes {
   idle: number;
@@ -32,9 +39,13 @@ function calculateUsage(previous: CpuTimes | undefined, current: CpuTimes | unde
 
 export class ArchOsService implements OsService {
   private previousTimes: Map<string, CpuTimes>;
+  private readonly gameMonitoringService: SteamGameMonitoringService;
 
   constructor(public readonly logger: winston.Logger) {
     this.previousTimes = ArchOsService.readCpuTimes();
+    this.gameMonitoringService = new SteamGameMonitoringService(
+      logger.child({ service: "SteamGameMonitoringService" })
+    );
   }
 
   public getFullscreenApp(): FullscreenApp | null {
@@ -104,6 +115,43 @@ export class ArchOsService implements OsService {
       this.logger.debug(`Unable to detect fullscreen app: ${error}`);
       return null;
     }
+  }
+
+  public getGamesWithMonitoringInstalled(games: SteamGame[]): SteamGame[] {
+    return this.gameMonitoringService.getGamesWithMonitoringInstalled(games);
+  }
+
+  public getMonitoringHelperStatus(): MonitoringHelperStatus {
+    const executablePaths = new Set([
+      ...(process.env.PATH ?? "")
+        .split(path.delimiter)
+        .filter(Boolean)
+        .map((directory) => path.join(directory, "mangohud")),
+      "/usr/bin/mangohud",
+      "/usr/local/bin/mangohud",
+      path.join(process.env.HOME ?? "", ".local", "bin", "mangohud"),
+    ]);
+    const installed = [...executablePaths].some((executablePath) => {
+      try {
+        fs.accessSync(executablePath, fs.constants.X_OK);
+        return fs.statSync(executablePath).isFile();
+      } catch {
+        return false;
+      }
+    });
+    return { name: "MangoHud", installed };
+  }
+
+  public setGameMonitoring(
+    game: SteamGame,
+    enabled: boolean,
+    restoreOptions?: string
+  ): string {
+    return this.gameMonitoringService.setGameMonitoring(
+      game,
+      enabled,
+      restoreOptions
+    );
   }
 
   public getCpuInfo(): CpuInfo {

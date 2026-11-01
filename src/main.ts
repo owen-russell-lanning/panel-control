@@ -68,7 +68,11 @@ app.whenReady().then(async () => {
     (event, settings: ApplicationSettings) => {
       const services = getServices();
       const previous = services.settings.getSettings();
-      services.settings.saveSettings(settings);
+      services.settings.saveSettings({
+        ...settings,
+        gameMonitoringEnabledAppIds: previous.gameMonitoringEnabledAppIds,
+        gameLaunchOptionsBackups: previous.gameLaunchOptionsBackups,
+      });
 
       if (
         settings.displayId !== undefined &&
@@ -110,6 +114,28 @@ app.whenReady().then(async () => {
     return getServices().game.getCurrentGame();
   });
 
+  ipcMain.handle("game:steam:list", () => {
+    return getServices().game.listInstalledSteamGames();
+  });
+
+  ipcMain.handle("game:monitoring-helper:get", () => {
+    return getServices().os.getMonitoringHelperStatus();
+  });
+
+  ipcMain.handle(
+    "game:monitoring-enabled:set",
+    (_event, appId: unknown, enabled: unknown) => {
+      if (
+        typeof appId !== "string" ||
+        !/^\d+$/.test(appId) ||
+        typeof enabled !== "boolean"
+      ) {
+        throw new TypeError("Invalid game monitoring setting");
+      }
+      return getServices().game.setGameMonitoringEnabled(appId, enabled);
+    }
+  );
+
   ipcMain.handle("poll:active-segment-types", (_event, types: string[]) => {
     getServices().pollRegistry.setSegmentNeeds(types);
   });
@@ -141,4 +167,8 @@ app.on("window-all-closed", () => {
   if (process.platform !== "darwin") {
     app.quit();
   }
+});
+
+app.on("before-quit", () => {
+  services?.game.stop();
 });

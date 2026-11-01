@@ -10,3 +10,4 @@ export * from "./self-metrics.service";
 export * from "./arch-os.service";
 export * from "./windows-os.service";
 export * from "./game.service";
+export * from "./game-fps.service";

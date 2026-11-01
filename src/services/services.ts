@@ -1,5 +1,8 @@
 import * as winston from "winston";
-import { GENERAL_POLL_INTERVAL_SECONDS } from "../constants/poll-intervals";
+import {
+  GAME_PERFORMANCE_POLL_KEY,
+  GENERAL_POLL_INTERVAL_SECONDS,
+} from "../constants/poll-intervals";
 import { Constructor, SegmentType } from "../types";
 import { clampSystemInfoPollSeconds, createChildLogger } from "../utils";
 import { DisplayService } from "./display.service";
@@ -50,6 +53,7 @@ export class Services {
 
     this.game = new GameService(
       this.os,
+      this.settings,
       this.createLogger(GameService)
     );
 
@@ -89,6 +93,15 @@ export class Services {
     this.pollRegistry.register(SegmentType.Game, {
       intervalSeconds: () => GENERAL_POLL_INTERVAL_SECONDS,
       onTick: () => this.game.broadcast(),
+    });
+
+    this.pollRegistry.register(GAME_PERFORMANCE_POLL_KEY, {
+      intervalSeconds: () =>
+        clampSystemInfoPollSeconds(
+          this.settings.getSettings().systemInfoPollSeconds
+        ),
+      onTick: () => this.game.broadcastPerformance(),
+      onStop: () => this.game.stop(),
     });
   }
 

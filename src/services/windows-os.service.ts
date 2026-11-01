@@ -1,6 +1,14 @@
 import { execFileSync } from "child_process";
+import * as fs from "fs";
+import * as path from "path";
 import * as winston from "winston";
-import { DiskInfo, FullscreenApp, GpuInfo } from "../types";
+import {
+  DiskInfo,
+  FullscreenApp,
+  GpuInfo,
+  MonitoringHelperStatus,
+  SteamGame,
+} from "../types";
 import { CpuInfo, MemoryInfo, OsService } from "./os.service";
 
 const CPU_INFO_COMMAND =
@@ -47,6 +55,31 @@ if ($handle -ne [IntPtr]::Zero) {
 
 export class WindowsOsService implements OsService {
   constructor(public readonly logger: winston.Logger) {}
+
+  public getGamesWithMonitoringInstalled(games: SteamGame[]): SteamGame[] {
+    return games;
+  }
+
+  public getMonitoringHelperStatus(): MonitoringHelperStatus {
+    const executable = process.env.PRESENTMON_PATH || "PresentMon.exe";
+    const executableHasDirectory = path.isAbsolute(executable) ||
+      executable.includes(path.sep) ||
+      executable.includes("/");
+    const installed = executableHasDirectory
+      ? fs.existsSync(executable)
+      : (process.env.PATH ?? "").split(path.delimiter).some((directory) =>
+          fs.existsSync(path.join(directory, executable))
+        );
+    return { name: "PresentMon", installed };
+  }
+
+  public setGameMonitoring(
+    _game: SteamGame,
+    _enabled: boolean,
+    restoreOptions?: string
+  ): string | undefined {
+    return restoreOptions;
+  }
 
   public getFullscreenApp(): FullscreenApp | null {
     try {

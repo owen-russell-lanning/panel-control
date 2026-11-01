@@ -1,5 +1,11 @@
 import * as winston from "winston";
-import { DiskInfo, FullscreenApp, GpuInfo } from "../types";
+import {
+  DiskInfo,
+  FullscreenApp,
+  GpuInfo,
+  MonitoringHelperStatus,
+  SteamGame,
+} from "../types";
 import { createChildLogger } from "../utils";
 import { ArchOsService } from "./arch-os.service";
 import { WindowsOsService } from "./windows-os.service";
@@ -10,6 +16,13 @@ export interface OsService {
   getGpuTemperatureC(): number | null;
   getGpus(): GpuInfo[];
   getFullscreenApp(): FullscreenApp | null;
+  getGamesWithMonitoringInstalled(games: SteamGame[]): SteamGame[];
+  getMonitoringHelperStatus(): MonitoringHelperStatus;
+  setGameMonitoring(
+    game: SteamGame,
+    enabled: boolean,
+    restoreOptions?: string
+  ): string | undefined;
   getMemoryInfo(): MemoryInfo;
   getDisks(): DiskInfo[];
 }

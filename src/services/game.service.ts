@@ -4,8 +4,10 @@ import * as os from "os";
 import * as path from "path";
 import * as winston from "winston";
 import { BrowserWindow } from "electron";
-import { CurrentGame, SteamGame } from "../types";
+import { CurrentGame, InstalledSteamGame, SteamGame } from "../types";
+import { GameFpsService } from "./game-fps.service";
 import { OsService } from "./os.service";
+import { SettingsService } from "./settings.service";
 
 interface SteamInstall {
   path: string;
@@ -16,28 +18,32 @@ interface SteamInstall {
 export class GameService {
   private steamInstalls: SteamInstall[] | undefined;
   private steamInstallsExpiresAt = 0;
+  private readonly fpsService: GameFpsService;
 
   constructor(
     private readonly osService: OsService,
+    private readonly settingsService: SettingsService,
     public readonly logger: winston.Logger
-  ) {}
+  ) {
+    this.fpsService = new GameFpsService(
+      logger.child({ service: "GameFpsService" })
+    );
+  }
 
   public getCurrentGame(): CurrentGame | null {
-    const app = this.osService.getFullscreenApp();
-    if (app) {
-      const steamGame = this.findSteamGame(app.executablePath, app.steamAppId);
-      if (steamGame) {
-        return { app, steamGame };
-      }
-    }
-
-    const runningSteamGame =
-      process.platform === "linux" ? this.findRunningSteamGame() : null;
-    return runningSteamGame ?? (app ? { app, steamGame: null } : null);
+    return this.detectCurrentGame(false);
   }
 
   public broadcast(): void {
-    const currentGame = this.getCurrentGame();
+    this.broadcastCurrentGame(false);
+  }
+
+  public broadcastPerformance(): void {
+    this.broadcastCurrentGame(true);
+  }
+
+  private broadcastCurrentGame(includePerformance: boolean): void {
+    const currentGame = this.detectCurrentGame(includePerformance);
     for (const window of BrowserWindow.getAllWindows()) {
       if (!window.isDestroyed()) {
         window.webContents.send("game:current", currentGame);
@@ -45,28 +51,114 @@ export class GameService {
     }
   }
 
-  private findSteamGame(
-    executablePath: string,
-    steamAppId?: string
-  ): SteamGame | null {
-    const installs = this.getSteamInstalls();
-    const appIdMatch = steamAppId
-      ? installs.find((install) => install.appId === steamAppId)
-      : undefined;
-    if (appIdMatch) {
-      return { appId: appIdMatch.appId, name: appIdMatch.name };
+  public stop(): void {
+    this.fpsService.stop();
+  }
+
+  public listInstalledSteamGames(): InstalledSteamGame[] {
+    const settings = this.settingsService.getSettings();
+    const enabledAppIds = new Set(
+      settings.gameMonitoringEnabledAppIds ?? []
+    );
+    const games = this.getSteamInstalls().map(({ appId, name }) => ({
+      appId,
+      name,
+    }));
+    const monitoredGames = new Set(
+      this.osService
+        .getGamesWithMonitoringInstalled(games)
+        .map(({ appId }) => appId)
+    );
+    return games
+      .map((game) => ({
+        ...game,
+        iconDataUrl: this.getSteamGameIconDataUrl(game.appId),
+        monitoringEnabled: enabledAppIds.has(game.appId),
+        monitoringConfigured: monitoredGames.has(game.appId),
+      }))
+      .sort((left, right) => left.name.localeCompare(right.name));
+  }
+
+  public setGameMonitoringEnabled(
+    appId: string,
+    enabled: boolean
+  ): InstalledSteamGame[] {
+    const install = this.getSteamInstalls().find(
+      (candidate) => candidate.appId === appId
+    );
+    if (!install) {
+      throw new Error(`Steam game ${appId} is not installed`);
     }
 
+    const settings = this.settingsService.getSettings();
+    const enabledAppIds = new Set(
+      settings.gameMonitoringEnabledAppIds ?? []
+    );
+    const launchOptionsBackups = { ...settings.gameLaunchOptionsBackups };
+    const restoreOptions = launchOptionsBackups[appId];
+    const originalOptions = this.osService.setGameMonitoring(
+      install,
+      enabled,
+      restoreOptions
+    );
+    if (enabled && originalOptions !== undefined) {
+      launchOptionsBackups[appId] = originalOptions;
+    } else if (!enabled) {
+      delete launchOptionsBackups[appId];
+    }
+
+    if (enabled) {
+      enabledAppIds.add(appId);
+    } else {
+      enabledAppIds.delete(appId);
+    }
+    this.settingsService.saveSettings({
+      ...settings,
+      gameMonitoringEnabledAppIds: Array.from(enabledAppIds),
+      gameLaunchOptionsBackups: launchOptionsBackups,
+    });
+    return this.listInstalledSteamGames();
+  }
+
+  private detectCurrentGame(includeFps: boolean): CurrentGame | null {
+    const app = this.osService.getFullscreenApp();
+    if (app) {
+      const steamGame = this.findSteamGame(app.executablePath);
+      if (steamGame) {
+        return this.createCurrentGame(app, steamGame, includeFps);
+      }
+    }
+
+    const runningSteamGame =
+      process.platform === "linux"
+        ? this.findRunningSteamGame(includeFps)
+        : null;
+    if (!runningSteamGame && includeFps) {
+      this.fpsService.stop();
+    }
+    return (
+      runningSteamGame ??
+      (app
+        ? { app, steamGame: null, fps: null, frameTimeSamples: [] }
+        : null)
+    );
+  }
+
+  private findSteamGame(executablePath: string): SteamGame | null {
+    const installs = this.getSteamInstalls();
     const normalizedExecutablePath = this.normalizePath(executablePath);
     const install = installs.find(({ path: installPath }) =>
       normalizedExecutablePath.startsWith(
         `${this.normalizePath(installPath)}${path.sep}`
       )
     );
-    return install ? { appId: install.appId, name: install.name } : null;
+    if (install) {
+      return { appId: install.appId, name: install.name };
+    }
+    return null;
   }
 
-  private findRunningSteamGame(): CurrentGame | null {
+  private findRunningSteamGame(includeFps: boolean): CurrentGame | null {
     const installs = this.getSteamInstalls();
     if (installs.length === 0) {
       return null;
@@ -75,7 +167,6 @@ export class GameService {
     const installsById = new Map(
       installs.map((install) => [install.appId, install])
     );
-    let appIdMatch: CurrentGame | null = null;
     let processIds: string[];
     try {
       processIds = fs.readdirSync("/proc");
@@ -89,24 +180,6 @@ export class GameService {
         continue;
       }
       const processPath = `/proc/${processIdText}`;
-      let environment: string;
-      try {
-        environment = fs
-          .readFileSync(path.join(processPath, "environ"))
-          .toString("utf-8");
-      } catch {
-        continue;
-      }
-
-      const steamAppId = environment
-        .split("\0")
-        .map((entry) =>
-          /^(?:STEAM_COMPAT_APP_ID|SteamAppId|SteamGameId)=(\d+)$/.exec(
-            entry
-          )?.[1]
-        )
-        .find((appId) => appId && installsById.has(appId));
-
       let executablePath: string;
       try {
         executablePath = fs.readlinkSync(path.join(processPath, "exe"));
@@ -115,9 +188,29 @@ export class GameService {
       }
 
       const pathMatch = this.findSteamGame(executablePath);
+      let steamAppId: string | undefined;
+      try {
+        const environment = fs
+          .readFileSync(path.join(processPath, "environ"))
+          .toString("utf-8");
+        steamAppId = environment
+          .split("\0")
+          .map((entry) =>
+            /^(?:STEAM_COMPAT_APP_ID|SteamAppId|SteamGameId)=(\d+)$/.exec(
+              entry
+            )?.[1]
+          )
+          .find((appId) => appId && installsById.has(appId));
+      } catch {
+        if (!pathMatch) {
+          continue;
+        }
+      }
+
       if (pathMatch && steamAppId && pathMatch.appId !== steamAppId) {
         continue;
       }
+
       const install = pathMatch
         ? installsById.get(pathMatch.appId)
         : steamAppId
@@ -127,23 +220,75 @@ export class GameService {
         continue;
       }
 
-      const currentGame: CurrentGame = {
-        app: {
+      let processName = path.basename(executablePath);
+      if (!pathMatch) {
+        try {
+          processName = fs
+            .readFileSync(path.join(processPath, "comm"), "utf-8")
+            .trim();
+        } catch {
+          continue;
+        }
+        if (!this.isGameExecutableProcess(install.path, processName)) {
+          continue;
+        }
+      }
+
+      const currentGame = this.createCurrentGame(
+        {
           processId: Number(processIdText),
-          processName: path.basename(executablePath),
+          processName,
           executablePath,
           windowTitle: "",
-          steamAppId: install.appId,
+          steamAppId: steamAppId ?? install.appId,
         },
-        steamGame: { appId: install.appId, name: install.name },
-      };
-      if (pathMatch) {
-        return currentGame;
-      }
-      appIdMatch ??= currentGame;
+        { appId: install.appId, name: install.name },
+        includeFps
+      );
+      return currentGame;
     }
 
-    return appIdMatch;
+    return null;
+  }
+
+  private isGameExecutableProcess(
+    installPath: string,
+    processName: string
+  ): boolean {
+    try {
+      return fs.readdirSync(installPath, { withFileTypes: true }).some(
+        (entry) =>
+          entry.isFile() &&
+          entry.name.toLowerCase() === processName.toLowerCase()
+      );
+    } catch (error) {
+      this.logger.debug(
+        `Unable to verify game executable ${processName} in ${installPath}: ${error}`
+      );
+      return false;
+    }
+  }
+
+  private createCurrentGame(
+    app: CurrentGame["app"],
+    steamGame: SteamGame,
+    includeFps = false
+  ): CurrentGame {
+    const fpsEnabled = (
+      this.settingsService.getSettings().gameMonitoringEnabledAppIds ?? []
+    ).includes(steamGame.appId);
+    if (!fpsEnabled) {
+      this.fpsService.stop();
+    }
+    const metrics =
+      includeFps && fpsEnabled
+        ? this.fpsService.getMetrics(app, steamGame.name)
+        : { fps: null, frameTimeSamples: [] };
+    return {
+      app,
+      steamGame,
+      ...metrics,
+    };
   }
 
   private getSteamInstalls(): SteamInstall[] {
@@ -196,12 +341,16 @@ export class GameService {
             ) {
               continue;
             }
+            const installPath = path.join(
+              steamAppsPath,
+              "common",
+              installDirectory
+            );
+            if (!fs.statSync(installPath).isDirectory()) {
+              continue;
+            }
             installs.push({
-              path: path.join(
-                steamAppsPath,
-                "common",
-                installDirectory
-              ),
+              path: installPath,
               appId,
               name,
             });
@@ -212,9 +361,113 @@ export class GameService {
       }
     }
 
-    this.steamInstalls = installs;
+    this.steamInstalls = Array.from(
+      new Map(installs.map((install) => [install.appId, install])).values()
+    );
     this.steamInstallsExpiresAt = Date.now() + 30_000;
-    return installs;
+    return this.steamInstalls;
+  }
+
+  private getSteamGameIconDataUrl(appId: string): string | undefined {
+    const imageExtensions = new Set([".jpg", ".jpeg", ".png", ".webp"]);
+    const preferredNames = [
+      "library_600x900.jpg",
+      "library_600x900.png",
+      "header.jpg",
+      "header.png",
+      `${appId}_library_600x900.jpg`,
+      `${appId}_library_600x900.png`,
+      `${appId}_icon.jpg`,
+      `${appId}_icon.png`,
+      `${appId}p.jpg`,
+      `${appId}p.png`,
+      `${appId}_header.jpg`,
+      `${appId}_header.png`,
+      `${appId}.jpg`,
+      `${appId}.png`,
+    ];
+    for (const steamPath of this.getSteamPaths()) {
+      const libraryCachePath = path.join(
+        steamPath,
+        "appcache",
+        "librarycache"
+      );
+      const gameCachePath = path.join(libraryCachePath, appId);
+      let cachedNames: string[] = [];
+      try {
+        cachedNames = fs
+          .readdirSync(gameCachePath, { withFileTypes: true })
+          .filter(
+            (entry) =>
+              entry.isFile() &&
+              imageExtensions.has(path.extname(entry.name).toLowerCase()) &&
+              !entry.name.toLowerCase().includes("blur")
+          )
+          .map((entry) => entry.name);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+          this.logger.debug(
+            `Unable to read game artwork cache ${gameCachePath}: ${error}`
+          );
+        }
+      }
+
+      const gridPaths: string[] = [];
+      try {
+        const userDataPath = path.join(steamPath, "userdata");
+        for (const user of fs.readdirSync(userDataPath, {
+          withFileTypes: true,
+        })) {
+          if (!user.isDirectory() || !/^\d+$/.test(user.name)) {
+            continue;
+          }
+          const gridPath = path.join(
+            userDataPath,
+            user.name,
+            "config",
+            "grid"
+          );
+          gridPaths.push(
+            ...preferredNames.map((name) => path.join(gridPath, name))
+          );
+        }
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+          this.logger.debug(
+            `Unable to read Steam user artwork directories in ${steamPath}: ${error}`
+          );
+        }
+      }
+
+      const candidates = [
+        ...preferredNames.map((name) => path.join(gameCachePath, name)),
+        ...cachedNames
+          .filter((name) => !preferredNames.includes(name))
+          .map((name) => path.join(gameCachePath, name)),
+        ...preferredNames.map((name) => path.join(libraryCachePath, name)),
+        ...gridPaths,
+      ];
+      for (const iconPath of candidates) {
+        try {
+          const stats = fs.statSync(iconPath);
+          if (!stats.isFile() || stats.size > 512 * 1024) {
+            continue;
+          }
+          const icon = fs.readFileSync(iconPath);
+          const extension = path.extname(iconPath).toLowerCase();
+          const contentType =
+            extension === ".png"
+              ? "image/png"
+              : extension === ".webp"
+                ? "image/webp"
+                : "image/jpeg";
+          return `data:${contentType};base64,${icon.toString("base64")}`;
+        } catch {
+          continue;
+        }
+      }
+    }
+    return undefined;
   }
 
   private getSteamPaths(): string[] {

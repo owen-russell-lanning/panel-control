@@ -9,5 +9,7 @@ export enum SegmentType {
   MemoryUsage = "memory-usage",
   AppUsage = "app-usage",
   Game = "game",
+  GameSummary = "game-summary",
+  GameFrameTime = "game-frame-time",
   GoToLayout = "go-to-layout",
 }

@@ -8,4 +8,7 @@ export interface ApplicationSettings {
   mainLayoutId?: string
   systemInfoPollSeconds?: number
   theme?: ThemeSettings
+  gameMonitoringEnabledAppIds?: string[]
+  gameFpsEnabledAppIds?: string[]
+  gameLaunchOptionsBackups?: Record<string, string>
 }

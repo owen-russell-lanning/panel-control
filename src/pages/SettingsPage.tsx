@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo } from "react";
-import { ChevronRight, Display, Palette, Sliders } from "react-bootstrap-icons";
+import { ChevronRight, Controller, Display, Palette, Sliders } from "react-bootstrap-icons";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { loadDisplays, setActiveSubPage, updateSettings } from "../store";
 import { SettingsSubPage } from "../types";
-import { SettingsSubPageView } from "../components/settings";
+import { GameSettingsPage, SettingsSubPageView } from "../components/settings";
 import { PageHeader } from "../components/PageHeader";
 import { DEFAULT_HIGHLIGHT_COLOR } from "../utils/color.util";
 import {
@@ -108,20 +108,26 @@ export function SettingsPage(): React.JSX.Element {
   ]);
 
   const activeSubPage = subPages.find((p) => p.id === activeSubPageId);
+  const isGameSettingsOpen = activeSubPageId === "games";
+  const isSubPageOpen = Boolean(activeSubPage) || isGameSettingsOpen;
 
   return (
     <div className="container-fluid p-4">
       <div className="page-container">
         <PageHeader
-          title="Settings"
+          title={isGameSettingsOpen ? "Game Monitoring" : "Settings"}
           subtitle={
-            activeSubPage
-              ? `${activeSubPage.title} Settings — ${activeSubPage.description}`
+            isGameSettingsOpen
+              ? "Configure per-game monitoring"
+              : activeSubPage
+                ? `${activeSubPage.title} Settings — ${activeSubPage.description}`
               : undefined
           }
-          onBack={activeSubPage ? () => dispatch(setActiveSubPage(null)) : undefined}
+          onBack={isSubPageOpen ? () => dispatch(setActiveSubPage(null)) : undefined}
         />
-        {activeSubPage ? (
+        {isGameSettingsOpen ? (
+          <GameSettingsPage />
+        ) : activeSubPage ? (
           <SettingsSubPageView subPage={activeSubPage} />
         ) : (
           <div className="d-flex flex-column gap-2">
@@ -148,6 +154,24 @@ export function SettingsPage(): React.JSX.Element {
                 <ChevronRight size={15} className="text-body-secondary" />
               </button>
             ))}
+            <button
+              type="button"
+              className="settings-card-btn d-flex align-items-center justify-content-between p-3 px-4 rounded-3 text-body text-start"
+              onClick={() => dispatch(setActiveSubPage("games"))}
+            >
+              <div className="d-flex align-items-center gap-3">
+                <div className="text-body-secondary">
+                  <Controller size={18} />
+                </div>
+                <div>
+                  <div className="fw-medium text-body">Game Monitoring</div>
+                  <small className="text-body-secondary d-block mt-1">
+                    Manage per-game monitoring
+                  </small>
+                </div>
+              </div>
+              <ChevronRight size={15} className="text-body-secondary" />
+            </button>
           </div>
         )}
       </div>

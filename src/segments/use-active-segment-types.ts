@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { LayoutSegment } from "../types";
+import { GAME_PERFORMANCE_POLL_KEY } from "../constants/poll-intervals";
+import { LayoutSegment, SegmentType } from "../types";
 
 const EMPTY_SEGMENTS: LayoutSegment[] = [];
 
@@ -11,8 +12,16 @@ export function useActiveSegmentTypes(
     if (!window.panel) {
       return;
     }
-    const types = Array.from(new Set(segmentList.map((segment) => segment.type)));
-    void window.panel.poll.setActiveSegmentTypes(types);
+    const types = new Set<string>(
+      segmentList.map((segment) => segment.type)
+    );
+    if (
+      types.has(SegmentType.GameSummary) ||
+      types.has(SegmentType.GameFrameTime)
+    ) {
+      types.add(GAME_PERFORMANCE_POLL_KEY);
+    }
+    void window.panel.poll.setActiveSegmentTypes(Array.from(types));
     return () => {
       void window.panel?.poll.setActiveSegmentTypes([]);
     };

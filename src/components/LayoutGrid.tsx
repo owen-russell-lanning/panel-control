@@ -69,6 +69,8 @@ const DEFINITION_SIZE_SEGMENT_TYPES = new Set<SegmentType>([
   SegmentType.GpuTemperature,
   SegmentType.GpuMemory,
   SegmentType.AppUsage,
+  SegmentType.GameSummary,
+  SegmentType.GameFrameTime,
   SegmentType.GoToLayout,
 ]);
 
@@ -82,6 +84,8 @@ const METRIC_SEGMENT_TYPES = new Set<SegmentType>([
 const HEADERLESS_SEGMENT_TYPES = new Set<SegmentType>([
   ...METRIC_SEGMENT_TYPES,
   SegmentType.GpuUsage,
+  SegmentType.GameSummary,
+  SegmentType.GameFrameTime,
   SegmentType.GoToLayout,
 ]);
 
