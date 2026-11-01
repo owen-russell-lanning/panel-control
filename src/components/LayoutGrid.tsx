@@ -71,6 +71,7 @@ const DEFINITION_SIZE_SEGMENT_TYPES = new Set<SegmentType>([
   SegmentType.AppUsage,
   SegmentType.GameSummary,
   SegmentType.GameFrameTime,
+  SegmentType.Game,
   SegmentType.GoToLayout,
   SegmentType.MusicControl,
 ]);
@@ -84,6 +85,7 @@ const METRIC_SEGMENT_TYPES = new Set<SegmentType>([
 
 const HEADERLESS_SEGMENT_TYPES = new Set<SegmentType>([
   ...METRIC_SEGMENT_TYPES,
+  SegmentType.Game,
   SegmentType.GpuUsage,
   SegmentType.GameSummary,
   SegmentType.GameFrameTime,

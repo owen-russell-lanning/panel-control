@@ -9,6 +9,7 @@ export interface FullscreenApp {
 export interface SteamGame {
   appId: string;
   name: string;
+  iconDataUrl?: string;
 }
 
 export interface InstalledSteamGame extends SteamGame {

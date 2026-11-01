@@ -18,6 +18,7 @@ interface SteamInstall {
 export class GameService {
   private steamInstalls: SteamInstall[] | undefined;
   private steamInstallsExpiresAt = 0;
+  private readonly steamGameIcons = new Map<string, string | undefined>();
   private readonly fpsService: GameFpsService;
 
   constructor(
@@ -286,7 +287,10 @@ export class GameService {
         : { fps: null, frameTimeSamples: [] };
     return {
       app,
-      steamGame,
+      steamGame: {
+        ...steamGame,
+        iconDataUrl: this.getSteamGameIconDataUrl(steamGame.appId),
+      },
       ...metrics,
     };
   }
@@ -369,6 +373,10 @@ export class GameService {
   }
 
   private getSteamGameIconDataUrl(appId: string): string | undefined {
+    if (this.steamGameIcons.has(appId)) {
+      return this.steamGameIcons.get(appId);
+    }
+
     const imageExtensions = new Set([".jpg", ".jpeg", ".png", ".webp"]);
     const preferredNames = [
       "library_600x900.jpg",
@@ -461,12 +469,15 @@ export class GameService {
               : extension === ".webp"
                 ? "image/webp"
                 : "image/jpeg";
-          return `data:${contentType};base64,${icon.toString("base64")}`;
+          const iconDataUrl = `data:${contentType};base64,${icon.toString("base64")}`;
+          this.steamGameIcons.set(appId, iconDataUrl);
+          return iconDataUrl;
         } catch {
           continue;
         }
       }
     }
+    this.steamGameIcons.set(appId, undefined);
     return undefined;
   }
 

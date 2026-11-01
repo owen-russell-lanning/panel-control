@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
+import { Controller } from "react-bootstrap-icons";
 import { CurrentGame } from "../types";
 
 export function GameWidget(): React.JSX.Element {
   const [game, setGame] = useState<CurrentGame | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [failedIconAppId, setFailedIconAppId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!window.panel) {
@@ -39,13 +41,28 @@ export function GameWidget(): React.JSX.Element {
   }, []);
 
   const gameName = game?.steamGame?.name ??
-    (isLoading ? "Checking..." : "Nothing is running");
+    (isLoading ? "Checking..." : "No game detected");
+  const gameIcon = game?.steamGame?.iconDataUrl;
+  const gameAppId = game?.steamGame?.appId;
+  const showGameIcon = Boolean(gameIcon && gameAppId !== failedIconAppId);
 
   return (
     <div className="game-widget">
-      <span className="game-widget-name" title={gameName}>
-        {gameName}
-      </span>
+      {game?.steamGame && showGameIcon ? (
+        <img
+          className="game-widget-icon"
+          src={gameIcon}
+          alt=""
+          aria-hidden="true"
+          onError={() => setFailedIconAppId(gameAppId ?? null)}
+        />
+      ) : (
+        <Controller className="game-widget-icon-fallback" aria-hidden="true" />
+      )}
+      <div className="game-widget-details">
+        <span className="game-widget-label">Current Game</span>
+        <span className="game-widget-name" title={gameName}>{gameName}</span>
+      </div>
     </div>
   );
 }
