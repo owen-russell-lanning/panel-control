@@ -28,6 +28,7 @@ export interface OsService {
   getDisks(): DiskInfo[];
   getCurrentMusicTrack(): MusicTrack | null;
   sendMusicCommand(command: "playPause" | "next" | "previous"): void;
+  getDesktopBackgroundPath(): string | null;
 }
 
 export interface CpuInfo {

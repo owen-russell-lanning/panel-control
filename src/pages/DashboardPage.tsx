@@ -25,6 +25,21 @@ export function DashboardPage(): React.JSX.Element {
       (layout) => layout.id === (dashboardLayoutId ?? mainLayoutId)
     )
   );
+  const useDesktopBackground = useAppSelector(
+    (state) => state.settings.settings.theme?.useDesktopBackground
+  );
+  const desktopBackground = useAppSelector(
+    (state) => state.ui.desktopBackground
+  );
+
+  const backgroundStyle =
+    useDesktopBackground && desktopBackground
+      ? {
+          backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.45)), url("${desktopBackground}")`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }
+      : undefined;
 
   useActiveSegmentTypes(mainLayout?.segments);
 
@@ -158,6 +173,7 @@ export function DashboardPage(): React.JSX.Element {
       className={`container-fluid ${
         isDashboardFullscreen ? "p-0" : "p-4"
       } page-fill`}
+      style={backgroundStyle}
     >
       {!isDashboardFullscreen && (
         <PageHeader

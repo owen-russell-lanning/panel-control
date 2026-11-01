@@ -3,11 +3,13 @@ import { Gear, Grid, Speedometer2, XLg } from "react-bootstrap-icons";
 import { useAppDispatch, useAppSelector } from "./store/hooks";
 import {
   closeMenu,
+  loadDesktopBackground,
   loadSettings,
   setCurrentPage,
   setAppMetrics,
   setCurrentGame,
   setCurrentTrack,
+  setDesktopBackground,
   setSystemMetrics,
 } from "./store";
 import {
@@ -36,10 +38,21 @@ export function App(): React.JSX.Element {
   const highlightColor = useAppSelector(
     (state) => state.settings.settings.theme?.highlightColor
   );
+  const useDesktopBackground = useAppSelector(
+    (state) => state.settings.settings.theme?.useDesktopBackground
+  );
 
   useEffect(() => {
     dispatch(loadSettings());
   }, [dispatch]);
+
+  useEffect(() => {
+    if (!useDesktopBackground) {
+      dispatch(setDesktopBackground(null));
+      return;
+    }
+    dispatch(loadDesktopBackground());
+  }, [useDesktopBackground, dispatch]);
 
   useEffect(() => {
     if (!window.panel) {

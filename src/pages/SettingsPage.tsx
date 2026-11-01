@@ -39,6 +39,16 @@ export function SettingsPage(): React.JSX.Element {
             type: "color",
             value: settings.theme?.highlightColor ?? DEFAULT_HIGHLIGHT_COLOR,
           },
+          {
+            id: "use-desktop-background",
+            label: "Use desktop background",
+            description: "Show the desktop background behind the dashboard",
+            type: "toggle",
+            value: Boolean(settings.theme?.useDesktopBackground),
+            onChange: (value: boolean) => {
+              dispatch(updateSettings({ theme: { useDesktopBackground: value } }));
+            },
+          },
         ],
       },
       {
@@ -102,6 +112,7 @@ export function SettingsPage(): React.JSX.Element {
     settings.isDebug,
     settings.systemInfoPollSeconds,
     settings.theme?.highlightColor,
+    settings.theme?.useDesktopBackground,
     settings.displayId,
     displays,
     dispatch,

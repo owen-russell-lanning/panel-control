@@ -1,5 +1,6 @@
 export interface ThemeSettings {
   highlightColor?: string
+  useDesktopBackground?: boolean
 }
 
 export interface ApplicationSettings {

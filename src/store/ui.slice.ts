@@ -1,4 +1,4 @@
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { AppPage } from "../types";
 import { setActiveSubPage } from "./settings.slice";
 
@@ -8,6 +8,7 @@ interface UiState {
   isColorPickerOpen: boolean;
   dashboardLayoutId: string | null;
   dashboardLayoutHistory: Array<string | null>;
+  desktopBackground: string | null;
 }
 
 const initialState: UiState = {
@@ -16,7 +17,18 @@ const initialState: UiState = {
   isColorPickerOpen: false,
   dashboardLayoutId: null,
   dashboardLayoutHistory: [],
+  desktopBackground: null,
 };
+
+export const loadDesktopBackground = createAsyncThunk(
+  "ui/loadDesktopBackground",
+  async () => {
+    if (!window.panel?.desktopBackground) {
+      return null;
+    }
+    return await window.panel.desktopBackground.get();
+  }
+);
 
 export const uiSlice = createSlice({
   name: "ui",
@@ -56,11 +68,18 @@ export const uiSlice = createSlice({
     goBackLayout: (state) => {
       state.dashboardLayoutId = state.dashboardLayoutHistory.pop() ?? null;
     },
+    setDesktopBackground: (state, action: PayloadAction<string | null>) => {
+      state.desktopBackground = action.payload;
+    },
   },
   extraReducers: (builder) => {
-    builder.addCase(setActiveSubPage, (state) => {
-      state.isColorPickerOpen = false;
-    });
+    builder
+      .addCase(setActiveSubPage, (state) => {
+        state.isColorPickerOpen = false;
+      })
+      .addCase(loadDesktopBackground.fulfilled, (state, action) => {
+        state.desktopBackground = action.payload;
+      });
   },
 });
 
@@ -73,5 +92,6 @@ export const {
   closeColorPicker,
   showLayout,
   goBackLayout,
+  setDesktopBackground,
 } = uiSlice.actions;
 export const uiReducer = uiSlice.reducer;

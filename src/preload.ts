@@ -28,6 +28,10 @@ const api = {
   display: {
     list: (): Promise<DisplayInfo[]> => ipcRenderer.invoke("display:list"),
   },
+  desktopBackground: {
+    get: (): Promise<string | null> =>
+      ipcRenderer.invoke("desktop-background:get"),
+  },
   system: {
     getDisks: (): Promise<DiskInfo[]> => ipcRenderer.invoke("system:disks"),
     getGpus: (): Promise<GpuInfo[]> => ipcRenderer.invoke("system:gpus"),

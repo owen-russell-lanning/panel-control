@@ -1,7 +1,8 @@
 import { app, BrowserWindow, ipcMain } from "electron";
-import { watch } from "fs";
+import { readFileSync, watch } from "fs";
 import * as path from "path";
 import { ApplicationSettings, Layout } from "./types";
+import { imageBufferToDataUrl } from "./utils";
 import { Services } from "./services";
 
 let services: Services | undefined;
@@ -92,6 +93,21 @@ app.whenReady().then(async () => {
 
   ipcMain.handle("display:list", () => {
     return getServices().display.getDisplays();
+  });
+
+  ipcMain.handle("desktop-background:get", () => {
+    const backgroundPath = getServices().os.getDesktopBackgroundPath();
+    if (!backgroundPath) {
+      return null;
+    }
+    try {
+      return imageBufferToDataUrl(readFileSync(backgroundPath));
+    } catch (error) {
+      getServices().logger.warn(
+        `Failed to read desktop background at ${backgroundPath}: ${error}`
+      );
+      return null;
+    }
   });
 
   ipcMain.handle("system:disks", () => {

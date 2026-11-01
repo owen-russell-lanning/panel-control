@@ -875,4 +875,128 @@ export class ArchOsService implements OsService {
       this.logger.debug(`Failed to send music command ${command}: ${error}`);
     }
   }
+
+  public getDesktopBackgroundPath(): string | null {
+    for (const readCandidate of [
+      () => this.getGnomeBackgroundPath("org.gnome.desktop.background"),
+      () => this.getGnomeBackgroundPath("org.cinnamon.desktop.background"),
+      () => this.getMateBackgroundPath(),
+      () => this.getXfceBackgroundPath(),
+      () => this.getKdeBackgroundPath(),
+    ]) {
+      try {
+        const backgroundPath = readCandidate();
+        if (backgroundPath) {
+          return backgroundPath;
+        }
+      } catch (error) {
+        this.logger.debug(`Unable to read desktop background: ${error}`);
+      }
+    }
+    return null;
+  }
+
+  private getGnomeBackgroundPath(schema: string): string | null {
+    let preferDark = false;
+    try {
+      preferDark =
+        this.readGsettingsString(
+          "org.gnome.desktop.interface",
+          "color-scheme"
+        ) === "prefer-dark";
+    } catch {
+      this.logger.debug("Unable to read color-scheme preference");
+    }
+    const keys = preferDark
+      ? ["picture-uri-dark", "picture-uri"]
+      : ["picture-uri", "picture-uri-dark"];
+    for (const key of keys) {
+      const uri = this.readGsettingsString(schema, key);
+      if (!uri) {
+        continue;
+      }
+      const backgroundPath = uri.startsWith("file://")
+        ? decodeURIComponent(uri.slice("file://".length))
+        : uri;
+      if (fs.existsSync(backgroundPath) && fs.statSync(backgroundPath).isFile()) {
+        return backgroundPath;
+      }
+    }
+    return null;
+  }
+
+  private readGsettingsString(schema: string, key: string): string | null {
+    const output = execFileSync("gsettings", ["get", schema, key], {
+      encoding: "utf-8",
+      timeout: 2000,
+    }).trim();
+    if (!output || output === "''") {
+      return null;
+    }
+    const unquoted = output.replace(/^'/, "").replace(/'$/, "");
+    return unquoted || null;
+  }
+
+  private getMateBackgroundPath(): string | null {
+    const backgroundPath = this.readGsettingsString(
+      "org.mate.background",
+      "picture-filename"
+    );
+    return backgroundPath &&
+      fs.existsSync(backgroundPath) &&
+      fs.statSync(backgroundPath).isFile()
+      ? backgroundPath
+      : null;
+  }
+
+  private getXfceBackgroundPath(): string | null {
+    const listOutput = execFileSync(
+      "xfconf-query",
+      ["-c", "xfce4-desktop", "-l"],
+      { encoding: "utf-8", timeout: 2000 }
+    );
+    const properties = listOutput
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((property) => /\/(last-image|image-path)$/.test(property));
+    for (const property of properties) {
+      const value = execFileSync(
+        "xfconf-query",
+        ["-c", "xfce4-desktop", "-p", property],
+        { encoding: "utf-8", timeout: 2000 }
+      ).trim();
+      if (value && fs.existsSync(value) && fs.statSync(value).isFile()) {
+        return value;
+      }
+    }
+    return null;
+  }
+
+  private getKdeBackgroundPath(): string | null {
+    const configPath = path.join(
+      process.env.HOME ?? "",
+      ".config",
+      "plasma-org.kde.shell-appletsrc"
+    );
+    if (!fs.existsSync(configPath)) {
+      return null;
+    }
+    const content = fs.readFileSync(configPath, "utf-8");
+    const matches = Array.from(
+      content.matchAll(/^\s*Image=(.+)$/gm),
+      (match) => match[1].trim()
+    );
+    for (const match of matches) {
+      const backgroundPath = match.startsWith("file://")
+        ? decodeURIComponent(match.slice("file://".length))
+        : match;
+      if (
+        fs.existsSync(backgroundPath) &&
+        fs.statSync(backgroundPath).isFile()
+      ) {
+        return backgroundPath;
+      }
+    }
+    return null;
+  }
 }

@@ -309,4 +309,37 @@ export class WindowsOsService implements OsService {
   public sendMusicCommand(_command: "playPause" | "next" | "previous"): void {
     // No-op for windows
   }
+
+  public getDesktopBackgroundPath(): string | null {
+    try {
+      const output = execFileSync(
+        "powershell.exe",
+        [
+          "-NoProfile",
+          "-Command",
+          "(Get-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name WallPaper).WallPaper",
+        ],
+        { encoding: "utf-8", timeout: 5000 }
+      ).trim();
+      if (output && fs.existsSync(output)) {
+        return output;
+      }
+    } catch (error) {
+      this.logger.debug(`Unable to read desktop background: ${error}`);
+    }
+
+    const transcodedWallpaper = process.env.APPDATA
+      ? path.join(
+          process.env.APPDATA,
+          "Microsoft",
+          "Windows",
+          "Themes",
+          "TranscodedWallpaper"
+        )
+      : undefined;
+    if (transcodedWallpaper && fs.existsSync(transcodedWallpaper)) {
+      return transcodedWallpaper;
+    }
+    return null;
+  }
 }
