@@ -1,6 +1,7 @@
 export interface ThemeSettings {
   highlightColor?: string
   useDesktopBackground?: boolean
+  segmentBackgroundOpacity?: number
 }
 
 export interface ApplicationSettings {

@@ -13,3 +13,19 @@ export const clampSystemInfoPollSeconds = (value?: number): number => {
     Math.min(MAX_SYSTEM_INFO_POLL_SECONDS, seconds)
   );
 };
+
+export const MIN_SEGMENT_BACKGROUND_OPACITY = 0;
+
+export const MAX_SEGMENT_BACKGROUND_OPACITY = 100;
+
+export const DEFAULT_SEGMENT_BACKGROUND_OPACITY = 100;
+
+export const SEGMENT_BACKGROUND_OPACITY_STEP = 1;
+
+export const clampSegmentBackgroundOpacity = (value?: number): number => {
+  const opacity = Math.round(value ?? DEFAULT_SEGMENT_BACKGROUND_OPACITY);
+  return Math.max(
+    MIN_SEGMENT_BACKGROUND_OPACITY,
+    Math.min(MAX_SEGMENT_BACKGROUND_OPACITY, opacity)
+  );
+};

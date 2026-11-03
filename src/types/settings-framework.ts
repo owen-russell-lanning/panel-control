@@ -38,6 +38,8 @@ export interface SliderSettingOption extends SettingOptionBase {
   defaultValue?: number;
   resetMessage?: string;
   formatValue?: (value: number) => string;
+  highlightThumb?: boolean;
+  renderExample?: (value: number) => React.ReactNode;
   onChange: (value: number) => void;
 }
 

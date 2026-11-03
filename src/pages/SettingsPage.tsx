@@ -3,14 +3,19 @@ import { ChevronRight, Controller, Display, Palette, Sliders } from "react-boots
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { loadDisplays, setActiveSubPage, updateSettings } from "../store";
 import { SettingsSubPage } from "../types";
-import { GameSettingsPage, SettingsSubPageView } from "../components/settings";
+import { GameSettingsPage, SegmentBackgroundPreview, SettingsSubPageView } from "../components/settings";
 import { PageHeader } from "../components/PageHeader";
 import { DEFAULT_HIGHLIGHT_COLOR } from "../utils/color.util";
 import {
+  clampSegmentBackgroundOpacity,
   clampSystemInfoPollSeconds,
+  DEFAULT_SEGMENT_BACKGROUND_OPACITY,
   DEFAULT_SYSTEM_INFO_POLL_SECONDS,
+  MAX_SEGMENT_BACKGROUND_OPACITY,
   MAX_SYSTEM_INFO_POLL_SECONDS,
+  MIN_SEGMENT_BACKGROUND_OPACITY,
   MIN_SYSTEM_INFO_POLL_SECONDS,
+  SEGMENT_BACKGROUND_OPACITY_STEP,
   SYSTEM_INFO_POLL_STEP_SECONDS,
 } from "../utils/settings.util";
 
@@ -47,6 +52,35 @@ export function SettingsPage(): React.JSX.Element {
             value: Boolean(settings.theme?.useDesktopBackground),
             onChange: (value: boolean) => {
               dispatch(updateSettings({ theme: { useDesktopBackground: value } }));
+            },
+          },
+          {
+            id: "segment-background-opacity",
+            label: "Segment background opacity",
+            description:
+              "Transparency of segment panel backgrounds",
+            type: "slider",
+            value: clampSegmentBackgroundOpacity(
+              settings.theme?.segmentBackgroundOpacity
+            ),
+            min: MIN_SEGMENT_BACKGROUND_OPACITY,
+            max: MAX_SEGMENT_BACKGROUND_OPACITY,
+            step: SEGMENT_BACKGROUND_OPACITY_STEP,
+            defaultValue: DEFAULT_SEGMENT_BACKGROUND_OPACITY,
+            resetMessage: `Are you sure you want to reset the segment background opacity to ${DEFAULT_SEGMENT_BACKGROUND_OPACITY}%?`,
+            formatValue: (value: number) => `${value}%`,
+            highlightThumb: true,
+            renderExample: (value: number) => (
+              <SegmentBackgroundPreview opacity={value} />
+            ),
+            onChange: (value: number) => {
+              dispatch(
+                updateSettings({
+                  theme: {
+                    segmentBackgroundOpacity: clampSegmentBackgroundOpacity(value),
+                  },
+                })
+              );
             },
           },
         ],
@@ -99,6 +133,7 @@ export function SettingsPage(): React.JSX.Element {
             resetMessage: `Are you sure you want to reset the system info poll interval to ${DEFAULT_SYSTEM_INFO_POLL_SECONDS} s?`,
             formatValue: (value: number) =>
               value < 1 ? `${Math.round(value * 1000)} ms` : `${value} s`,
+            highlightThumb: true,
             onChange: (value: number) => {
               dispatch(
                 updateSettings({ systemInfoPollSeconds: clampSystemInfoPollSeconds(value) })
@@ -113,6 +148,7 @@ export function SettingsPage(): React.JSX.Element {
     settings.systemInfoPollSeconds,
     settings.theme?.highlightColor,
     settings.theme?.useDesktopBackground,
+    settings.theme?.segmentBackgroundOpacity,
     settings.displayId,
     displays,
     dispatch,

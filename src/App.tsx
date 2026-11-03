@@ -21,7 +21,7 @@ import {
 import { ColorPickerPanel } from "./components/ColorPickerPanel";
 import { AppMetrics, AppPage, SystemMetrics } from "./types";
 import { DEFAULT_HIGHLIGHT_COLOR, hexToRgbTriplet } from "./utils/color.util";
-import { MIN_SYSTEM_INFO_POLL_SECONDS } from "./utils/settings.util";
+import { MIN_SYSTEM_INFO_POLL_SECONDS, clampSegmentBackgroundOpacity } from "./utils/settings.util";
 
 export function App(): React.JSX.Element {
   const dispatch = useAppDispatch();
@@ -40,6 +40,9 @@ export function App(): React.JSX.Element {
   );
   const useDesktopBackground = useAppSelector(
     (state) => state.settings.settings.theme?.useDesktopBackground
+  );
+  const segmentBackgroundOpacity = useAppSelector(
+    (state) => state.settings.settings.theme?.segmentBackgroundOpacity
   );
 
   useEffect(() => {
@@ -178,6 +181,13 @@ export function App(): React.JSX.Element {
       hexToRgbTriplet(color)
     );
   }, [highlightColor]);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty(
+      "--segment-background-opacity",
+      String(clampSegmentBackgroundOpacity(segmentBackgroundOpacity) / 100)
+    );
+  }, [segmentBackgroundOpacity]);
 
   return (
     <div className="vh-100 vw-100 position-relative overflow-hidden d-flex flex-column">
