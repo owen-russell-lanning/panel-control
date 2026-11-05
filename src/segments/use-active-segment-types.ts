@@ -37,7 +37,8 @@ export function useActiveSegmentTypes(
     if (
       layoutLinkRendererIds.has("now-playing") ||
       layoutLinkRendererIds.has("current-status") ||
-      types.has(SegmentType.MusicControl)
+      types.has(SegmentType.MusicControl) ||
+      types.has(SegmentType.NowPlayingControls)
     ) {
       types.add(SegmentType.Music);
     }

@@ -72,7 +72,9 @@ const DEFINITION_SIZE_SEGMENT_TYPES = new Set<SegmentType>([
   SegmentType.GameFrameTime,
   SegmentType.Game,
   SegmentType.GoToLayout,
+  SegmentType.Music,
   SegmentType.MusicControl,
+  SegmentType.NowPlayingControls,
 ]);
 
 const METRIC_SEGMENT_TYPES = new Set<SegmentType>([
@@ -90,6 +92,7 @@ const HEADERLESS_SEGMENT_TYPES = new Set<SegmentType>([
   SegmentType.GameFrameTime,
   SegmentType.GoToLayout,
   SegmentType.MusicControl,
+  SegmentType.NowPlayingControls,
 ]);
 
 const getSegmentCellWidth = (segment: LayoutSegment): number => {

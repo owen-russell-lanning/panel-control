@@ -1,0 +1,16 @@
+import { MusicPlayer } from "react-bootstrap-icons";
+import { SegmentType } from "../types";
+import { NowPlayingControlsWidget } from "./now-playing-controls.widget";
+import { Segment, SegmentCategory, SegmentRenderer } from "./segment";
+
+export class NowPlayingControlsSegment extends Segment {
+  public readonly id = SegmentType.NowPlayingControls;
+  public readonly category: SegmentCategory = "actions";
+  public readonly name = "Now Playing Controls";
+  public readonly icon = MusicPlayer;
+  public readonly renderers: SegmentRenderer[] = [
+    { id: "default", name: "Default", component: NowPlayingControlsWidget },
+  ];
+  public readonly cellWidth = 2;
+  public readonly cellHeight = 4;
+}

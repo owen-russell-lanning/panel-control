@@ -14,4 +14,5 @@ export enum SegmentType {
   GoToLayout = "go-to-layout",
   Music = "music",
   MusicControl = "music-control",
+  NowPlayingControls = "now-playing-controls",
 }

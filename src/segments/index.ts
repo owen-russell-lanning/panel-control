@@ -11,6 +11,8 @@ export * from "./music.segment";
 export * from "./music.widget";
 export * from "./music-control.segment";
 export * from "./music-control.widget";
+export * from "./now-playing-controls.segment";
+export * from "./now-playing-controls.widget";
 export * from "./go-to-layout.segment";
 export * from "./go-to-layout.renderer";
 export * from "./cpu-usage.segment";

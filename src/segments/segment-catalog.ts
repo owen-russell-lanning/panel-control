@@ -14,6 +14,7 @@ import { GameSegment } from "./game.segment";
 import { GameSummarySegment } from "./game-summary.segment";
 import { GameFrameTimeSegment } from "./game-frame-time.segment";
 import { MusicSegment } from "./music.segment";
+import { NowPlayingControlsSegment } from "./now-playing-controls.segment";
 
 export const SEGMENT_CATEGORIES: { id: SegmentCategory; label: string }[] = [
   { id: "actions", label: "Actions" },
@@ -36,4 +37,5 @@ export const SEGMENT_CATALOG: Segment[] = [
   new GameSummarySegment(),
   new GameFrameTimeSegment(),
   new MusicSegment(),
+  new NowPlayingControlsSegment(),
 ];
