@@ -1,5 +1,6 @@
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { AppPage } from "../types";
+import { deleteLayout } from "./layouts.slice";
 import { setActiveSubPage } from "./settings.slice";
 
 interface UiState {
@@ -79,6 +80,14 @@ export const uiSlice = createSlice({
       })
       .addCase(loadDesktopBackground.fulfilled, (state, action) => {
         state.desktopBackground = action.payload;
+      })
+      .addCase(deleteLayout.fulfilled, (state, action) => {
+        if (state.dashboardLayoutId === action.payload) {
+          state.dashboardLayoutId = null;
+        }
+        state.dashboardLayoutHistory = state.dashboardLayoutHistory.map(
+          (layoutId) => (layoutId === action.payload ? null : layoutId)
+        );
       });
   },
 });

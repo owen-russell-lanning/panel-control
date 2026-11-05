@@ -4,7 +4,10 @@ import { XLg } from "react-bootstrap-icons";
 import { SystemMetricsProvider } from "../store";
 import { useAppSelector } from "../store/hooks";
 import { resolveSegmentRenderer, Segment } from "../segments";
-import { LayoutSegmentContext } from "../segments/layout-segment.context";
+import {
+  LayoutSegmentContext,
+  LayoutSegmentEditingContext,
+} from "../segments/layout-segment.context";
 import { LayoutSegment, SegmentType, SystemMetrics } from "../types";
 
 const PREVIEW_REFRESH_MS = 5000;
@@ -146,7 +149,8 @@ export function SegmentRendererDialog({
         </div>
         <SystemMetricsProvider value={previewMetrics}>
           <LayoutSegmentContext.Provider value={segment}>
-            <div className="renderer-preview-grid">
+            <LayoutSegmentEditingContext.Provider value={true}>
+              <div className="renderer-preview-grid">
               {definition.renderers.map((renderer) => {
                 const Renderer = renderer.component;
                 const isSelected = renderer.id === selectedRenderer?.id;
@@ -191,7 +195,8 @@ export function SegmentRendererDialog({
                   </button>
                 );
               })}
-            </div>
+              </div>
+            </LayoutSegmentEditingContext.Provider>
           </LayoutSegmentContext.Provider>
         </SystemMetricsProvider>
       </div>

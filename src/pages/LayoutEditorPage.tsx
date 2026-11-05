@@ -1,12 +1,12 @@
 import React, { useState } from "react";
-import { Check2, Plus, Star } from "react-bootstrap-icons";
+import { Check2, Plus, Star, Trash } from "react-bootstrap-icons";
 import { PageHeader } from "../components/PageHeader";
 import { AddSegmentDialog } from "../components/AddSegmentDialog";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { SegmentRendererDialog } from "../components/SegmentRendererDialog";
 import { LayoutGrid } from "../components/LayoutGrid";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
-import { closeLayoutEditor, saveLayout, updateSettings } from "../store";
+import { closeLayoutEditor, deleteLayout, saveLayout, updateSettings } from "../store";
 import {
   SEGMENT_CATALOG,
   Segment,
@@ -22,7 +22,6 @@ import {
 import { DiskSelectionDialog } from "../components/DiskSelectionDialog";
 import { GpuSelectionDialog } from "../components/GpuSelectionDialog";
 import { LayoutSelectionDialog } from "../components/LayoutSelectionDialog";
-import { GoToLayoutEditDialog } from "../components/GoToLayoutEditDialog";
 
 const createSegmentId = (): string =>
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -60,7 +59,7 @@ export function LayoutEditorPage(): React.JSX.Element {
   const [gpuSegmentToAdd, setGpuSegmentToAdd] = useState<Segment | null>(null);
   const [layoutSegmentToAdd, setLayoutSegmentToAdd] =
     useState<Segment | null>(null);
-  const [actionToEdit, setActionToEdit] = useState<LayoutSegment | null>(null);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const isMainLayout = editingLayout?.id === mainLayoutId;
   const segmentToConfigureDefinition = segmentToConfigure
     ? getSegmentDefinition(segmentToConfigure.type)
@@ -145,20 +144,17 @@ export function LayoutEditorPage(): React.JSX.Element {
     setLayoutSegmentToAdd(null);
   };
 
-  const handleSaveAction = (layoutId: string, label: string) => {
-    if (editingLayout && actionToEdit) {
-      dispatch(
-        saveLayout({
-          ...editingLayout,
-          segments: editingLayout.segments.map((segment) =>
-            segment.id === actionToEdit.id
-              ? { ...segment, layoutId, label: label || undefined }
-              : segment
-          ),
-        })
-      );
+  const handleDeleteLayout = async () => {
+    if (!editingLayout) {
+      return;
     }
-    setActionToEdit(null);
+    const deletedLayoutId = editingLayout.id;
+    setIsDeleteConfirmOpen(false);
+    await dispatch(deleteLayout(deletedLayoutId));
+    if (deletedLayoutId === mainLayoutId) {
+      dispatch(updateSettings({ mainLayoutId: undefined }));
+    }
+    dispatch(closeLayoutEditor());
   };
 
   const handleRemoveSegment = () => {
@@ -250,13 +246,21 @@ export function LayoutEditorPage(): React.JSX.Element {
           {isMainLayout ? <Check2 size={16} /> : <Star size={16} />}
           {isMainLayout ? "Main layout" : "Set as main"}
         </button>
+        <button
+          type="button"
+          className="page-action-btn"
+          disabled={!editingLayout}
+          onClick={() => setIsDeleteConfirmOpen(true)}
+        >
+          <Trash size={16} />
+          Delete layout
+        </button>
       </div>
       <LayoutGrid
         segments={editingLayout?.segments ?? []}
         onRemoveSegment={setSegmentToRemove}
         onMoveSegment={handleMoveSegment}
         onSelectRenderer={setSegmentToConfigure}
-        onEditAction={setActionToEdit}
       />
       {isAddDialogOpen && (
         <AddSegmentDialog
@@ -283,12 +287,13 @@ export function LayoutEditorPage(): React.JSX.Element {
           onClose={() => setLayoutSegmentToAdd(null)}
         />
       )}
-      {actionToEdit && (
-        <GoToLayoutEditDialog
-          segment={actionToEdit}
-          excludeLayoutId={editingLayout?.id}
-          onSave={handleSaveAction}
-          onClose={() => setActionToEdit(null)}
+      {isDeleteConfirmOpen && editingLayout && (
+        <ConfirmDialog
+          title="Delete layout?"
+          message={`Are you sure you want to delete "${name.trim() || editingLayout.name}"? This cannot be undone.`}
+          confirmLabel="Delete"
+          onConfirm={handleDeleteLayout}
+          onClose={() => setIsDeleteConfirmOpen(false)}
         />
       )}
       {segmentToRemove && (

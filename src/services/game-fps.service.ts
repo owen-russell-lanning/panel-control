@@ -9,6 +9,7 @@ const FPS_SAMPLE_MAX_AGE_MS = 2000;
 const FPS_WINDOW_MS = 1500;
 const FRAME_TIME_HISTORY_MS = 30_000;
 const FRAME_TIME_HISTORY_LIMIT = 60;
+const METRICS_UNAVAILABLE_GRACE_MS = 3000;
 
 interface FpsSample {
   timestamp: number;
@@ -27,6 +28,9 @@ export class GameFpsService {
   private presentMonBuffer = "";
   private presentMonFrameTimeColumn = -1;
   private presentMonSamples: FpsSample[] = [];
+  private lastValidMetrics: GamePerformanceMetrics | undefined;
+  private lastValidMetricsGameKey: string | undefined;
+  private metricsUnavailableSince: number | undefined;
 
   constructor(public readonly logger: winston.Logger) {}
 
@@ -34,16 +38,51 @@ export class GameFpsService {
     app: FullscreenApp,
     gameName: string | undefined
   ): GamePerformanceMetrics {
-    if (process.platform === "win32") {
-      return this.getPresentMonMetrics(app.processId);
+    const gameKey = app.steamAppId ?? gameName ?? app.processName;
+    if (this.lastValidMetricsGameKey !== gameKey) {
+      this.lastValidMetrics = undefined;
+      this.metricsUnavailableSince = undefined;
+      this.lastValidMetricsGameKey = gameKey;
     }
-    if (process.platform === "linux") {
-      return this.getMangoHudMetrics(app, gameName);
+
+    const metrics =
+      process.platform === "win32"
+        ? this.getPresentMonMetrics(app.processId)
+        : process.platform === "linux"
+          ? this.getMangoHudMetrics(app, gameName)
+          : { fps: null, frameTimeSamples: [] };
+    if (metrics.fps !== null) {
+      this.lastValidMetrics = {
+        fps: metrics.fps,
+        frameTimeSamples: [...metrics.frameTimeSamples],
+      };
+      this.metricsUnavailableSince = undefined;
+      return metrics;
     }
-    return { fps: null, frameTimeSamples: [] };
+
+    const now = Date.now();
+    this.metricsUnavailableSince ??= now;
+    if (
+      this.lastValidMetrics &&
+      now - this.metricsUnavailableSince < METRICS_UNAVAILABLE_GRACE_MS
+    ) {
+      return {
+        fps: this.lastValidMetrics.fps,
+        frameTimeSamples: [...this.lastValidMetrics.frameTimeSamples],
+      };
+    }
+
+    return metrics;
   }
 
   public stop(): void {
+    this.stopPresentMon();
+    this.lastValidMetrics = undefined;
+    this.lastValidMetricsGameKey = undefined;
+    this.metricsUnavailableSince = undefined;
+  }
+
+  private stopPresentMon(): void {
     this.presentMonChild?.kill();
     this.presentMonChild = undefined;
     this.presentMonProcessId = undefined;
@@ -55,7 +94,7 @@ export class GameFpsService {
 
   private getPresentMonMetrics(processId: number): GamePerformanceMetrics {
     if (this.presentMonProcessId !== processId) {
-      this.stop();
+      this.stopPresentMon();
       this.presentMonProcessId = processId;
     }
     if (!this.presentMonChild && !this.presentMonUnavailable) {

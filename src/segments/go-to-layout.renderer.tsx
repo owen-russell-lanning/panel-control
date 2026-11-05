@@ -5,13 +5,13 @@ import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { showLayout } from "../store";
 import {
   useLayoutSegment,
-  useLayoutSegmentEditAction,
+  useLayoutSegmentEditing,
 } from "./layout-segment.context";
 
 export function GoToLayoutRenderer(): React.JSX.Element {
   const dispatch = useAppDispatch();
   const segment = useLayoutSegment();
-  const editAction = useLayoutSegmentEditAction();
+  const isEditing = useLayoutSegmentEditing();
   const layout = useAppSelector((state) =>
     state.layouts.layouts.find((candidate) => candidate.id === segment?.layoutId)
   );
@@ -20,13 +20,9 @@ export function GoToLayoutRenderer(): React.JSX.Element {
     <ActionButton
       label={segment?.label || layout?.name || "Select a layout"}
       icon={ChevronRight}
-      disabled={!layout && !editAction}
+      disabled={!layout && !isEditing}
       onClick={() => {
-        if (!segment || !layout) {
-          return;
-        }
-        if (editAction) {
-          editAction(segment);
+        if (isEditing || !segment || !layout) {
           return;
         }
         dispatch(showLayout(layout.id));

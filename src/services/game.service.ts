@@ -223,16 +223,14 @@ export class GameService {
 
       let processName = path.basename(executablePath);
       if (!pathMatch) {
-        try {
-          processName = fs
-            .readFileSync(path.join(processPath, "comm"), "utf-8")
-            .trim();
-        } catch {
+        const gameProcessName = this.findGameExecutableProcessName(
+          install.path,
+          processPath
+        );
+        if (!gameProcessName) {
           continue;
         }
-        if (!this.isGameExecutableProcess(install.path, processName)) {
-          continue;
-        }
+        processName = gameProcessName;
       }
 
       const currentGame = this.createCurrentGame(
@@ -252,21 +250,56 @@ export class GameService {
     return null;
   }
 
-  private isGameExecutableProcess(
+  private findGameExecutableProcessName(
     installPath: string,
-    processName: string
-  ): boolean {
+    processPath: string
+  ): string | null {
+    let processNames: string[];
     try {
-      return fs.readdirSync(installPath, { withFileTypes: true }).some(
-        (entry) =>
-          entry.isFile() &&
-          entry.name.toLowerCase() === processName.toLowerCase()
+      processNames = [
+        fs.readFileSync(path.join(processPath, "comm"), "utf-8").trim(),
+      ];
+    } catch (error) {
+      this.logger.debug(
+        `Unable to read game process name in ${processPath}: ${error}`
+      );
+      return null;
+    }
+
+    try {
+      processNames.push(
+        ...fs
+          .readFileSync(path.join(processPath, "cmdline"))
+          .toString("utf-8")
+          .split("\0")
       );
     } catch (error) {
       this.logger.debug(
-        `Unable to verify game executable ${processName} in ${installPath}: ${error}`
+        `Unable to read game process command line in ${processPath}: ${error}`
       );
-      return false;
+    }
+
+    processNames = processNames
+      .filter(Boolean)
+      .map((processName) =>
+        path.posix.basename(processName.replace(/\\/g, "/")).toLowerCase()
+      );
+
+    try {
+      return (
+        fs
+          .readdirSync(installPath, { withFileTypes: true })
+          .find(
+            (entry) =>
+              entry.isFile() &&
+              processNames.includes(entry.name.toLowerCase())
+          )?.name ?? null
+      );
+    } catch (error) {
+      this.logger.debug(
+        `Unable to verify game executable in ${installPath}: ${error}`
+      );
+      return null;
     }
   }
 

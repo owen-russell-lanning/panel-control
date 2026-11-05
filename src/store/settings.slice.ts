@@ -1,5 +1,6 @@
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { ApplicationSettings } from "../types";
+import { deleteLayout } from "./layouts.slice";
 
 interface SettingsState {
   settings: ApplicationSettings;
@@ -61,6 +62,11 @@ export const settingsSlice = createSlice({
       })
       .addCase(updateSettings.fulfilled, (state, action) => {
         state.settings = action.payload;
+      })
+      .addCase(deleteLayout.fulfilled, (state, action) => {
+        if (state.settings.mainLayoutId === action.payload) {
+          state.settings.mainLayoutId = undefined;
+        }
       });
   },
 });

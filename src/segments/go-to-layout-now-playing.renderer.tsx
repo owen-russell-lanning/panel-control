@@ -4,13 +4,13 @@ import { showLayout } from "../store";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import {
   useLayoutSegment,
-  useLayoutSegmentEditAction,
+  useLayoutSegmentEditing,
 } from "./layout-segment.context";
 
 export function GoToLayoutNowPlayingRenderer(): React.JSX.Element {
   const dispatch = useAppDispatch();
   const segment = useLayoutSegment();
-  const editAction = useLayoutSegmentEditAction();
+  const isEditing = useLayoutSegmentEditing();
   const track = useAppSelector((state) => state.music.currentTrack);
   const layout = useAppSelector((state) =>
     state.layouts.layouts.find((candidate) => candidate.id === segment?.layoutId)
@@ -24,16 +24,9 @@ export function GoToLayoutNowPlayingRenderer(): React.JSX.Element {
       type="button"
       className="layout-now-playing-button"
       aria-label={`Go to ${layout?.name ?? "linked layout"}`}
-      disabled={!layout && !editAction}
+      disabled={!layout && !isEditing}
       onClick={() => {
-        if (!segment) {
-          return;
-        }
-        if (editAction) {
-          editAction(segment);
-          return;
-        }
-        if (!layout) {
+        if (isEditing || !segment || !layout) {
           return;
         }
         dispatch(showLayout(layout.id));

@@ -55,6 +55,15 @@ export class LayoutsService {
     return savedLayout;
   }
 
+  public deleteLayout(id: string): void {
+    const filePath = this.getLayoutPath(id);
+    if (!fs.existsSync(filePath)) {
+      return;
+    }
+    fs.rmSync(filePath);
+    this.logger.info(`Layout deleted from ${filePath}`);
+  }
+
   private readLayoutFile(filePath: string): Layout | undefined {
     try {
       const content = fs.readFileSync(filePath, "utf-8");

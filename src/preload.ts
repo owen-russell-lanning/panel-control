@@ -101,6 +101,8 @@ const api = {
       ipcRenderer.invoke("layout:get", id),
     save: (layout: Layout): Promise<Layout> =>
       ipcRenderer.invoke("layout:save", layout),
+    delete: (id: string): Promise<void> =>
+      ipcRenderer.invoke("layout:delete", id),
   },
 };
 

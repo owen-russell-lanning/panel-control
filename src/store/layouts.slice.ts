@@ -44,6 +44,16 @@ export const saveLayout = createAsyncThunk(
   }
 );
 
+export const deleteLayout = createAsyncThunk(
+  "layouts/delete",
+  async (id: string) => {
+    if (window.panel?.layout) {
+      await window.panel.layout.delete(id);
+    }
+    return id;
+  }
+);
+
 export const layoutsSlice = createSlice({
   name: "layouts",
   initialState,
@@ -99,6 +109,18 @@ export const layoutsSlice = createSlice({
           state.layouts[index] = action.payload;
         } else {
           state.layouts.push(action.payload);
+        }
+      })
+      .addCase(deleteLayout.fulfilled, (state, action) => {
+        state.layouts = state.layouts.filter(
+          (layout) => layout.id !== action.payload
+        );
+        if (state.editingLayoutId === action.payload) {
+          state.editingLayoutId = null;
+          state.isEditingLayout = false;
+        }
+        if (state.selectedLayoutId === action.payload) {
+          state.selectedLayoutId = null;
         }
       });
   },

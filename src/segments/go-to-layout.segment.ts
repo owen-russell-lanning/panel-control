@@ -1,6 +1,7 @@
 import { BoxArrowRight } from "react-bootstrap-icons";
 import { SegmentType } from "../types";
 import { GoToLayoutCurrentGameRenderer } from "./go-to-layout-current-game.renderer";
+import { GoToLayoutCurrentStatusRenderer } from "./go-to-layout-current-status.renderer";
 import { GoToLayoutRenderer } from "./go-to-layout.renderer";
 import { GoToLayoutNowPlayingRenderer } from "./go-to-layout-now-playing.renderer";
 import { Segment, SegmentCategory, SegmentRenderer } from "./segment";
@@ -21,6 +22,11 @@ export class GoToLayoutSegment extends Segment {
       id: "current-game",
       name: "Current game",
       component: GoToLayoutCurrentGameRenderer,
+    },
+    {
+      id: "current-status",
+      name: "Current status",
+      component: GoToLayoutCurrentStatusRenderer,
     },
   ];
   public readonly cellWidth = 2;

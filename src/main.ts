@@ -179,6 +179,10 @@ app.whenReady().then(async () => {
     return getServices().layouts.saveLayout(layout);
   });
 
+  ipcMain.handle("layout:delete", (_event, id: string) => {
+    getServices().layouts.deleteLayout(id);
+  });
+
   createWindow();
   services = new Services();
   await services.init();

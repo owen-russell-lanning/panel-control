@@ -12,7 +12,7 @@ import {
 } from "../segments";
 import {
   LayoutSegmentContext,
-  LayoutSegmentEditActionContext,
+  LayoutSegmentEditingContext,
 } from "../segments/layout-segment.context";
 import { LayoutSegment, SegmentType } from "../types";
 
@@ -26,7 +26,6 @@ interface Props {
     gridRow: number
   ) => void;
   onSelectRenderer?: (segment: LayoutSegment) => void;
-  onEditAction?: (segment: LayoutSegment) => void;
 }
 
 interface PendingDrag {
@@ -119,7 +118,6 @@ export function LayoutGrid({
   hideScrollbar = false,
   onMoveSegment,
   onSelectRenderer,
-  onEditAction,
 }: Props): React.JSX.Element {
   const gridRef = useRef<HTMLDivElement>(null);
   const pendingDragRef = useRef<PendingDrag | null>(null);
@@ -457,8 +455,8 @@ export function LayoutGrid({
     <div
       ref={gridRef}
       className={`layout-grid ${hideScrollbar ? "scrollbar-hidden" : ""} ${
-        draggingSegmentId ? "dragging-segment" : ""
-      }`}
+        onMoveSegment ? "layout-grid-editing" : ""
+      } ${draggingSegmentId ? "dragging-segment" : ""}`}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerEnd}
       onPointerCancel={handlePointerEnd}
@@ -557,9 +555,9 @@ export function LayoutGrid({
               )}
             {SegmentComponent && (
               <LayoutSegmentContext.Provider value={segment}>
-                <LayoutSegmentEditActionContext.Provider value={onEditAction}>
+                <LayoutSegmentEditingContext.Provider value={Boolean(onMoveSegment)}>
                   <SegmentComponent />
-                </LayoutSegmentEditActionContext.Provider>
+                </LayoutSegmentEditingContext.Provider>
               </LayoutSegmentContext.Provider>
             )}
           </div>

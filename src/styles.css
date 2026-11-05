@@ -1518,7 +1518,12 @@ body {
   padding-inline: 4px;
 }
 
+.layout-grid-editing .layout-grid-segment {
+  --segment-background-opacity: 1;
+}
+
 .renderer-preview-tile {
+  --segment-background-opacity: 1;
   --layout-cell-size: 72px;
   --layout-grid-gap: 8px;
   position: relative;
