@@ -2,9 +2,11 @@ import React, { useEffect, useRef, useState } from "react";
 import { Dash, Fullscreen } from "react-bootstrap-icons";
 import { PageHeader } from "../components/PageHeader";
 import { LayoutGrid } from "../components/LayoutGrid";
+import { LayoutBackgroundTransition } from "../components/LayoutBackgroundTransition";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { goBackLayout, loadLayouts } from "../store";
 import { useActiveSegmentTypes } from "../segments";
+import { getLayoutBackgroundStyle } from "../utils/layout-background.util";
 
 export function DashboardPage(): React.JSX.Element {
   const dispatch = useAppDispatch();
@@ -31,17 +33,21 @@ export function DashboardPage(): React.JSX.Element {
   const desktopBackground = useAppSelector(
     (state) => state.ui.desktopBackground
   );
+  const currentGameArtwork = useAppSelector(
+    (state) => state.game.currentGameBackgroundArtwork
+  );
 
-  const backgroundStyle =
-    useDesktopBackground && desktopBackground
-      ? {
-          backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.45)), url("${desktopBackground}")`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }
-      : undefined;
+  const backgroundStyle = getLayoutBackgroundStyle(
+    mainLayout?.background,
+    useDesktopBackground,
+    desktopBackground,
+    currentGameArtwork
+  );
 
-  useActiveSegmentTypes(mainLayout?.segments);
+  useActiveSegmentTypes(
+    mainLayout?.segments,
+    mainLayout?.background === "current-game"
+  );
 
   useEffect(() => {
     dispatch(loadLayouts());
@@ -173,8 +179,8 @@ export function DashboardPage(): React.JSX.Element {
       className={`container-fluid ${
         isDashboardFullscreen ? "p-0" : "p-4"
       } page-fill`}
-      style={backgroundStyle}
     >
+      <LayoutBackgroundTransition style={backgroundStyle} />
       {!isDashboardFullscreen && (
         <PageHeader
           title="Dashboard"

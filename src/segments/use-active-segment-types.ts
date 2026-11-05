@@ -5,7 +5,8 @@ import { LayoutSegment, SegmentType } from "../types";
 const EMPTY_SEGMENTS: LayoutSegment[] = [];
 
 export function useActiveSegmentTypes(
-  segments: LayoutSegment[] | undefined
+  segments: LayoutSegment[] | undefined,
+  needsCurrentGame = false
 ): void {
   const segmentList = segments ?? EMPTY_SEGMENTS;
   useEffect(() => {
@@ -28,7 +29,8 @@ export function useActiveSegmentTypes(
     );
     if (
       layoutLinkRendererIds.has("current-game") ||
-      layoutLinkRendererIds.has("current-status")
+      layoutLinkRendererIds.has("current-status") ||
+      needsCurrentGame
     ) {
       types.add(SegmentType.Game);
     }
@@ -43,5 +45,5 @@ export function useActiveSegmentTypes(
     return () => {
       void window.panel?.poll.setActiveSegmentTypes([]);
     };
-  }, [segmentList]);
+  }, [segmentList, needsCurrentGame]);
 }

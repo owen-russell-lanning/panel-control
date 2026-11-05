@@ -1,5 +1,7 @@
 import { SegmentType } from "./segment-type";
 
+export type LayoutBackground = "current-game";
+
 export interface LayoutSegment {
   id: string;
   type: SegmentType;
@@ -18,4 +20,5 @@ export interface Layout {
   id: string;
   name: string;
   segments: LayoutSegment[];
+  background?: LayoutBackground;
 }

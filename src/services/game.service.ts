@@ -19,6 +19,11 @@ export class GameService {
   private steamInstalls: SteamInstall[] | undefined;
   private steamInstallsExpiresAt = 0;
   private readonly steamGameIcons = new Map<string, string | undefined>();
+  private readonly steamGameBackgrounds = new Map<string, string | undefined>();
+  private readonly steamGameBackgroundRequests = new Map<
+    string,
+    Promise<string | undefined>
+  >();
   private readonly fpsService: GameFpsService;
 
   constructor(
@@ -33,6 +38,36 @@ export class GameService {
 
   public getCurrentGame(): CurrentGame | null {
     return this.detectCurrentGame(false);
+  }
+
+  public getGameBackgroundArtwork(appId: string): Promise<string | undefined> {
+    if (!this.getSteamInstalls().some((install) => install.appId === appId)) {
+      return Promise.resolve(undefined);
+    }
+    const localArtwork = this.getSteamGameBackgroundDataUrl(appId);
+    if (localArtwork) {
+      return Promise.resolve(localArtwork);
+    }
+    const pendingRequest = this.steamGameBackgroundRequests.get(appId);
+    if (pendingRequest) {
+      return pendingRequest;
+    }
+    const request = this.fetchSteamGameBackgroundArtwork(appId).then(
+      (artwork) => {
+        this.steamGameBackgrounds.set(appId, artwork);
+        this.steamGameBackgroundRequests.delete(appId);
+        return artwork;
+      },
+      (error: unknown) => {
+        this.steamGameBackgroundRequests.delete(appId);
+        this.logger.debug(
+          `Unable to fetch Steam background artwork for ${appId}: ${error}`
+        );
+        return undefined;
+      }
+    );
+    this.steamGameBackgroundRequests.set(appId, request);
+    return request;
   }
 
   public broadcast(): void {
@@ -406,11 +441,6 @@ export class GameService {
   }
 
   private getSteamGameIconDataUrl(appId: string): string | undefined {
-    if (this.steamGameIcons.has(appId)) {
-      return this.steamGameIcons.get(appId);
-    }
-
-    const imageExtensions = new Set([".jpg", ".jpeg", ".png", ".webp"]);
     const preferredNames = [
       "library_600x900.jpg",
       "library_600x900.png",
@@ -427,6 +457,86 @@ export class GameService {
       `${appId}.jpg`,
       `${appId}.png`,
     ];
+    return this.getSteamGameArtworkDataUrl(
+      appId,
+      this.steamGameIcons,
+      preferredNames,
+      512 * 1024
+    );
+  }
+
+  private getSteamGameBackgroundDataUrl(appId: string): string | undefined {
+    const preferredNames = [
+      "library_hero.jpg",
+      "library_hero.png",
+      "library_hero.webp",
+      `${appId}_library_hero.jpg`,
+      `${appId}_library_hero.png`,
+      "hero.jpg",
+      "hero.png",
+      "library_header.jpg",
+      "library_header.png",
+      "header.jpg",
+      "header.png",
+      `${appId}_header.jpg`,
+      `${appId}_header.png`,
+    ];
+    return this.getSteamGameArtworkDataUrl(
+      appId,
+      this.steamGameBackgrounds,
+      preferredNames,
+      8 * 1024 * 1024,
+      true
+    );
+  }
+
+  private async fetchSteamGameBackgroundArtwork(
+    appId: string
+  ): Promise<string | undefined> {
+    const urls = [
+      `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/library_hero.jpg`,
+      `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/library_header.jpg`,
+      `https://cdn.akamai.steamstatic.com/steam/apps/${appId}/library_hero.jpg`,
+      `https://cdn.akamai.steamstatic.com/steam/apps/${appId}/header.jpg`,
+    ];
+    for (const url of urls) {
+      try {
+        const response = await fetch(url, {
+          signal: AbortSignal.timeout(5000),
+        });
+        if (!response.ok) {
+          continue;
+        }
+        const contentType = response.headers.get("content-type")?.split(";")[0];
+        if (!contentType || !["image/jpeg", "image/png", "image/webp"].includes(contentType)) {
+          continue;
+        }
+        const image = Buffer.from(await response.arrayBuffer());
+        if (image.length === 0 || image.length > 8 * 1024 * 1024) {
+          continue;
+        }
+        return `data:${contentType};base64,${image.toString("base64")}`;
+      } catch (error) {
+        this.logger.debug(
+          `Unable to fetch Steam background artwork from ${url}: ${error}`
+        );
+      }
+    }
+    return undefined;
+  }
+
+  private getSteamGameArtworkDataUrl(
+    appId: string,
+    cache: Map<string, string | undefined>,
+    preferredNames: string[],
+    maxFileSize: number,
+    includeOtherArtwork = false
+  ): string | undefined {
+    if (cache.has(appId)) {
+      return cache.get(appId);
+    }
+
+    const imageExtensions = new Set([".jpg", ".jpeg", ".png", ".webp"]);
     for (const steamPath of this.getSteamPaths()) {
       const libraryCachePath = path.join(
         steamPath,
@@ -483,7 +593,11 @@ export class GameService {
       const candidates = [
         ...preferredNames.map((name) => path.join(gameCachePath, name)),
         ...cachedNames
-          .filter((name) => !preferredNames.includes(name))
+          .filter(
+            (name) =>
+              !preferredNames.includes(name) &&
+              (!includeOtherArtwork || /hero|header/i.test(name))
+          )
           .map((name) => path.join(gameCachePath, name)),
         ...preferredNames.map((name) => path.join(libraryCachePath, name)),
         ...gridPaths,
@@ -491,7 +605,7 @@ export class GameService {
       for (const iconPath of candidates) {
         try {
           const stats = fs.statSync(iconPath);
-          if (!stats.isFile() || stats.size > 512 * 1024) {
+          if (!stats.isFile() || stats.size > maxFileSize) {
             continue;
           }
           const icon = fs.readFileSync(iconPath);
@@ -503,14 +617,14 @@ export class GameService {
                 ? "image/webp"
                 : "image/jpeg";
           const iconDataUrl = `data:${contentType};base64,${icon.toString("base64")}`;
-          this.steamGameIcons.set(appId, iconDataUrl);
+          cache.set(appId, iconDataUrl);
           return iconDataUrl;
         } catch {
           continue;
         }
       }
     }
-    this.steamGameIcons.set(appId, undefined);
+    cache.set(appId, undefined);
     return undefined;
   }
 

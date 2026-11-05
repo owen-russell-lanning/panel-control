@@ -71,6 +71,8 @@ const api = {
       ipcRenderer.invoke("game:monitoring-enabled:set", appId, enabled),
     getCurrent: (): Promise<CurrentGame | null> =>
       ipcRenderer.invoke("game:current:get"),
+    getBackgroundArtwork: (appId: string): Promise<string | undefined> =>
+      ipcRenderer.invoke("game:background-artwork:get", appId),
     onCurrent: (callback: (game: CurrentGame | null) => void): (() => void) => {
       const listener = (
         _event: Electron.IpcRendererEvent,

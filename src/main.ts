@@ -181,6 +181,13 @@ app.whenReady().then(async () => {
     return getServices().game.getCurrentGame();
   });
 
+  ipcMain.handle("game:background-artwork:get", (_event, appId: unknown) => {
+    if (typeof appId !== "string" || !/^\d+$/.test(appId)) {
+      throw new TypeError("Invalid game AppID");
+    }
+    return getServices().game.getGameBackgroundArtwork(appId);
+  });
+
   ipcMain.handle("music:current:get", () => {
     return getServices().music.getCurrentTrack();
   });

@@ -671,9 +671,51 @@ body {
 }
 
 .page-fill {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
+}
+
+.layout-background-transition {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: var(--bs-body-bg);
+  background-position: center;
+  background-size: cover;
+}
+
+.layout-background-transition.previous {
+  animation: layout-background-exit 700ms ease both;
+}
+
+.layout-background-transition.current.entering {
+  animation: layout-background-enter 700ms ease both;
+}
+
+@keyframes layout-background-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes layout-background-exit {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.page-fill > :not(.layout-background-transition) {
+  position: relative;
+  z-index: 1;
 }
 
 .layout-grid {

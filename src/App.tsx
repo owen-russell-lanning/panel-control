@@ -8,6 +8,7 @@ import {
   setCurrentPage,
   setAppMetrics,
   setCurrentGame,
+  setCurrentGameBackgroundArtwork,
   setCurrentTrack,
   setDesktopBackground,
   setSystemMetrics,
@@ -31,6 +32,9 @@ export function App(): React.JSX.Element {
   const hasReceivedInitialAppMetricsRef = useRef(false);
   const isMenuOpen = useAppSelector((state) => state.ui.isMenuOpen);
   const currentPage = useAppSelector((state) => state.ui.currentPage);
+  const currentGameAppId = useAppSelector(
+    (state) => state.game.currentGame?.steamGame?.appId
+  );
   const isColorPickerOpen = useAppSelector((state) => state.ui.isColorPickerOpen);
   const isEditingLayout = useAppSelector(
     (state) => state.layouts.isEditingLayout
@@ -83,6 +87,29 @@ export function App(): React.JSX.Element {
       unsubscribe();
     };
   }, [dispatch]);
+
+  useEffect(() => {
+    if (!currentGameAppId) {
+      dispatch(setCurrentGameBackgroundArtwork(null));
+      return;
+    }
+    if (!window.panel) {
+      return;
+    }
+    void window.panel.game.getBackgroundArtwork(currentGameAppId).then(
+      (artwork) => {
+        dispatch(
+          setCurrentGameBackgroundArtwork({
+            appId: currentGameAppId,
+            artwork,
+          })
+        );
+      },
+      (error: unknown) => {
+        console.error("Failed to get current game background artwork:", error);
+      }
+    );
+  }, [currentGameAppId, dispatch]);
 
   useEffect(() => {
     if (!window.panel) {
