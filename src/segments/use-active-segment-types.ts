@@ -21,16 +21,22 @@ export function useActiveSegmentTypes(
     ) {
       types.add(GAME_PERFORMANCE_POLL_KEY);
     }
+    const layoutLinkRendererIds = new Set(
+      segmentList
+        .filter((segment) => segment.type === SegmentType.GoToLayout)
+        .map((segment) => segment.rendererId)
+    );
     if (
-      segmentList.some(
-        (segment) =>
-          segment.type === SegmentType.GoToLayout &&
-          segment.rendererId === "current-game"
-      )
+      layoutLinkRendererIds.has("current-game") ||
+      layoutLinkRendererIds.has("current-status")
     ) {
       types.add(SegmentType.Game);
     }
-    if (types.has(SegmentType.MusicControl)) {
+    if (
+      layoutLinkRendererIds.has("now-playing") ||
+      layoutLinkRendererIds.has("current-status") ||
+      types.has(SegmentType.MusicControl)
+    ) {
       types.add(SegmentType.Music);
     }
     void window.panel.poll.setActiveSegmentTypes(Array.from(types));
