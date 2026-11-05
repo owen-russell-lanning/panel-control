@@ -3,6 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import * as winston from "winston";
 import {
+  AudioApplication,
   DiskInfo,
   FullscreenApp,
   GpuInfo,
@@ -859,6 +860,96 @@ export class ArchOsService implements OsService {
       }
     }
     return this.getMasterVolume();
+  }
+
+  public getAudioApplications(): AudioApplication[] {
+    let output: string;
+    try {
+      output = execFileSync("pactl", ["list", "sink-inputs"], {
+        encoding: "utf8",
+        timeout: 3000,
+      });
+    } catch (error) {
+      throw new Error(
+        `Unable to list application audio streams with pactl: ${error}`
+      );
+    }
+
+    const applications = new Map<
+      string,
+      { ids: number[]; name: string; volumes: number[] }
+    >();
+    const blocks = output.split(/(?=^Sink Input #\d+)/m);
+    for (const block of blocks) {
+      const inputId = Number(/^Sink Input #(\d+)/m.exec(block)?.[1]);
+      if (!Number.isSafeInteger(inputId) || inputId <= 0) {
+        continue;
+      }
+      const nameValue = /application\.name\s*=\s*("(?:\\.|[^"])*")/.exec(
+        block
+      )?.[1];
+      const processId = Number(
+        /application\.process\.id\s*=\s*"?(\d+)"?/.exec(block)?.[1]
+      );
+      const volume = Number(/Volume:.*?(\d+(?:\.\d+)?)%/s.exec(block)?.[1]);
+      if (!nameValue || !Number.isFinite(volume)) {
+        continue;
+      }
+      let name: string;
+      try {
+        name = JSON.parse(nameValue) as string;
+      } catch {
+        name = nameValue.slice(1, -1);
+      }
+      const key = Number.isSafeInteger(processId) && processId > 0
+        ? `process:${processId}:${name}`
+        : `input:${inputId}`;
+      const application = applications.get(key) ?? {
+        ids: [],
+        name,
+        volumes: [],
+      };
+      application.ids.push(inputId);
+      application.volumes.push(volume);
+      applications.set(key, application);
+    }
+
+    return [...applications.values()].map(({ ids, name, volumes }) => ({
+      id: `sinks:${ids.join(",")}`,
+      name,
+      volume: Math.round(
+        volumes.reduce((sum, value) => sum + value, 0) / volumes.length
+      ),
+    }));
+  }
+
+  public setAudioApplicationVolume(
+    id: string,
+    volumePercent: number
+  ): void {
+    if (
+      !/^sinks:\d+(?:,\d+)*$/.test(id) ||
+      !Number.isFinite(volumePercent) ||
+      volumePercent < 0 ||
+      volumePercent > 100
+    ) {
+      throw new TypeError("Invalid application volume request");
+    }
+    const sinkInputIds = id.slice("sinks:".length).split(",");
+    if (sinkInputIds.length > 100) {
+      throw new RangeError("Too many application audio streams");
+    }
+    for (const sinkInputId of sinkInputIds) {
+      execFileSync(
+        "pactl",
+        [
+          "set-sink-input-volume",
+          sinkInputId,
+          `${Math.round(volumePercent)}%`,
+        ],
+        { encoding: "utf8", timeout: 3000 }
+      );
+    }
   }
 
   public sendMusicCommand(command: "playPause" | "next" | "previous"): void {

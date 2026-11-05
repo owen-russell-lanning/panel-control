@@ -1,5 +1,6 @@
 import * as winston from "winston";
 import {
+  AudioApplication,
   DiskInfo,
   FullscreenApp,
   GpuInfo,
@@ -30,6 +31,8 @@ export interface OsService {
   sendMusicCommand(command: "playPause" | "next" | "previous"): void;
   getMasterVolume(): number;
   setMasterVolume(volumePercent: number): number;
+  getAudioApplications(): AudioApplication[];
+  setAudioApplicationVolume(id: string, volumePercent: number): void;
   getDesktopBackgroundPath(): string | null;
 }
 

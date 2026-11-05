@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from "electron";
 import {
   ApplicationSettings,
   AppMetrics,
+  AudioApplication,
   CurrentGame,
   DiskInfo,
   DisplayInfo,
@@ -44,6 +45,17 @@ const api = {
       ipcRenderer.invoke("system:volume:get"),
     setMasterVolume: (volumePercent: number): Promise<number> =>
       ipcRenderer.invoke("system:volume:set", volumePercent),
+    getAudioApplications: (): Promise<AudioApplication[]> =>
+      ipcRenderer.invoke("system:audio-applications:get"),
+    setAudioApplicationVolume: (
+      id: string,
+      volumePercent: number
+    ): Promise<void> =>
+      ipcRenderer.invoke(
+        "system:audio-application-volume:set",
+        id,
+        volumePercent
+      ),
     onMetrics: (callback: (metrics: SystemMetrics) => void): (() => void) => {
       const listener = (_event: Electron.IpcRendererEvent, metrics: SystemMetrics) =>
         callback(metrics);

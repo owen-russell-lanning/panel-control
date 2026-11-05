@@ -1,4 +1,5 @@
 export * from "./app-metrics";
+export * from "./audio-application";
 export * from "./app-page";
 export * from "./application-settings";
 export * from "./display-info";
@@ -11,3 +12,4 @@ export * from "./objects";
 export * from "./segment-type";
 export * from "./settings-framework";
 export * from "./system-metrics";
+export * from "./static-page";

@@ -18,6 +18,7 @@ import { NowPlayingControlsSegment } from "./now-playing-controls.segment";
 import { DiscordMicToggleSegment } from "./discord-mic-toggle.segment";
 import { DiscordCurrentCallSegment } from "./discord-current-call.segment";
 import { MasterVolumeSegment } from "./master-volume.segment";
+import { VolumeMixerSegment } from "./volume-mixer.segment";
 
 export const SEGMENT_CATEGORIES: { id: SegmentCategory; label: string }[] = [
   { id: "actions", label: "Actions" },
@@ -44,4 +45,5 @@ export const SEGMENT_CATALOG: Segment[] = [
   new DiscordMicToggleSegment(),
   new DiscordCurrentCallSegment(),
   new MasterVolumeSegment(),
+  new VolumeMixerSegment(),
 ];

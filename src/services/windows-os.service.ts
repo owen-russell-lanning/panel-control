@@ -3,6 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import * as winston from "winston";
 import {
+  AudioApplication,
   DiskInfo,
   FullscreenApp,
   GpuInfo,
@@ -88,6 +89,185 @@ public static class CoreAudioEndpoint {
     Marshal.ReleaseComObject(endpoint);
     Marshal.ReleaseComObject(device);
     Marshal.ReleaseComObject(enumerator);
+  }
+}
+"@
+`;
+const AUDIO_SESSION_COMMAND = `
+Add-Type -TypeDefinition @"
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+
+[ComImport]
+[Guid("A95664D2-9614-4F35-A746-DE8DB63617E6")]
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface AudioDeviceEnumerator {
+  [PreserveSig] int EnumAudioEndpoints(int dataFlow, int stateMask, out IntPtr devices);
+  [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out AudioDevice device);
+  [PreserveSig] int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out AudioDevice device);
+}
+
+[ComImport]
+[Guid("D666063F-1587-4E43-81F1-B948E807363F")]
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface AudioDevice {
+  [PreserveSig] int Activate(ref Guid iid, int clsContext, IntPtr activationParams, [MarshalAs(UnmanagedType.Interface)] out object interfacePointer);
+  [PreserveSig] int OpenPropertyStore(int access, out IntPtr properties);
+  [PreserveSig] int GetId(out IntPtr id);
+  [PreserveSig] int GetState(out int state);
+}
+
+[ComImport]
+[Guid("BFA971F1-4D5E-40BB-935E-967039BFBEE4")]
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface AudioSessionManager {
+  [PreserveSig] int GetAudioSessionControl(ref Guid sessionGuid, uint flags, out AudioSessionControl control);
+  [PreserveSig] int GetSimpleAudioVolume(ref Guid sessionGuid, uint flags, out SimpleAudioVolume volume);
+}
+
+[ComImport]
+[Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F")]
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface AudioSessionManager2 : AudioSessionManager {
+  [PreserveSig] int GetSessionEnumerator(out AudioSessionEnumerator sessionEnumerator);
+  [PreserveSig] int RegisterSessionNotification(IntPtr notification);
+  [PreserveSig] int UnregisterSessionNotification(IntPtr notification);
+  [PreserveSig] int RegisterDuckNotification([MarshalAs(UnmanagedType.LPWStr)] string sessionId, IntPtr notification);
+  [PreserveSig] int UnregisterDuckNotification(IntPtr notification);
+}
+
+[ComImport]
+[Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8")]
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface AudioSessionEnumerator {
+  [PreserveSig] int GetCount(out int count);
+  [PreserveSig] int GetSession(int index, out AudioSessionControl control);
+}
+
+[ComImport]
+[Guid("F4B1A599-7266-4319-A8CA-E70ACB11E8CD")]
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface AudioSessionControl {
+  [PreserveSig] int GetState(out int state);
+  [PreserveSig] int GetDisplayName([MarshalAs(UnmanagedType.LPWStr)] out string name);
+  [PreserveSig] int SetDisplayName([MarshalAs(UnmanagedType.LPWStr)] string name, ref Guid eventContext);
+  [PreserveSig] int GetIconPath([MarshalAs(UnmanagedType.LPWStr)] out string path);
+  [PreserveSig] int SetIconPath([MarshalAs(UnmanagedType.LPWStr)] string path, ref Guid eventContext);
+  [PreserveSig] int GetGroupingParam(out Guid groupingId);
+  [PreserveSig] int SetGroupingParam(ref Guid groupingId, ref Guid eventContext);
+  [PreserveSig] int RegisterAudioSessionNotification(IntPtr notification);
+  [PreserveSig] int UnregisterAudioSessionNotification(IntPtr notification);
+}
+
+[ComImport]
+[Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D")]
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface AudioSessionControl2 : AudioSessionControl {
+  [PreserveSig] int GetSessionIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string id);
+  [PreserveSig] int GetSessionInstanceIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string id);
+  [PreserveSig] int GetProcessId(out uint processId);
+  [PreserveSig] int IsSystemSoundsSession();
+  [PreserveSig] int SetDuckingPreference(bool optOut);
+}
+
+[ComImport]
+[Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8")]
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface SimpleAudioVolume {
+  [PreserveSig] int SetMasterVolume(float volume, ref Guid eventContext);
+  [PreserveSig] int GetMasterVolume(out float volume);
+  [PreserveSig] int SetMute(bool muted, ref Guid eventContext);
+  [PreserveSig] int GetMute(out bool muted);
+}
+
+public class AudioSessionData {
+  public int ProcessId { get; set; }
+  public string Name { get; set; }
+  public int Volume { get; set; }
+}
+
+public static class CoreAudioSessions {
+  private static AudioSessionEnumerator GetSessions(out AudioSessionManager2 manager, out AudioDevice device, out AudioDeviceEnumerator enumerator) {
+    var type = Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E"));
+    enumerator = (AudioDeviceEnumerator)Activator.CreateInstance(type);
+    Marshal.ThrowExceptionForHR(enumerator.GetDefaultAudioEndpoint(0, 1, out device));
+    var iid = new Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F");
+    object managerObject;
+    Marshal.ThrowExceptionForHR(device.Activate(ref iid, 23, IntPtr.Zero, out managerObject));
+    manager = (AudioSessionManager2)managerObject;
+    AudioSessionEnumerator sessions;
+    Marshal.ThrowExceptionForHR(manager.GetSessionEnumerator(out sessions));
+    return sessions;
+  }
+
+  public static AudioSessionData[] GetActiveSessions() {
+    AudioSessionManager2 manager;
+    AudioDevice device;
+    AudioDeviceEnumerator enumerator;
+    var sessions = GetSessions(out manager, out device, out enumerator);
+    var results = new List<AudioSessionData>();
+    int count;
+    Marshal.ThrowExceptionForHR(sessions.GetCount(out count));
+    for (int i = 0; i < count; i++) {
+      AudioSessionControl control;
+      if (sessions.GetSession(i, out control) < 0 || control == null) continue;
+      int state;
+      if (control.GetState(out state) < 0 || state != 0) {
+        Marshal.ReleaseComObject(control);
+        continue;
+      }
+      var control2 = (AudioSessionControl2)control;
+      uint processId;
+      if (control2.GetProcessId(out processId) < 0 || processId == 0) {
+        Marshal.ReleaseComObject(control);
+        continue;
+      }
+      var volume = (SimpleAudioVolume)control;
+      float level;
+      if (volume.GetMasterVolume(out level) >= 0) {
+        string name = "";
+        control.GetDisplayName(out name);
+        if (String.IsNullOrWhiteSpace(name)) name = "Application " + processId;
+        results.Add(new AudioSessionData { ProcessId = (int)processId, Name = name, Volume = (int)Math.Round(level * 100) });
+      }
+      Marshal.ReleaseComObject(control);
+    }
+    Marshal.ReleaseComObject(sessions);
+    Marshal.ReleaseComObject(manager);
+    Marshal.ReleaseComObject(device);
+    Marshal.ReleaseComObject(enumerator);
+    return results.ToArray();
+  }
+
+  public static bool SetProcessVolume(int processId, float level) {
+    AudioSessionManager2 manager;
+    AudioDevice device;
+    AudioDeviceEnumerator enumerator;
+    var sessions = GetSessions(out manager, out device, out enumerator);
+    int count;
+    Marshal.ThrowExceptionForHR(sessions.GetCount(out count));
+    bool found = false;
+    for (int i = 0; i < count; i++) {
+      AudioSessionControl control;
+      if (sessions.GetSession(i, out control) < 0 || control == null) continue;
+      int state;
+      uint sessionProcessId;
+      if (control.GetState(out state) >= 0 && state == 0 &&
+          ((AudioSessionControl2)control).GetProcessId(out sessionProcessId) >= 0 &&
+          sessionProcessId == (uint)processId) {
+        var volume = (SimpleAudioVolume)control;
+        var eventContext = Guid.Empty;
+        Marshal.ThrowExceptionForHR(volume.SetMasterVolume(level, ref eventContext));
+        found = true;
+      }
+      Marshal.ReleaseComObject(control);
+    }
+    Marshal.ReleaseComObject(sessions);
+    Marshal.ReleaseComObject(manager);
+    Marshal.ReleaseComObject(device);
+    Marshal.ReleaseComObject(enumerator);
+    return found;
   }
 }
 "@
@@ -380,6 +560,84 @@ export class WindowsOsService implements OsService {
 
   public sendMusicCommand(_command: "playPause" | "next" | "previous"): void {
     // No-op for windows
+  }
+
+  public getAudioApplications(): AudioApplication[] {
+    const output = execFileSync(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        `${AUDIO_SESSION_COMMAND}$sessions = [CoreAudioSessions]::GetActiveSessions(); ConvertTo-Json -InputObject @($sessions) -Compress`,
+      ],
+      { encoding: "utf-8", timeout: 8000 }
+    ).trim();
+    if (!output) {
+      return [];
+    }
+    const parsed = JSON.parse(output) as
+      | Array<{ ProcessId?: number; Name?: string; Volume?: number }>
+      | { ProcessId?: number; Name?: string; Volume?: number };
+    const sessions = Array.isArray(parsed) ? parsed : [parsed];
+    const applications = new Map<
+      number,
+      { name: string; volumes: number[] }
+    >();
+    for (const session of sessions) {
+      if (
+        typeof session.ProcessId !== "number" ||
+        !Number.isSafeInteger(session.ProcessId) ||
+        typeof session.Volume !== "number"
+      ) {
+        continue;
+      }
+      const current = applications.get(session.ProcessId) ?? {
+        name:
+          typeof session.Name === "string" && session.Name
+            ? session.Name
+            : `Application ${session.ProcessId}`,
+        volumes: [],
+      };
+      current.volumes.push(session.Volume);
+      applications.set(session.ProcessId, current);
+    }
+    return [...applications].map(([processId, application]) => ({
+      id: `pid:${processId}`,
+      name: application.name,
+      volume: Math.round(
+        application.volumes.reduce((sum, value) => sum + value, 0) /
+          application.volumes.length
+      ),
+    }));
+  }
+
+  public setAudioApplicationVolume(
+    id: string,
+    volumePercent: number
+  ): void {
+    const processId = /^pid:(\d+)$/.exec(id)?.[1];
+    if (
+      !processId ||
+      !Number.isSafeInteger(Number(processId)) ||
+      Number(processId) <= 0 ||
+      !Number.isFinite(volumePercent) ||
+      volumePercent < 0 ||
+      volumePercent > 100
+    ) {
+      throw new TypeError("Invalid application volume request");
+    }
+    const volume = Math.round(volumePercent) / 100;
+    execFileSync(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        `${AUDIO_SESSION_COMMAND}if (-not [CoreAudioSessions]::SetProcessVolume(${Number(processId)}, ${volume})) { throw 'Application audio session is no longer active' }`,
+      ],
+      { encoding: "utf-8", timeout: 8000 }
+    );
   }
 
   public getMasterVolume(): number {

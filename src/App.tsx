@@ -18,6 +18,7 @@ import {
   LayoutEditorPage,
   LayoutsPage,
   SettingsPage,
+  StaticPageHost,
 } from "./pages";
 import { ColorPickerPanel } from "./components/ColorPickerPanel";
 import { AppMetrics, AppPage, SystemMetrics } from "./types";
@@ -32,6 +33,7 @@ export function App(): React.JSX.Element {
   const hasReceivedInitialAppMetricsRef = useRef(false);
   const isMenuOpen = useAppSelector((state) => state.ui.isMenuOpen);
   const currentPage = useAppSelector((state) => state.ui.currentPage);
+  const staticPageId = useAppSelector((state) => state.ui.staticPageId);
   const currentGameAppId = useAppSelector(
     (state) => state.game.currentGame?.steamGame?.appId
   );
@@ -273,10 +275,15 @@ export function App(): React.JSX.Element {
       </aside>
 
       <main className="flex-grow-1 overflow-auto">
-        {currentPage === AppPage.Dashboard && <DashboardPage />}
-        {currentPage === AppPage.Layouts &&
-          (isEditingLayout ? <LayoutEditorPage /> : <LayoutsPage />)}
-        {currentPage === AppPage.Settings && <SettingsPage />}
+        {staticPageId ? (
+          <StaticPageHost pageId={staticPageId} />
+        ) : currentPage === AppPage.Dashboard ? (
+          <DashboardPage />
+        ) : currentPage === AppPage.Layouts ? (
+          isEditingLayout ? <LayoutEditorPage /> : <LayoutsPage />
+        ) : currentPage === AppPage.Settings ? (
+          <SettingsPage />
+        ) : null}
       </main>
 
       {isColorPickerOpen && <ColorPickerPanel />}

@@ -308,6 +308,27 @@ app.whenReady().then(async () => {
     return getServices().os.setMasterVolume(volumePercent);
   });
 
+  ipcMain.handle("system:audio-applications:get", () => {
+    return getServices().os.getAudioApplications();
+  });
+
+  ipcMain.handle(
+    "system:audio-application-volume:set",
+    (_event, id: unknown, volumePercent: unknown) => {
+      if (
+        typeof id !== "string" ||
+        !/^(?:pid:\d+|sinks:\d+(?:,\d+)*)$/.test(id) ||
+        typeof volumePercent !== "number" ||
+        !Number.isFinite(volumePercent) ||
+        volumePercent < 0 ||
+        volumePercent > 100
+      ) {
+        throw new TypeError("Invalid application volume request");
+      }
+      getServices().os.setAudioApplicationVolume(id, volumePercent);
+    }
+  );
+
   ipcMain.handle("app:metrics:get", () => {
     return getServices().selfMetrics.getSelfMetrics();
   });

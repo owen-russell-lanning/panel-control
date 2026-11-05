@@ -1,11 +1,13 @@
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { AppPage } from "../types";
+import { AppPage, StaticPageId } from "../types";
 import { deleteLayout } from "./layouts.slice";
 import { setActiveSubPage } from "./settings.slice";
 
 interface UiState {
   isMenuOpen: boolean;
   currentPage: AppPage;
+  staticPageId: StaticPageId | null;
+  staticPageHistory: StaticPageId[];
   isColorPickerOpen: boolean;
   dashboardLayoutId: string | null;
   dashboardLayoutHistory: Array<string | null>;
@@ -15,6 +17,8 @@ interface UiState {
 const initialState: UiState = {
   isMenuOpen: false,
   currentPage: AppPage.Dashboard,
+  staticPageId: null,
+  staticPageHistory: [],
   isColorPickerOpen: false,
   dashboardLayoutId: null,
   dashboardLayoutHistory: [],
@@ -47,6 +51,8 @@ export const uiSlice = createSlice({
     },
     setCurrentPage: (state, action: PayloadAction<AppPage>) => {
       state.currentPage = action.payload;
+      state.staticPageId = null;
+      state.staticPageHistory = [];
       state.isMenuOpen = false;
       state.isColorPickerOpen = false;
     },
@@ -63,8 +69,25 @@ export const uiSlice = createSlice({
       state.dashboardLayoutHistory.push(state.dashboardLayoutId);
       state.dashboardLayoutId = action.payload;
       state.currentPage = AppPage.Dashboard;
+      state.staticPageId = null;
+      state.staticPageHistory = [];
       state.isMenuOpen = false;
       state.isColorPickerOpen = false;
+    },
+    openStaticPage: (state, action: PayloadAction<StaticPageId>) => {
+      if (state.staticPageId === action.payload) {
+        return;
+      }
+      if (state.staticPageId) {
+        state.staticPageHistory.push(state.staticPageId);
+      }
+      state.staticPageId = action.payload;
+      state.currentPage = AppPage.Dashboard;
+      state.isMenuOpen = false;
+      state.isColorPickerOpen = false;
+    },
+    closeStaticPage: (state) => {
+      state.staticPageId = state.staticPageHistory.pop() ?? null;
     },
     goBackLayout: (state) => {
       state.dashboardLayoutId = state.dashboardLayoutHistory.pop() ?? null;
@@ -101,6 +124,8 @@ export const {
   closeColorPicker,
   showLayout,
   goBackLayout,
+  openStaticPage,
+  closeStaticPage,
   setDesktopBackground,
 } = uiSlice.actions;
 export const uiReducer = uiSlice.reducer;

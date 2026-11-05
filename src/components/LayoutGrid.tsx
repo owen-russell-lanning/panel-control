@@ -78,6 +78,7 @@ const DEFINITION_SIZE_SEGMENT_TYPES = new Set<SegmentType>([
   SegmentType.DiscordMicToggle,
   SegmentType.DiscordCurrentCall,
   SegmentType.MasterVolume,
+  SegmentType.VolumeMixer,
 ]);
 
 const METRIC_SEGMENT_TYPES = new Set<SegmentType>([
@@ -99,6 +100,7 @@ const HEADERLESS_SEGMENT_TYPES = new Set<SegmentType>([
   SegmentType.DiscordMicToggle,
   SegmentType.DiscordCurrentCall,
   SegmentType.MasterVolume,
+  SegmentType.VolumeMixer,
 ]);
 
 const getSegmentCellWidth = (segment: LayoutSegment): number => {
@@ -389,7 +391,7 @@ export function LayoutGrid({
     }
     if (
       (event.target as HTMLElement).closest(
-        "button, input, select, textarea"
+        "button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)"
       )
     ) {
       return;
