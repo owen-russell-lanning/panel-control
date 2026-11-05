@@ -45,7 +45,13 @@ export class DisplayService {
     }
 
     const { x, y, width, height } = targetDisplay.bounds;
-    win.setBounds({ x, y, width, height });
+    const edgeOverlap = process.platform === "linux" ? 1 : 0;
+    win.setBounds({
+      x,
+      y,
+      width: width + edgeOverlap,
+      height: height + edgeOverlap,
+    });
     this.logger.info(`Switched window to display ${displayId} at (${x}, ${y}, ${width}x${height})`);
   }
 

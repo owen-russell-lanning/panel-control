@@ -18,6 +18,7 @@ export class PollRegistry {
   private readonly entries = new Map<string, PollEntry>();
   private segmentNeeds = new Set<string>();
   private isStarted = false;
+  private isPaused = false;
 
   constructor(private readonly logger: winston.Logger) {}
 
@@ -47,6 +48,14 @@ export class PollRegistry {
     this.apply();
   }
 
+  public setPaused(isPaused: boolean): void {
+    if (this.isPaused === isPaused) {
+      return;
+    }
+    this.isPaused = isPaused;
+    this.apply();
+  }
+
   public reload(): void {
     for (const [key, entry] of this.entries) {
       if (this.shouldRun(key, entry)) {
@@ -70,6 +79,10 @@ export class PollRegistry {
   }
 
   private shouldRun(key: string, entry: PollEntry): boolean {
-    return this.isStarted && (entry.alwaysOn || this.segmentNeeds.has(key));
+    return (
+      this.isStarted &&
+      !this.isPaused &&
+      (entry.alwaysOn || this.segmentNeeds.has(key))
+    );
   }
 }

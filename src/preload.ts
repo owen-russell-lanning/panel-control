@@ -28,6 +28,9 @@ const api = {
   display: {
     list: (): Promise<DisplayInfo[]> => ipcRenderer.invoke("display:list"),
   },
+  window: {
+    collapse: (): Promise<void> => ipcRenderer.invoke("window:collapse"),
+  },
   desktopBackground: {
     get: (): Promise<string | null> =>
       ipcRenderer.invoke("desktop-background:get"),

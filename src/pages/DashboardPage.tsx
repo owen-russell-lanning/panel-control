@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Fullscreen } from "react-bootstrap-icons";
+import { Dash, Fullscreen } from "react-bootstrap-icons";
 import { PageHeader } from "../components/PageHeader";
 import { LayoutGrid } from "../components/LayoutGrid";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
@@ -179,15 +179,26 @@ export function DashboardPage(): React.JSX.Element {
         <PageHeader
           title="Dashboard"
           actions={
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Enter fullscreen"
-              title="Enter fullscreen"
-              onClick={() => setIsDashboardFullscreen(true)}
-            >
-              <Fullscreen size={20} />
-            </button>
+            <>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Collapse window"
+                title="Collapse window"
+                onClick={() => void window.panel?.window.collapse()}
+              >
+                <Dash size={20} />
+              </button>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Enter fullscreen"
+                title="Enter fullscreen"
+                onClick={() => setIsDashboardFullscreen(true)}
+              >
+                <Fullscreen size={20} />
+              </button>
+            </>
           }
         />
       )}

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain } from "electron";
+import { app, BrowserWindow, ipcMain, Menu, nativeImage, Tray } from "electron";
 import { readFileSync, watch } from "fs";
 import * as path from "path";
 import { ApplicationSettings, Layout } from "./types";
@@ -6,6 +6,23 @@ import { imageBufferToDataUrl } from "./utils";
 import { Services } from "./services";
 
 let services: Services | undefined;
+let tray: Tray | undefined;
+let mainWindow: BrowserWindow | undefined;
+
+const hasSingleInstanceLock = app.requestSingleInstanceLock();
+if (!hasSingleInstanceLock) {
+  app.quit();
+}
+
+app.on("second-instance", () => {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    return;
+  }
+  if (mainWindow.isMinimized()) {
+    mainWindow.restore();
+  }
+  mainWindow.show();
+});
 
 if (process.env.PANEL_DEV === "1") {
   let reloadTimer: NodeJS.Timeout | undefined;
@@ -38,6 +55,7 @@ function createWindow(): BrowserWindow {
     show: false,
     frame: false,
     autoHideMenuBar: true,
+    focusable: process.platform === "linux" ? false : true,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -57,6 +75,31 @@ function createWindow(): BrowserWindow {
 
   void win.loadFile(path.join(__dirname, "..", "index.html"));
   return win;
+}
+
+function createTray(window: BrowserWindow): Tray {
+  const iconSvg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22"><rect x="1" y="1" width="20" height="20" rx="4" fill="#3584e4"/><path d="M5 6h12v2H5zm0 4h12v2H5zm0 4h8v2H5z" fill="#fff"/></svg>';
+  const icon = nativeImage.createFromDataURL(
+    `data:image/svg+xml;base64,${Buffer.from(iconSvg).toString("base64")}`
+  );
+  const appTray = new Tray(icon);
+  appTray.setToolTip("Panel Control");
+  appTray.setContextMenu(
+    Menu.buildFromTemplate([
+      {
+        label: "Show Panel Control",
+        click: () => window.show(),
+      },
+      { type: "separator" },
+      {
+        label: "Quit",
+        click: () => app.quit(),
+      },
+    ])
+  );
+  appTray.on("click", () => window.show());
+  return appTray;
 }
 
 app.whenReady().then(async () => {
@@ -93,6 +136,14 @@ app.whenReady().then(async () => {
 
   ipcMain.handle("display:list", () => {
     return getServices().display.getDisplays();
+  });
+
+  ipcMain.handle("window:collapse", (event) => {
+    const senderWindow = BrowserWindow.fromWebContents(event.sender);
+    if (!senderWindow) {
+      return;
+    }
+    senderWindow.hide();
   });
 
   ipcMain.handle("desktop-background:get", () => {
@@ -183,8 +234,16 @@ app.whenReady().then(async () => {
     getServices().layouts.deleteLayout(id);
   });
 
-  createWindow();
+  const window = createWindow();
+  mainWindow = window;
+  if (process.platform === "linux") {
+    tray = createTray(window);
+  }
   services = new Services();
+  window.on("hide", () => services?.pollRegistry.setPaused(true));
+  window.on("minimize", () => services?.pollRegistry.setPaused(true));
+  window.on("show", () => services?.pollRegistry.setPaused(false));
+  window.on("restore", () => services?.pollRegistry.setPaused(false));
   await services.init();
 
   app.on("activate", () => {
@@ -201,5 +260,7 @@ app.on("window-all-closed", () => {
 });
 
 app.on("before-quit", () => {
+  tray?.destroy();
+  tray = undefined;
   services?.game.stop();
 });
