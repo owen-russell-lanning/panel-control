@@ -3,8 +3,14 @@ import { VolumeDownFill, VolumeUpFill } from "react-bootstrap-icons";
 import { useMasterVolume } from "./use-master-volume";
 
 export function MasterVolumeWidget(): React.JSX.Element {
-  const { volume, errorMessage, isAdjusting, handleChange, commitPendingValue } =
-    useMasterVolume();
+  const {
+    volume,
+    errorMessage,
+    isEditing,
+    isAdjusting,
+    handleChange,
+    commitPendingValue,
+  } = useMasterVolume();
 
   return (
     <div className="master-volume-widget" title={errorMessage}>
@@ -25,7 +31,7 @@ export function MasterVolumeWidget(): React.JSX.Element {
           value={volume ?? 0}
           aria-label="System volume"
           aria-valuetext={volume === undefined ? "Loading" : `${volume}%`}
-          disabled={volume === undefined}
+          disabled={volume === undefined || isEditing}
           onPointerDown={() => {
             isAdjusting.current = true;
           }}

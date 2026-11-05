@@ -2120,6 +2120,11 @@ body {
   touch-action: none;
 }
 
+.layout-grid-editing .master-volume-slider,
+.layout-grid-editing .master-volume-full-bar-slider {
+  pointer-events: none;
+}
+
 .master-volume-error {
   color: var(--bs-danger, #dc3545);
   font-size: 0.75rem;

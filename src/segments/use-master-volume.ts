@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from "react";
+import { useLayoutSegmentEditing } from "./layout-segment.context";
 
 export function useMasterVolume(): {
   volume?: number;
   errorMessage?: string;
+  isEditing: boolean;
   isAdjusting: React.MutableRefObject<boolean>;
   handleChange: (value: number) => void;
   commitPendingValue: () => void;
 } {
+  const isEditing = useLayoutSegmentEditing();
   const [volume, setVolume] = useState<number>();
   const [errorMessage, setErrorMessage] = useState<string>();
   const isAdjusting = useRef(false);
@@ -103,5 +106,12 @@ export function useMasterVolume(): {
     void applyVolume(value, true);
   };
 
-  return { volume, errorMessage, isAdjusting, handleChange, commitPendingValue };
+  return {
+    volume,
+    errorMessage,
+    isEditing,
+    isAdjusting,
+    handleChange,
+    commitPendingValue,
+  };
 }
