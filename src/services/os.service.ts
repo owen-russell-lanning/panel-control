@@ -28,6 +28,8 @@ export interface OsService {
   getDisks(): DiskInfo[];
   getCurrentMusicTrack(): MusicTrack | null;
   sendMusicCommand(command: "playPause" | "next" | "previous"): void;
+  getMasterVolume(): number;
+  setMasterVolume(volumePercent: number): number;
   getDesktopBackgroundPath(): string | null;
 }
 

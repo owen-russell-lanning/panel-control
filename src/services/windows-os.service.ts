@@ -20,6 +20,78 @@ const CPU_TEMPERATURE_COMMAND =
   "Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature | Where-Object { $_.InstanceName -match 'CPU|Processor|Package' } | ForEach-Object { [math]::Round($_.CurrentTemperature / 10 - 273.15, 1) } | ConvertTo-Json -Compress";
 const DISK_INFO_COMMAND =
   'Get-CimInstance Win32_LogicalDisk -Filter "DriveType = 3" | Select-Object DeviceID, VolumeName, Size, FreeSpace | ConvertTo-Json -Compress';
+const MASTER_VOLUME_COMMAND = `
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+
+[ComImport]
+[Guid("A95664D2-9614-4F35-A746-DE8DB63617E6")]
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IMMDeviceEnumerator {
+  [PreserveSig] int EnumAudioEndpoints(int dataFlow, int stateMask, out IntPtr devices);
+  [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice device);
+}
+
+[ComImport]
+[Guid("D666063F-1587-4E43-81F1-B948E807363F")]
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IMMDevice {
+  [PreserveSig] int Activate(ref Guid iid, int clsContext, IntPtr activationParams, [MarshalAs(UnmanagedType.Interface)] out object interfacePointer);
+  [PreserveSig] int OpenPropertyStore(int access, out IntPtr properties);
+  [PreserveSig] int GetId(out IntPtr id);
+  [PreserveSig] int GetState(out int state);
+}
+
+[ComImport]
+[Guid("5CDF2C82-841E-4546-9722-0CF74078229A")]
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IAudioEndpointVolume {
+  [PreserveSig] int RegisterControlChangeNotify(IntPtr notify);
+  [PreserveSig] int UnregisterControlChangeNotify(IntPtr notify);
+  [PreserveSig] int GetChannelCount(out uint count);
+  [PreserveSig] int SetMasterVolumeLevel(float level, ref Guid eventContext);
+  [PreserveSig] int SetMasterVolumeLevelScalar(float level, ref Guid eventContext);
+  [PreserveSig] int GetMasterVolumeLevel(out float level);
+  [PreserveSig] int GetMasterVolumeLevelScalar(out float level);
+}
+
+public static class CoreAudioEndpoint {
+  private static IAudioEndpointVolume GetEndpoint(out IMMDeviceEnumerator enumerator, out IMMDevice device) {
+    var type = Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E"));
+    enumerator = (IMMDeviceEnumerator)Activator.CreateInstance(type);
+    Marshal.ThrowExceptionForHR(enumerator.GetDefaultAudioEndpoint(0, 1, out device));
+    var iid = new Guid("5CDF2C82-841E-4546-9722-0CF74078229A");
+    object endpoint;
+    Marshal.ThrowExceptionForHR(device.Activate(ref iid, 23, IntPtr.Zero, out endpoint));
+    return (IAudioEndpointVolume)endpoint;
+  }
+
+  public static float GetVolume() {
+    IMMDeviceEnumerator enumerator;
+    IMMDevice device;
+    var endpoint = GetEndpoint(out enumerator, out device);
+    float level;
+    Marshal.ThrowExceptionForHR(endpoint.GetMasterVolumeLevelScalar(out level));
+    Marshal.ReleaseComObject(endpoint);
+    Marshal.ReleaseComObject(device);
+    Marshal.ReleaseComObject(enumerator);
+    return level;
+  }
+
+  public static void SetVolume(float level) {
+    IMMDeviceEnumerator enumerator;
+    IMMDevice device;
+    var endpoint = GetEndpoint(out enumerator, out device);
+    var eventContext = Guid.Empty;
+    Marshal.ThrowExceptionForHR(endpoint.SetMasterVolumeLevelScalar(level, ref eventContext));
+    Marshal.ReleaseComObject(endpoint);
+    Marshal.ReleaseComObject(device);
+    Marshal.ReleaseComObject(enumerator);
+  }
+}
+"@
+`;
 const FULLSCREEN_APP_COMMAND = `
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -TypeDefinition @"
@@ -308,6 +380,42 @@ export class WindowsOsService implements OsService {
 
   public sendMusicCommand(_command: "playPause" | "next" | "previous"): void {
     // No-op for windows
+  }
+
+  public getMasterVolume(): number {
+    const output = execFileSync(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        `${MASTER_VOLUME_COMMAND}[CoreAudioEndpoint]::GetVolume()`,
+      ],
+      { encoding: "utf-8", timeout: 5000 }
+    ).trim();
+    const volume = Number(output);
+    if (!Number.isFinite(volume) || volume < 0 || volume > 1) {
+      throw new Error(`Unexpected system volume response: ${output}`);
+    }
+    return Math.round(volume * 100);
+  }
+
+  public setMasterVolume(volumePercent: number): number {
+    if (!Number.isFinite(volumePercent) || volumePercent < 0 || volumePercent > 100) {
+      throw new TypeError("Volume must be between 0 and 100");
+    }
+    const volume = Math.round(volumePercent) / 100;
+    execFileSync(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        `${MASTER_VOLUME_COMMAND}[CoreAudioEndpoint]::SetVolume(${volume})`,
+      ],
+      { encoding: "utf-8", timeout: 5000 }
+    );
+    return this.getMasterVolume();
   }
 
   public getDesktopBackgroundPath(): string | null {

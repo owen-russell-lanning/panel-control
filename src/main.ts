@@ -292,6 +292,22 @@ app.whenReady().then(async () => {
     return getServices().systemMetrics.getSystemMetrics();
   });
 
+  ipcMain.handle("system:volume:get", () => {
+    return getServices().os.getMasterVolume();
+  });
+
+  ipcMain.handle("system:volume:set", (_event, volumePercent: unknown) => {
+    if (
+      typeof volumePercent !== "number" ||
+      !Number.isFinite(volumePercent) ||
+      volumePercent < 0 ||
+      volumePercent > 100
+    ) {
+      throw new TypeError("Volume must be between 0 and 100");
+    }
+    return getServices().os.setMasterVolume(volumePercent);
+  });
+
   ipcMain.handle("app:metrics:get", () => {
     return getServices().selfMetrics.getSelfMetrics();
   });

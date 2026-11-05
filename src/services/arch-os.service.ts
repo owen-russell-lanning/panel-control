@@ -803,6 +803,64 @@ export class ArchOsService implements OsService {
     }
   }
 
+  public getMasterVolume(): number {
+    try {
+      const output = execFileSync(
+        "wpctl",
+        ["get-volume", "@DEFAULT_AUDIO_SINK@"],
+        { encoding: "utf8", timeout: 2000 }
+      );
+      const volume = /Volume:\s*([\d.]+)/.exec(output)?.[1];
+      if (volume) {
+        return Math.max(0, Math.min(100, Math.round(Number(volume) * 100)));
+      }
+    } catch {
+      try {
+        const output = execFileSync(
+          "pactl",
+          ["get-sink-volume", "@DEFAULT_SINK@"],
+          { encoding: "utf8", timeout: 2000 }
+        );
+        const volume = /(\d+(?:\.\d+)?)%/.exec(output)?.[1];
+        if (volume) {
+          return Math.max(0, Math.min(100, Math.round(Number(volume))));
+        }
+      } catch (error) {
+        throw new Error(
+          `Unable to read system volume. Install or enable wpctl or pactl: ${error}`
+        );
+      }
+    }
+    throw new Error("Unable to parse the system volume from wpctl or pactl");
+  }
+
+  public setMasterVolume(volumePercent: number): number {
+    if (!Number.isFinite(volumePercent) || volumePercent < 0 || volumePercent > 100) {
+      throw new TypeError("Volume must be between 0 and 100");
+    }
+    const volume = Math.round(volumePercent);
+    try {
+      execFileSync(
+        "wpctl",
+        ["set-volume", "@DEFAULT_AUDIO_SINK@", `${volume / 100}`],
+        { encoding: "utf8", timeout: 2000 }
+      );
+    } catch (wpctlError) {
+      try {
+        execFileSync(
+          "pactl",
+          ["set-sink-volume", "@DEFAULT_SINK@", `${volume}%`],
+          { encoding: "utf8", timeout: 2000 }
+        );
+      } catch (pactlError) {
+        throw new Error(
+          `Unable to set system volume with wpctl (${wpctlError}) or pactl (${pactlError})`
+        );
+      }
+    }
+    return this.getMasterVolume();
+  }
+
   public sendMusicCommand(command: "playPause" | "next" | "previous"): void {
     try {
       const listOutput = execFileSync(

@@ -77,6 +77,7 @@ const DEFINITION_SIZE_SEGMENT_TYPES = new Set<SegmentType>([
   SegmentType.NowPlayingControls,
   SegmentType.DiscordMicToggle,
   SegmentType.DiscordCurrentCall,
+  SegmentType.MasterVolume,
 ]);
 
 const METRIC_SEGMENT_TYPES = new Set<SegmentType>([
@@ -97,6 +98,7 @@ const HEADERLESS_SEGMENT_TYPES = new Set<SegmentType>([
   SegmentType.NowPlayingControls,
   SegmentType.DiscordMicToggle,
   SegmentType.DiscordCurrentCall,
+  SegmentType.MasterVolume,
 ]);
 
 const getSegmentCellWidth = (segment: LayoutSegment): number => {
@@ -492,7 +494,9 @@ export function LayoutGrid({
         const canChangeRenderer = Boolean(onSelectRenderer && renderers.length > 1);
         const isDragging = draggingSegmentId === segment.id;
         const isMetricSegment = METRIC_SEGMENT_TYPES.has(segment.type);
-        const isFullBar = isMetricSegment && renderer?.id === "full-bar";
+        const isFullBar =
+          renderer?.id === "full-bar" &&
+          (isMetricSegment || segment.type === SegmentType.MasterVolume);
         const isRegularBar = isMetricSegment && !isFullBar;
 
         return (

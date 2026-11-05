@@ -17,4 +17,5 @@ export enum SegmentType {
   NowPlayingControls = "now-playing-controls",
   DiscordMicToggle = "discord-mic-toggle",
   DiscordCurrentCall = "discord-current-call",
+  MasterVolume = "master-volume",
 }

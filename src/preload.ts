@@ -40,6 +40,10 @@ const api = {
     getGpus: (): Promise<GpuInfo[]> => ipcRenderer.invoke("system:gpus"),
     getMetrics: (): Promise<SystemMetrics> =>
       ipcRenderer.invoke("system:metrics:get"),
+    getMasterVolume: (): Promise<number> =>
+      ipcRenderer.invoke("system:volume:get"),
+    setMasterVolume: (volumePercent: number): Promise<number> =>
+      ipcRenderer.invoke("system:volume:set", volumePercent),
     onMetrics: (callback: (metrics: SystemMetrics) => void): (() => void) => {
       const listener = (_event: Electron.IpcRendererEvent, metrics: SystemMetrics) =>
         callback(metrics);
