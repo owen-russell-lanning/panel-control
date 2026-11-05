@@ -5,7 +5,10 @@ import * as path from "path";
 import * as winston from "winston";
 import { BrowserWindow } from "electron";
 import { CurrentGame, InstalledSteamGame, SteamGame } from "../types";
-import { GameFpsService } from "./game-fps.service";
+import {
+  GameFpsService,
+  GamePerformanceMetrics,
+} from "./game-fps.service";
 import { OsService } from "./os.service";
 import { SettingsService } from "./settings.service";
 
@@ -25,6 +28,9 @@ export class GameService {
     Promise<string | undefined>
   >();
   private readonly fpsService: GameFpsService;
+  private lastBroadcastPerformance:
+    | { gameKey: string; metrics: GamePerformanceMetrics }
+    | undefined;
 
   constructor(
     private readonly osService: OsService,
@@ -79,7 +85,31 @@ export class GameService {
   }
 
   private broadcastCurrentGame(includePerformance: boolean): void {
-    const currentGame = this.detectCurrentGame(includePerformance);
+    let currentGame = this.detectCurrentGame(includePerformance);
+    if (includePerformance) {
+      this.lastBroadcastPerformance = currentGame
+        ? {
+            gameKey: this.getPerformanceGameKey(currentGame),
+            metrics: {
+              fps: currentGame.fps,
+              frameTimeSamples: [...currentGame.frameTimeSamples],
+            },
+          }
+        : undefined;
+    } else if (currentGame) {
+      const gameKey = this.getPerformanceGameKey(currentGame);
+      if (this.lastBroadcastPerformance?.gameKey === gameKey) {
+        currentGame = {
+          ...currentGame,
+          ...this.lastBroadcastPerformance.metrics,
+        };
+      } else {
+        this.lastBroadcastPerformance = undefined;
+      }
+    } else {
+      this.lastBroadcastPerformance = undefined;
+    }
+
     for (const window of BrowserWindow.getAllWindows()) {
       if (!window.isDestroyed()) {
         window.webContents.send("game:current", currentGame);
@@ -89,6 +119,15 @@ export class GameService {
 
   public stop(): void {
     this.fpsService.stop();
+    this.lastBroadcastPerformance = undefined;
+  }
+
+  private getPerformanceGameKey(currentGame: CurrentGame): string {
+    return (
+      currentGame.app.steamAppId ??
+      currentGame.steamGame?.name ??
+      currentGame.app.processName
+    );
   }
 
   public listInstalledSteamGames(): InstalledSteamGame[] {
