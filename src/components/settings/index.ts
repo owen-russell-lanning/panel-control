@@ -5,4 +5,5 @@ export * from "./SettingToggleOptionView";
 export * from "./SettingOptionView";
 export * from "./SettingsSubPageView";
 export * from "./GameSettingsPage";
+export * from "./IntegrationsSettingsPage";
 export * from "./SegmentBackgroundPreview";

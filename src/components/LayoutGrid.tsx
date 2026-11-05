@@ -75,6 +75,8 @@ const DEFINITION_SIZE_SEGMENT_TYPES = new Set<SegmentType>([
   SegmentType.Music,
   SegmentType.MusicControl,
   SegmentType.NowPlayingControls,
+  SegmentType.DiscordMicToggle,
+  SegmentType.DiscordCurrentCall,
 ]);
 
 const METRIC_SEGMENT_TYPES = new Set<SegmentType>([
@@ -93,6 +95,8 @@ const HEADERLESS_SEGMENT_TYPES = new Set<SegmentType>([
   SegmentType.GoToLayout,
   SegmentType.MusicControl,
   SegmentType.NowPlayingControls,
+  SegmentType.DiscordMicToggle,
+  SegmentType.DiscordCurrentCall,
 ]);
 
 const getSegmentCellWidth = (segment: LayoutSegment): number => {

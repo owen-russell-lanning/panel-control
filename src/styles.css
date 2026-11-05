@@ -1688,6 +1688,20 @@ body {
   filter: brightness(1.1);
 }
 
+.music-controls-touch .music-control-button:hover,
+.music-controls-touch .now-playing-controls-button:hover {
+  background: transparent;
+  color: var(--bs-body-color);
+  filter: none;
+}
+
+.music-controls-touch .music-control-button.music-control-play-pause:hover,
+.music-controls-touch
+  .now-playing-controls-button.now-playing-controls-play-pause:hover {
+  background: var(--theme-highlight-color, var(--bs-primary, #0d6efd));
+  color: #ffffff;
+}
+
 .now-playing-controls-widget {
   display: flex;
   flex: 1 1 0;
@@ -1883,6 +1897,174 @@ body {
   filter: brightness(1.1);
 }
 
+.discord-voice-controls {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.discord-voice-icon {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  width: 12px;
+  height: 12px;
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.discord-mic-toggle {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  gap: 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bs-body-color);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  .discord-mic-toggle:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.08);
+  }
+}
+
+.discord-voice-controls-touch .discord-mic-toggle:hover {
+  background: transparent;
+}
+
+.discord-mic-toggle:focus {
+  background: transparent;
+}
+
+.discord-mic-toggle:focus-visible {
+  outline: 2px solid rgba(13, 110, 253, 0.65);
+  outline-offset: -2px;
+}
+
+.discord-mic-toggle:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.discord-mic-toggle:disabled {
+  cursor: wait;
+}
+
+.discord-mic-toggle-muted {
+  color: var(--bs-danger, #dc3545);
+}
+
+.discord-mic-toggle-label {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.discord-current-call {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 14px;
+}
+
+.discord-current-call-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.discord-current-call-icon {
+  flex: 0 0 auto;
+  color: var(--bs-primary);
+}
+
+.discord-current-call-details {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 3px;
+}
+
+.discord-current-call-title,
+.discord-current-call-participants {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.discord-current-call-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.discord-current-call-participants {
+  color: var(--bs-secondary-color);
+  font-size: 0.72rem;
+}
+
+.integration-card,
+.integration-card-details,
+.integration-status-actions {
+  display: flex;
+  align-items: center;
+}
+
+.integration-card {
+  justify-content: space-between;
+  gap: 20px;
+  padding: 12px 0;
+}
+
+.integration-card-details {
+  min-width: 0;
+  gap: 14px;
+}
+
+.integration-card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--bs-body-color);
+}
+
+.integration-status-actions {
+  flex: 0 0 auto;
+  gap: 12px;
+}
+
+.integration-status {
+  color: var(--bs-secondary-color);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.integration-status-enabled {
+  color: var(--bs-success, #198754);
+}
 
 .music-widget-status-badge {
   display: inline-flex;

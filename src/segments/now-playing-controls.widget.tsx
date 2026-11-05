@@ -20,6 +20,7 @@ export function NowPlayingControlsWidget(): React.JSX.Element {
   const track = useAppSelector((state) => state.music.currentTrack);
   const [failedArtworkUrl, setFailedArtworkUrl] = useState<string | null>(null);
   const [isTitleOverflowing, setIsTitleOverflowing] = useState(false);
+  const [touchInputActive, setTouchInputActive] = useState(false);
   const titleMeasurementRef = useRef<HTMLSpanElement>(null);
   const isPlaying = track?.playbackStatus === "Playing";
   const hasArtwork = Boolean(
@@ -71,7 +72,19 @@ export function NowPlayingControlsWidget(): React.JSX.Element {
   };
 
   return (
-    <div className="now-playing-controls-widget">
+    <div
+      className={`now-playing-controls-widget ${
+        touchInputActive ? "music-controls-touch" : ""
+      }`}
+      onPointerDown={(event) =>
+        setTouchInputActive(event.pointerType === "touch")
+      }
+      onPointerMove={(event) => {
+        if (event.pointerType === "mouse" && touchInputActive) {
+          setTouchInputActive(false);
+        }
+      }}
+    >
       <div className="now-playing-controls-track">
         {hasArtwork ? (
           <img

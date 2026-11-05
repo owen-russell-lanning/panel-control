@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo } from "react";
-import { ChevronRight, Controller, Display, Palette, Sliders } from "react-bootstrap-icons";
+import { ChevronRight, Controller, Display, Link45deg, Palette, Sliders } from "react-bootstrap-icons";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { loadDisplays, setActiveSubPage, updateSettings } from "../store";
 import { SettingsSubPage } from "../types";
-import { GameSettingsPage, SegmentBackgroundPreview, SettingsSubPageView } from "../components/settings";
+import { GameSettingsPage, IntegrationsSettingsPage, SegmentBackgroundPreview, SettingsSubPageView } from "../components/settings";
 import { PageHeader } from "../components/PageHeader";
 import { DEFAULT_HIGHLIGHT_COLOR } from "../utils/color.util";
 import {
@@ -105,6 +105,13 @@ export function SettingsPage(): React.JSX.Element {
         ],
       },
       {
+        id: "integrations",
+        title: "Integrations",
+        description: "Connect external services and devices",
+        icon: <Link45deg size={18} />,
+        options: [],
+      },
+      {
         id: "advanced",
         title: "Advanced",
         description: "Developer flags and experimental configurations",
@@ -156,16 +163,25 @@ export function SettingsPage(): React.JSX.Element {
 
   const activeSubPage = subPages.find((p) => p.id === activeSubPageId);
   const isGameSettingsOpen = activeSubPageId === "games";
+  const isIntegrationsSettingsOpen = activeSubPageId === "integrations";
   const isSubPageOpen = Boolean(activeSubPage) || isGameSettingsOpen;
 
   return (
     <div className="container-fluid p-4">
       <div className="page-container">
         <PageHeader
-          title={isGameSettingsOpen ? "Game Monitoring" : "Settings"}
+          title={
+            isGameSettingsOpen
+              ? "Game Monitoring"
+              : isIntegrationsSettingsOpen
+                ? "Integrations"
+                : "Settings"
+          }
           subtitle={
             isGameSettingsOpen
               ? "Configure per-game monitoring"
+              : isIntegrationsSettingsOpen
+                ? "Manage connected services"
               : activeSubPage
                 ? `${activeSubPage.title} Settings — ${activeSubPage.description}`
               : undefined
@@ -174,6 +190,8 @@ export function SettingsPage(): React.JSX.Element {
         />
         {isGameSettingsOpen ? (
           <GameSettingsPage />
+        ) : isIntegrationsSettingsOpen ? (
+          <IntegrationsSettingsPage />
         ) : activeSubPage ? (
           <SettingsSubPageView subPage={activeSubPage} />
         ) : (

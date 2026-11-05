@@ -8,6 +8,9 @@ import { Services } from "./services";
 let services: Services | undefined;
 let tray: Tray | undefined;
 let mainWindow: BrowserWindow | undefined;
+let discordAuthWindow: BrowserWindow | undefined;
+let discordAuthWindowCompletion: Promise<void> | undefined;
+let resolveDiscordAuthWindowCompletion: (() => void) | undefined;
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
 if (!hasSingleInstanceLock) {
@@ -146,6 +149,122 @@ app.whenReady().then(async () => {
     senderWindow.hide();
   });
 
+  ipcMain.handle("discord-mic:auth-window:open", async (event) => {
+    const parent = BrowserWindow.fromWebContents(event.sender);
+    if (!parent || parent.isDestroyed()) {
+      throw new Error("Unable to open Discord authorization dialog");
+    }
+    if (discordAuthWindow && !discordAuthWindow.isDestroyed()) {
+      discordAuthWindow.focus();
+      await discordAuthWindowCompletion;
+      return;
+    }
+
+    const authWindow = new BrowserWindow({
+      width: 460,
+      height: 420,
+      parent,
+      modal: true,
+      show: false,
+      focusable: true,
+      resizable: false,
+      minimizable: false,
+      maximizable: false,
+      autoHideMenuBar: true,
+      title: "Connect Discord",
+      webPreferences: {
+        preload: path.join(__dirname, "discord-auth-preload.js"),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+      },
+    });
+    discordAuthWindow = authWindow;
+    discordAuthWindowCompletion = new Promise<void>((resolve) => {
+      resolveDiscordAuthWindowCompletion = resolve;
+    });
+    authWindow.setMenu(null);
+    authWindow.once("ready-to-show", () => authWindow.show());
+    authWindow.on("closed", () => {
+      if (discordAuthWindow === authWindow) {
+        discordAuthWindow = undefined;
+        discordAuthWindowCompletion = undefined;
+      }
+      resolveDiscordAuthWindowCompletion?.();
+      resolveDiscordAuthWindowCompletion = undefined;
+    });
+    const authPage = `<!doctype html>
+      <html lang="en">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Connect Discord</title>
+        <style>
+          :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+          body { margin: 0; padding: 28px; background: #0e0e12; color: #e6edf3; }
+          h1 { margin: 0 0 16px; font-size: 1.35rem; }
+          p { color: #aab3bd; line-height: 1.5; }
+          label { display: block; margin: 20px 0 8px; }
+          input { box-sizing: border-box; width: 100%; padding: 12px; border: 1px solid #444; border-radius: 6px; background: #17171c; color: inherit; font: inherit; user-select: text; }
+          .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+          button { padding: 10px 16px; border: 0; border-radius: 6px; color: inherit; font: inherit; cursor: pointer; }
+          button[type=submit] { background: #3584e4; }
+          button[type=button] { background: #303038; }
+          button:disabled { opacity: .6; cursor: wait; }
+          #error { color: #ff7b72; }
+        </style>
+      </head>
+      <body>
+        <h1>Connect Discord</h1>
+        <p>Enter your Discord application client secret. It is stored encrypted on this device and used only for Discord authorization.</p>
+        <p>If your app is not approved for RPC, add your Discord account as a tester in the Developer Portal.</p>
+        <p>In the Developer Portal, add this OAuth2 redirect URL exactly: <code>http://127.0.0.1</code></p>
+        <form id="form">
+          <label for="secret">Application client secret</label>
+          <input id="secret" type="password" autocomplete="off" required autofocus>
+          <p id="error" role="alert"></p>
+          <div class="actions">
+            <button type="button" id="cancel">Cancel</button>
+            <button type="submit" id="submit">Authorize</button>
+          </div>
+        </form>
+        <script>
+          const form = document.getElementById("form");
+          const input = document.getElementById("secret");
+          const submit = document.getElementById("submit");
+          const error = document.getElementById("error");
+          document.getElementById("cancel").addEventListener("click", () => window.discordAuth.close());
+          form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            submit.disabled = true;
+            submit.textContent = "Waiting for Discord...";
+            error.textContent = "";
+            try {
+              await window.discordAuth.authorize(input.value);
+              window.discordAuth.close();
+            } catch (reason) {
+              error.textContent = reason instanceof Error ? reason.message : String(reason);
+              submit.disabled = false;
+              submit.textContent = "Retry";
+            }
+          });
+          window.addEventListener("DOMContentLoaded", () => input.focus());
+        </script>
+      </body>
+      </html>`;
+    try {
+      await authWindow.loadURL(
+        `data:text/html;charset=utf-8,${encodeURIComponent(authPage)}`
+      );
+    } catch (error) {
+      if (!authWindow.isDestroyed()) {
+        authWindow.close();
+      }
+      throw error;
+    }
+    await discordAuthWindowCompletion;
+  });
+
   ipcMain.handle("desktop-background:get", () => {
     const backgroundPath = getServices().os.getDesktopBackgroundPath();
     if (!backgroundPath) {
@@ -198,6 +317,54 @@ app.whenReady().then(async () => {
       getServices().music.sendCommand(command);
     }
   );
+
+  ipcMain.handle("discord-mic:state:get", () => {
+    return getServices().discordMic.getVoiceState();
+  });
+
+  ipcMain.handle("discord-mic:status:get", () => {
+    return getServices().discordMic.getIntegrationStatus();
+  });
+
+  ipcMain.handle("discord-mic:call:get", () => {
+    return getServices().discordMic.getCurrentCall();
+  });
+
+  ipcMain.handle("discord-mic:authorize", (event, clientSecret: unknown) => {
+    if (
+      !discordAuthWindow ||
+      discordAuthWindow.isDestroyed() ||
+      event.sender !== discordAuthWindow.webContents
+    ) {
+      throw new Error("Discord authorization must use the native dialog");
+    }
+    if (typeof clientSecret !== "string" || clientSecret.length > 256) {
+      throw new TypeError("Invalid Discord application client secret");
+    }
+    return getServices().discordMic.authorize(clientSecret);
+  });
+
+  ipcMain.on("discord-mic:auth-window:close", (event) => {
+    if (
+      discordAuthWindow &&
+      !discordAuthWindow.isDestroyed() &&
+      event.sender === discordAuthWindow.webContents
+    ) {
+      discordAuthWindow.close();
+    }
+  });
+
+  ipcMain.handle("discord-mic:disconnect", () => {
+    getServices().discordMic.disconnect();
+  });
+
+  ipcMain.handle("discord-mic:toggle", () => {
+    return getServices().discordMic.toggleMicrophone();
+  });
+
+  ipcMain.handle("discord-mic:deafen:toggle", () => {
+    return getServices().discordMic.toggleDeafen();
+  });
 
   ipcMain.handle("game:steam:list", () => {
     return getServices().game.listInstalledSteamGames();
@@ -270,4 +437,5 @@ app.on("before-quit", () => {
   tray?.destroy();
   tray = undefined;
   services?.game.stop();
+  services?.discordMic.stop();
 });

@@ -6,6 +6,7 @@ import {
 import { Constructor, SegmentType } from "../types";
 import { clampSystemInfoPollSeconds, createChildLogger } from "../utils";
 import { DisplayService } from "./display.service";
+import { DiscordMicService } from "./discord-mic.service";
 import { GameService } from "./game.service";
 import { LayoutsService } from "./layouts.service";
 import { MusicService } from "./music.service";
@@ -23,6 +24,7 @@ export class Services {
   public readonly os: OsService;
   public readonly game: GameService;
   public readonly music: MusicService;
+  public readonly discordMic: DiscordMicService;
   public readonly systemMetrics: SystemMetricsService;
   public readonly selfMetrics: SelfMetricsService;
   public readonly pollRegistry: PollRegistry;
@@ -62,6 +64,10 @@ export class Services {
     this.music = new MusicService(
       this.os,
       this.createLogger(MusicService)
+    );
+
+    this.discordMic = new DiscordMicService(
+      this.createLogger(DiscordMicService)
     );
 
     this.systemMetrics = new SystemMetricsService(

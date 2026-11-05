@@ -96,6 +96,22 @@ const api = {
       return () => ipcRenderer.removeListener("music:current", listener);
     },
   },
+  discordMic: {
+    getState: (): Promise<{ muted: boolean; deafened: boolean } | undefined> =>
+      ipcRenderer.invoke("discord-mic:state:get"),
+    getStatus: (): Promise<boolean> =>
+      ipcRenderer.invoke("discord-mic:status:get"),
+    getCurrentCall: (): Promise<
+      { channelName: string; participantCount?: number } | null | undefined
+    > => ipcRenderer.invoke("discord-mic:call:get"),
+    openAuthorizationDialog: (): Promise<void> =>
+      ipcRenderer.invoke("discord-mic:auth-window:open"),
+    toggle: (): Promise<boolean> => ipcRenderer.invoke("discord-mic:toggle"),
+    toggleDeafen: (): Promise<boolean> =>
+      ipcRenderer.invoke("discord-mic:deafen:toggle"),
+    disconnect: (): Promise<void> =>
+      ipcRenderer.invoke("discord-mic:disconnect"),
+  },
   poll: {
     setActiveSegmentTypes: (types: string[]): Promise<void> =>
       ipcRenderer.invoke("poll:active-segment-types", types),

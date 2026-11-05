@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { PauseFill, PlayFill, SkipEndFill, SkipStartFill } from "react-bootstrap-icons";
 import { togglePlaybackStatusOptimistic } from "../store";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
@@ -6,6 +6,7 @@ import { useAppDispatch, useAppSelector } from "../store/hooks";
 export function MusicControlWidget(): React.JSX.Element {
   const dispatch = useAppDispatch();
   const track = useAppSelector((state) => state.music.currentTrack);
+  const [touchInputActive, setTouchInputActive] = useState(false);
   const isPlaying = track?.playbackStatus === "Playing";
 
   const handleCommand = (
@@ -20,7 +21,19 @@ export function MusicControlWidget(): React.JSX.Element {
   };
 
   return (
-    <div className="music-control-widget">
+    <div
+      className={`music-control-widget ${
+        touchInputActive ? "music-controls-touch" : ""
+      }`}
+      onPointerDown={(event) =>
+        setTouchInputActive(event.pointerType === "touch")
+      }
+      onPointerMove={(event) => {
+        if (event.pointerType === "mouse" && touchInputActive) {
+          setTouchInputActive(false);
+        }
+      }}
+    >
       <button
         type="button"
         className="music-control-button"
