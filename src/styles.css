@@ -713,7 +713,7 @@ body {
   }
 }
 
-.page-fill > :not(.layout-background-transition) {
+.page-fill > :not(.layout-background-transition):not(.dialog-backdrop) {
   position: relative;
   z-index: 1;
 }

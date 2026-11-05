@@ -1,10 +1,10 @@
 import React, { useState } from "react";
-import { Check2, Image, Plus, Star, Trash } from "react-bootstrap-icons";
+import { Check2, Image, Palette, Plus, Star, Trash } from "react-bootstrap-icons";
 import { PageHeader } from "../components/PageHeader";
 import { AddSegmentDialog } from "../components/AddSegmentDialog";
 import { ConfirmDialog } from "../components/ConfirmDialog";
-import { LayoutBackgroundTransition } from "../components/LayoutBackgroundTransition";
 import { LayoutBackgroundDialog } from "../components/LayoutBackgroundDialog";
+import { LayoutThemeDialog } from "../components/LayoutThemeDialog";
 import { SegmentRendererDialog } from "../components/SegmentRendererDialog";
 import { LayoutGrid } from "../components/LayoutGrid";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
@@ -25,7 +25,6 @@ import {
 import { DiskSelectionDialog } from "../components/DiskSelectionDialog";
 import { GpuSelectionDialog } from "../components/GpuSelectionDialog";
 import { LayoutSelectionDialog } from "../components/LayoutSelectionDialog";
-import { getLayoutBackgroundStyle } from "../utils/layout-background.util";
 
 const createSegmentId = (): string =>
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -51,15 +50,6 @@ export function LayoutEditorPage(): React.JSX.Element {
   const mainLayoutId = useAppSelector(
     (state) => state.settings.settings.mainLayoutId
   );
-  const useDesktopBackground = useAppSelector(
-    (state) => state.settings.settings.theme?.useDesktopBackground
-  );
-  const desktopBackground = useAppSelector(
-    (state) => state.ui.desktopBackground
-  );
-  const currentGameArtwork = useAppSelector(
-    (state) => state.game.currentGameBackgroundArtwork
-  );
   const [name, setName] = useState(editingLayout?.name ?? "New layout");
 
   useActiveSegmentTypes(
@@ -68,6 +58,7 @@ export function LayoutEditorPage(): React.JSX.Element {
   );
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isBackgroundDialogOpen, setIsBackgroundDialogOpen] = useState(false);
+  const [isThemeDialogOpen, setIsThemeDialogOpen] = useState(false);
   const [segmentToRemove, setSegmentToRemove] =
     useState<LayoutSegment | null>(null);
   const [segmentToConfigure, setSegmentToConfigure] =
@@ -81,13 +72,6 @@ export function LayoutEditorPage(): React.JSX.Element {
   const segmentToConfigureDefinition = segmentToConfigure
     ? getSegmentDefinition(segmentToConfigure.type)
     : undefined;
-  const backgroundStyle = getLayoutBackgroundStyle(
-    editingLayout?.background,
-    useDesktopBackground,
-    desktopBackground,
-    currentGameArtwork
-  );
-
   const handleSelectBackground = (
     background: LayoutBackground | undefined
   ) => {
@@ -96,6 +80,21 @@ export function LayoutEditorPage(): React.JSX.Element {
     }
     dispatch(saveLayout({ ...editingLayout, background }));
     setIsBackgroundDialogOpen(false);
+  };
+
+  const handleChangeDynamicHighlightColor = (enabled: boolean) => {
+    if (!editingLayout) {
+      return;
+    }
+    dispatch(
+      saveLayout({
+        ...editingLayout,
+        theme: {
+          ...editingLayout.theme,
+          dynamicHighlightColor: enabled,
+        },
+      })
+    );
   };
 
   const handleBack = () => {
@@ -243,10 +242,7 @@ export function LayoutEditorPage(): React.JSX.Element {
   };
 
   return (
-    <div
-      className="container-fluid p-4 page-fill"
-    >
-      <LayoutBackgroundTransition style={backgroundStyle} />
+    <div className="container-fluid p-4 page-fill">
       <PageHeader
         onBack={handleBack}
         title={
@@ -295,6 +291,15 @@ export function LayoutEditorPage(): React.JSX.Element {
           type="button"
           className="page-action-btn"
           disabled={!editingLayout}
+          onClick={() => setIsThemeDialogOpen(true)}
+        >
+          <Palette size={16} />
+          Layout theme
+        </button>
+        <button
+          type="button"
+          className="page-action-btn"
+          disabled={!editingLayout}
           onClick={() => setIsDeleteConfirmOpen(true)}
         >
           <Trash size={16} />
@@ -318,6 +323,15 @@ export function LayoutEditorPage(): React.JSX.Element {
           background={editingLayout.background}
           onSelect={handleSelectBackground}
           onClose={() => setIsBackgroundDialogOpen(false)}
+        />
+      )}
+      {isThemeDialogOpen && editingLayout && (
+        <LayoutThemeDialog
+          dynamicHighlightColor={
+            editingLayout.theme?.dynamicHighlightColor ?? false
+          }
+          onChangeDynamicHighlightColor={handleChangeDynamicHighlightColor}
+          onClose={() => setIsThemeDialogOpen(false)}
         />
       )}
       {diskSegmentToAdd && (

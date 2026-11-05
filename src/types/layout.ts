@@ -2,6 +2,10 @@ import { SegmentType } from "./segment-type";
 
 export type LayoutBackground = "current-game";
 
+export interface LayoutThemeSettings {
+  dynamicHighlightColor?: boolean;
+}
+
 export interface LayoutSegment {
   id: string;
   type: SegmentType;
@@ -21,4 +25,5 @@ export interface Layout {
   name: string;
   segments: LayoutSegment[];
   background?: LayoutBackground;
+  theme?: LayoutThemeSettings;
 }

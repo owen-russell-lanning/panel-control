@@ -1,15 +1,10 @@
 import React, { useEffect, useRef } from "react";
 import { ArcElement, Chart, DoughnutController, Tooltip } from "chart.js";
+import { useAccentColor } from "../hooks/use-accent-color";
 
 Chart.register(DoughnutController, ArcElement, Tooltip);
 
 const TRACK_COLOR = "rgba(255, 255, 255, 0.08)";
-
-const getAccentColor = (): string =>
-  getComputedStyle(document.documentElement)
-    .getPropertyValue("--bs-primary")
-    .trim() ||
-  "#0d6efd";
 
 interface Props {
   value: number | null;
@@ -28,6 +23,7 @@ export function UsageGauge({
 }: Props): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const chartRef = useRef<Chart<"doughnut"> | undefined>(undefined);
+  const accentColor = useAccentColor(canvasRef);
   const clamped = value === null ? 0 : Math.max(0, Math.min(100, value));
   const labelValue = displayValue ?? value;
   const label =
@@ -43,7 +39,7 @@ export function UsageGauge({
         datasets: [
           {
             data: [clamped, 100 - clamped],
-            backgroundColor: [getAccentColor(), TRACK_COLOR],
+            backgroundColor: [accentColor, TRACK_COLOR],
             borderWidth: 0,
           },
         ],
@@ -68,6 +64,15 @@ export function UsageGauge({
       chartRef.current = undefined;
     };
   }, []);
+
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) {
+      return;
+    }
+    chart.data.datasets[0].backgroundColor = [accentColor, TRACK_COLOR];
+    chart.update("none");
+  }, [accentColor]);
 
   useEffect(() => {
     const chart = chartRef.current;

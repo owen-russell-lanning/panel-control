@@ -9,6 +9,7 @@ import {
   Tooltip,
 } from "chart.js";
 import { useAppSelector } from "../store/hooks";
+import { useAccentColor } from "../hooks/use-accent-color";
 
 Chart.register(
   CategoryScale,
@@ -21,20 +22,13 @@ Chart.register(
 
 const EMPTY_SAMPLES: number[] = [];
 
-function getAccentColor(): string {
-  return (
-    getComputedStyle(document.documentElement)
-      .getPropertyValue("--bs-primary")
-      .trim() || "#0d6efd"
-  );
-}
-
 export function GameFrameTimeWidget(): React.JSX.Element {
   const frameTimeSamples = useAppSelector(
     (state) => state.game.currentGame?.frameTimeSamples ?? EMPTY_SAMPLES
   );
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const chartRef = useRef<Chart<"line"> | undefined>(undefined);
+  const accentColor = useAccentColor(canvasRef);
   const latestFrameTime = frameTimeSamples.at(-1);
 
   useEffect(() => {
@@ -49,7 +43,7 @@ export function GameFrameTimeWidget(): React.JSX.Element {
         datasets: [
           {
             data: [],
-            borderColor: getAccentColor(),
+            borderColor: accentColor,
             borderWidth: 2,
             pointRadius: 0,
             tension: 0.2,
@@ -81,6 +75,15 @@ export function GameFrameTimeWidget(): React.JSX.Element {
       chartRef.current = undefined;
     };
   }, []);
+
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) {
+      return;
+    }
+    chart.data.datasets[0].borderColor = accentColor;
+    chart.update("none");
+  }, [accentColor]);
 
   useEffect(() => {
     const chart = chartRef.current;

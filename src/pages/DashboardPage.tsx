@@ -6,7 +6,11 @@ import { LayoutBackgroundTransition } from "../components/LayoutBackgroundTransi
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { goBackLayout, loadLayouts } from "../store";
 import { useActiveSegmentTypes } from "../segments";
-import { getLayoutBackgroundStyle } from "../utils/layout-background.util";
+import {
+  getLayoutBackgroundImage,
+  getLayoutBackgroundStyle,
+} from "../utils/layout-background.util";
+import { getImageHighlightColor, hexToRgbTriplet } from "../utils/color.util";
 
 export function DashboardPage(): React.JSX.Element {
   const dispatch = useAppDispatch();
@@ -36,6 +40,21 @@ export function DashboardPage(): React.JSX.Element {
   const currentGameArtwork = useAppSelector(
     (state) => state.game.currentGameBackgroundArtwork
   );
+  const [backgroundHighlight, setBackgroundHighlight] = useState<{
+    image: string;
+    color: string;
+  }>();
+
+  const backgroundImage = getLayoutBackgroundImage(
+    mainLayout?.background,
+    useDesktopBackground,
+    desktopBackground,
+    currentGameArtwork
+  );
+  const useDynamicHighlightColor =
+    mainLayout?.theme?.dynamicHighlightColor === true &&
+    mainLayout.background === "current-game" &&
+    Boolean(currentGameArtwork);
 
   const backgroundStyle = getLayoutBackgroundStyle(
     mainLayout?.background,
@@ -43,6 +62,44 @@ export function DashboardPage(): React.JSX.Element {
     desktopBackground,
     currentGameArtwork
   );
+
+  useEffect(() => {
+    if (!useDynamicHighlightColor || !backgroundImage) {
+      setBackgroundHighlight(undefined);
+      return;
+    }
+
+    let active = true;
+    void getImageHighlightColor(backgroundImage).then(
+      (color) => {
+        if (active) {
+          setBackgroundHighlight({ image: backgroundImage, color });
+        }
+      },
+      (error: unknown) => {
+        console.error("Failed to get highlight color from layout background:", error);
+        if (active) {
+          setBackgroundHighlight(undefined);
+        }
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, [backgroundImage, useDynamicHighlightColor]);
+
+  const resolvedHighlightColor =
+    backgroundImage === backgroundHighlight?.image
+      ? backgroundHighlight?.color
+      : undefined;
+  const highlightStyle: React.CSSProperties =
+    useDynamicHighlightColor && resolvedHighlightColor
+      ? ({
+          "--bs-primary": resolvedHighlightColor,
+          "--bs-primary-rgb": hexToRgbTriplet(resolvedHighlightColor),
+          "--theme-highlight-color": resolvedHighlightColor,
+        } as React.CSSProperties)
+      : {};
 
   useActiveSegmentTypes(
     mainLayout?.segments,
@@ -179,6 +236,7 @@ export function DashboardPage(): React.JSX.Element {
       className={`container-fluid ${
         isDashboardFullscreen ? "p-0" : "p-4"
       } page-fill`}
+      style={highlightStyle}
     >
       <LayoutBackgroundTransition style={backgroundStyle} />
       {!isDashboardFullscreen && (
