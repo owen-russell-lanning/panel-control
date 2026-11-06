@@ -12,7 +12,7 @@ import {
 import { CpuInfo, MemoryInfo, OsService } from "./os.service";
 
 export class RemoteOsService implements OsService {
-  public readonly isRemote = true;
+  public readonly isRemote: boolean;
   private readonly baseUrl: string;
 
   constructor(
@@ -32,6 +32,12 @@ export class RemoteOsService implements OsService {
       );
     }
     this.baseUrl = parsedUrl.toString().replace(/\/$/, "");
+    const hostname = parsedUrl.hostname.replace(/^\[|\]$/g, "");
+    this.isRemote = !(
+      hostname === "localhost" ||
+      hostname === "::1" ||
+      /^127\./.test(hostname)
+    );
   }
 
   public getCpuInfo(): Promise<CpuInfo> {

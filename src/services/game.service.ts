@@ -16,7 +16,6 @@ import {
 } from "./game-fps.service";
 import { OsService } from "./os.service";
 import { SettingsService } from "./settings.service";
-import { getInstalledSteamGameInstalls } from "./steam-game-install.service";
 
 export class GameService {
   private steamInstalls: SteamGameInstall[] | undefined;
@@ -219,28 +218,19 @@ export class GameService {
       }
     }
 
-    if (this.osService.isRemote) {
-      const runningSteamApp = await this.osService.getRunningSteamGame();
-      if (runningSteamApp?.steamAppId) {
-        const steamGame = await this.findSteamGame(
-          runningSteamApp.executablePath,
-          runningSteamApp.steamAppId
-        );
-        if (steamGame) {
-          return this.createCurrentGame(runningSteamApp, steamGame, includeFps);
-        }
+    const runningSteamApp = await this.osService.getRunningSteamGame();
+    if (runningSteamApp?.steamAppId) {
+      const steamGame = await this.findSteamGame(
+        runningSteamApp.executablePath,
+        runningSteamApp.steamAppId
+      );
+      if (steamGame) {
+        return this.createCurrentGame(runningSteamApp, steamGame, includeFps);
       }
     }
 
-    const runningSteamGame =
-      process.platform === "linux" && !this.osService.isRemote
-        ? this.findRunningSteamGame(includeFps)
-        : null;
-    if (!runningSteamGame && includeFps) {
-      this.fpsService.stop();
-    }
+    this.fpsService.stop();
     return (
-      runningSteamGame ??
       (app
         ? { app, steamGame: null, fps: null, frameTimeSamples: [] }
         : null)
@@ -276,160 +266,6 @@ export class GameService {
     return null;
   }
 
-  private findLocalSteamGame(executablePath: string): SteamGame | null {
-    const normalizedExecutablePath = this.normalizePath(executablePath);
-    const install = this.getSteamInstalls().find(({ path: installPath }) =>
-      normalizedExecutablePath.startsWith(
-        `${this.normalizePath(installPath)}${path.sep}`
-      )
-    );
-    return install ? { appId: install.appId, name: install.name } : null;
-  }
-
-  private findRunningSteamGame(includeFps: boolean): CurrentGame | null {
-    const installs = this.getSteamInstalls();
-    if (installs.length === 0) {
-      return null;
-    }
-
-    const installsById = new Map(
-      installs.map((install) => [install.appId, install])
-    );
-    let processIds: string[];
-    try {
-      processIds = fs.readdirSync("/proc");
-    } catch (error) {
-      this.logger.debug(`Unable to enumerate running processes: ${error}`);
-      return null;
-    }
-
-    for (const processIdText of processIds) {
-      if (!/^\d+$/.test(processIdText)) {
-        continue;
-      }
-      const processPath = `/proc/${processIdText}`;
-      let executablePath: string;
-      try {
-        executablePath = fs.readlinkSync(path.join(processPath, "exe"));
-      } catch {
-        continue;
-      }
-
-      const pathMatch = this.findLocalSteamGame(executablePath);
-      let steamAppId: string | undefined;
-      try {
-        const environment = fs
-          .readFileSync(path.join(processPath, "environ"))
-          .toString("utf-8");
-        steamAppId = environment
-          .split("\0")
-          .map((entry) =>
-            /^(?:STEAM_COMPAT_APP_ID|SteamAppId|SteamGameId)=(\d+)$/.exec(
-              entry
-            )?.[1]
-          )
-          .find((appId) => appId && installsById.has(appId));
-      } catch {
-        if (!pathMatch) {
-          continue;
-        }
-      }
-
-      if (pathMatch && steamAppId && pathMatch.appId !== steamAppId) {
-        continue;
-      }
-
-      const install = pathMatch
-        ? installsById.get(pathMatch.appId)
-        : steamAppId
-          ? installsById.get(steamAppId)
-          : undefined;
-      if (!install) {
-        continue;
-      }
-
-      let processName = path.basename(executablePath);
-      if (!pathMatch) {
-        const gameProcessName = this.findGameExecutableProcessName(
-          install.path,
-          processPath
-        );
-        if (!gameProcessName) {
-          continue;
-        }
-        processName = gameProcessName;
-      }
-
-      const currentGame = this.createCurrentGame(
-        {
-          processId: Number(processIdText),
-          processName,
-          executablePath,
-          windowTitle: "",
-          steamAppId: steamAppId ?? install.appId,
-        },
-        { appId: install.appId, name: install.name },
-        includeFps
-      );
-      return currentGame;
-    }
-
-    return null;
-  }
-
-  private findGameExecutableProcessName(
-    installPath: string,
-    processPath: string
-  ): string | null {
-    let processNames: string[];
-    try {
-      processNames = [
-        fs.readFileSync(path.join(processPath, "comm"), "utf-8").trim(),
-      ];
-    } catch (error) {
-      this.logger.debug(
-        `Unable to read game process name in ${processPath}: ${error}`
-      );
-      return null;
-    }
-
-    try {
-      processNames.push(
-        ...fs
-          .readFileSync(path.join(processPath, "cmdline"))
-          .toString("utf-8")
-          .split("\0")
-      );
-    } catch (error) {
-      this.logger.debug(
-        `Unable to read game process command line in ${processPath}: ${error}`
-      );
-    }
-
-    processNames = processNames
-      .filter(Boolean)
-      .map((processName) =>
-        path.posix.basename(processName.replace(/\\/g, "/")).toLowerCase()
-      );
-
-    try {
-      return (
-        fs
-          .readdirSync(installPath, { withFileTypes: true })
-          .find(
-            (entry) =>
-              entry.isFile() &&
-              processNames.includes(entry.name.toLowerCase())
-          )?.name ?? null
-      );
-    } catch (error) {
-      this.logger.debug(
-        `Unable to verify game executable in ${installPath}: ${error}`
-      );
-      return null;
-    }
-  }
-
   private createCurrentGame(
     app: CurrentGame["app"],
     steamGame: SteamGame,
@@ -461,9 +297,6 @@ export class GameService {
     if (this.steamInstalls && Date.now() < this.steamInstallsExpiresAt) {
       return Promise.resolve(this.steamInstalls);
     }
-    if (!this.osService.isRemote) {
-      return Promise.resolve(this.getSteamInstalls());
-    }
     return Promise.resolve(this.osService.getSteamGameInstalls()).then(
       (installs) => {
         this.steamInstalls = installs;
@@ -471,16 +304,6 @@ export class GameService {
         return installs;
       }
     );
-  }
-
-  private getSteamInstalls(): SteamGameInstall[] {
-    if (this.steamInstalls && Date.now() < this.steamInstallsExpiresAt) {
-      return this.steamInstalls;
-    }
-
-    this.steamInstalls = getInstalledSteamGameInstalls(this.logger);
-    this.steamInstallsExpiresAt = Date.now() + 30_000;
-    return this.steamInstalls;
   }
 
   private getSteamGameIconDataUrl(appId: string): string | undefined {
@@ -723,13 +546,4 @@ export class GameService {
     return [...paths];
   }
 
-  private normalizePath(value: string): string {
-    let normalized = path.resolve(value.replace(/ \(deleted\)$/, ""));
-    try {
-      normalized = fs.realpathSync.native(normalized);
-    } catch {
-      normalized = path.resolve(value.replace(/ \(deleted\)$/, ""));
-    }
-    return process.platform === "win32" ? normalized.toLowerCase() : normalized;
-  }
 }

@@ -10,9 +10,9 @@ import {
   SteamGameInstall,
 } from "../types";
 import { createChildLogger } from "../utils";
-import { ArchOsService } from "./arch-os.service";
 import { RemoteOsService } from "./remote-os.service";
-import { WindowsOsService } from "./windows-os.service";
+
+export const DEFAULT_OS_HOST_URL = "http://127.0.0.1:41837";
 
 export type OsResult<T> = T | Promise<T>;
 
@@ -62,21 +62,8 @@ export interface MemoryInfo {
 export function createOsService(parentLogger: winston.Logger): OsService {
   const configuredRemoteHostUrl =
     process.env.PANEL_CONTROL_REMOTE_OS_URL?.trim();
-  if (configuredRemoteHostUrl) {
-    return new RemoteOsService(
-      configuredRemoteHostUrl,
-      createChildLogger(parentLogger, RemoteOsService)
-    );
-  }
-
-  switch (process.platform) {
-    case "linux":
-      return new ArchOsService(createChildLogger(parentLogger, ArchOsService));
-    case "win32":
-      return new WindowsOsService(
-        createChildLogger(parentLogger, WindowsOsService)
-      );
-    default:
-      throw new Error(`Unsupported platform: ${process.platform}`);
-  }
+  return new RemoteOsService(
+    configuredRemoteHostUrl || DEFAULT_OS_HOST_URL,
+    createChildLogger(parentLogger, RemoteOsService)
+  );
 }

@@ -301,7 +301,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .init();
 
     let bind_address: SocketAddr = env::var("PANEL_CONTROL_OS_HOST_BIND")
-        .unwrap_or_else(|_| "127.0.0.1:8787".into())
+        .unwrap_or_else(|_| "127.0.0.1:41837".into())
         .parse()?;
     if !bind_address.ip().is_loopback() {
         warn!(
@@ -311,7 +311,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     #[cfg(target_os = "linux")]
     let backend: Arc<dyn OsBackend> = Arc::new(platform::arch::ArchBackend::new());
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "windows")]
+    let backend: Arc<dyn OsBackend> = Arc::new(platform::windows::WindowsBackend);
+    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
     return Err("No OS backend is implemented for this platform".into());
     let state = Arc::new(HostState { backend });
     let app = Router::new()
@@ -346,7 +348,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_state(state);
 
     let listener = tokio::net::TcpListener::bind(bind_address).await?;
-    info!("Arch OS host listening on {}", listener.local_addr()?);
+    info!("OS host listening on {}", listener.local_addr()?);
     axum::serve(listener, app)
         .with_graceful_shutdown(async {
             let _ = tokio::signal::ctrl_c().await;

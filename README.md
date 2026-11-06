@@ -27,29 +27,38 @@ The segment displays “Unavailable” when the FPS tool is missing, logging is 
 
 ## Remote OS host
 
-The optional Rust host exposes the OS service API from an Arch Linux desktop. Its `OsBackend` trait separates the HTTP protocol from platform-specific operations so a Windows backend can be added without changing the protocol. Start it as the logged-in desktop user so Steam, audio, and desktop-session features can access that user's files and D-Bus session.
+The Rust host exposes the OS service API from an Arch Linux or Windows desktop. It is the only OS backend used by Panel Control. Start it as the logged-in desktop user so Steam, audio, and desktop-session features can access that user's files and session.
 
-Run the host locally with `make run-os-host`, or start it on the trusted LAN with:
+For local development, `make run` starts the Rust host and Panel Control together. On Windows, run this from PowerShell to accept connections from the LAN:
 
-```bash
-PANEL_CONTROL_OS_HOST_BIND=0.0.0.0:8787 cargo run --release --manifest-path os-hosts/Cargo.toml
+```powershell
+$env:PANEL_CONTROL_OS_HOST_BIND = "0.0.0.0:41837"
+cargo run --release --manifest-path os-hosts/Cargo.toml
 ```
 
-The host defaults to `127.0.0.1:8787`; set `PANEL_CONTROL_OS_HOST_BIND` to a LAN interface or `0.0.0.0:8787` to accept LAN connections.
-
-Run Panel Control with its built-in local OS backend using `make run`. To connect to the host, use `make run-remote`; it defaults to `http://127.0.0.1:8787`. Set the host IP and port on the command line:
+On Arch Linux, start it on the trusted LAN with:
 
 ```bash
-make run-remote REMOTE_OS_IP=192.168.1.100 REMOTE_OS_PORT=8787
+PANEL_CONTROL_OS_HOST_BIND=0.0.0.0:41837 cargo run --release --manifest-path os-hosts/Cargo.toml
+```
+
+The host defaults to `127.0.0.1:41837`; set `PANEL_CONTROL_OS_HOST_BIND` to a LAN interface or `0.0.0.0:41837` to accept LAN connections.
+
+`make run` connects to the local host at `http://127.0.0.1:41837`. Set the host IP and port to connect to a host on another device:
+
+```bash
+make run REMOTE_OS_IP=192.168.1.100 REMOTE_OS_PORT=41837
 ```
 
 You can also override the full URL with `REMOTE_OS_URL`.
 
-Setting `PANEL_CONTROL_REMOTE_OS_URL` selects the remote OS service; without it, Panel Control uses the local OS backend.
+The host can also be started separately with `make run-os-host`.
 
 This HTTP host has no authentication or encryption and is intended only for a trusted private LAN. Anyone who can reach the host can read telemetry and issue supported control commands. Do not expose the port to the public internet or forward it from a router.
 
 Remote game discovery and MangoHud configuration are handled on the host. FPS sample collection still runs in the Electron process, so remote FPS readings are not available yet.
+
+The Windows Rust host reports CPU/memory, fixed disks, Steam games, fullscreen apps, desktop wallpaper, and audio controls. NVIDIA GPU telemetry requires `nvidia-smi`; CPU temperature depends on available ACPI thermal sensors. Music controls are not provided by the Windows backend.
 
 ## Scripts
 
