@@ -5,6 +5,7 @@ export interface ThemeSettings {
 }
 
 export interface ApplicationSettings {
+  startFullscreen?: boolean
   displayId?: number
   isDebug?: boolean
   mainLayoutId?: string

@@ -4,7 +4,7 @@ import { PageHeader } from "../components/PageHeader";
 import { LayoutGrid } from "../components/LayoutGrid";
 import { LayoutBackgroundTransition } from "../components/LayoutBackgroundTransition";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
-import { goBackLayout, loadLayouts } from "../store";
+import { goBackLayout, loadLayouts, markStartupFullscreenApplied } from "../store";
 import { useActiveSegmentTypes } from "../segments";
 import {
   getLayoutBackgroundImage,
@@ -22,6 +22,13 @@ export function DashboardPage(): React.JSX.Element {
   } | null>(null);
   const mainLayoutId = useAppSelector(
     (state) => state.settings.settings.mainLayoutId
+  );
+  const startFullscreen = useAppSelector(
+    (state) => state.settings.settings.startFullscreen
+  );
+  const settingsLoaded = useAppSelector((state) => state.settings.hasLoaded);
+  const startupFullscreenApplied = useAppSelector(
+    (state) => state.settings.startupFullscreenApplied
   );
   const dashboardLayoutId = useAppSelector(
     (state) => state.ui.dashboardLayoutId
@@ -109,6 +116,15 @@ export function DashboardPage(): React.JSX.Element {
   useEffect(() => {
     dispatch(loadLayouts());
   }, [dispatch]);
+
+  useEffect(() => {
+    if (settingsLoaded && !startupFullscreenApplied) {
+      dispatch(markStartupFullscreenApplied());
+      if (startFullscreen) {
+        setIsDashboardFullscreen(true);
+      }
+    }
+  }, [dispatch, settingsLoaded, startFullscreen, startupFullscreenApplied]);
 
   useEffect(() => {
     if (!isDashboardFullscreen) {
@@ -266,11 +282,16 @@ export function DashboardPage(): React.JSX.Element {
           }
         />
       )}
-      {mainLayout ? (
-        <LayoutGrid segments={mainLayout.segments} hideScrollbar />
-      ) : (
-        <p className="text-body-secondary">No main layout selected.</p>
-      )}
+      <div
+        key={mainLayout?.id ?? "no-layout"}
+        className="dashboard-layout-transition"
+      >
+        {mainLayout ? (
+          <LayoutGrid segments={mainLayout.segments} hideScrollbar />
+        ) : (
+          <p className="text-body-secondary">No main layout selected.</p>
+        )}
+      </div>
     </div>
   );
 }

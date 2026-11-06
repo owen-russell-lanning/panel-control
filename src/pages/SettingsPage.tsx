@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from "react";
-import { ChevronRight, Controller, Display, Link45deg, Palette, Sliders } from "react-bootstrap-icons";
+import { ChevronRight, Controller, Display, Gear, Link45deg, Palette, Sliders } from "react-bootstrap-icons";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { loadDisplays, setActiveSubPage, updateSettings } from "../store";
 import { SettingsSubPage } from "../types";
@@ -31,6 +31,24 @@ export function SettingsPage(): React.JSX.Element {
 
   const subPages: SettingsSubPage[] = useMemo(() => {
     return [
+      {
+        id: "general",
+        title: "General",
+        description: "Startup and application behavior",
+        icon: <Gear size={18} />,
+        options: [
+          {
+            id: "start-fullscreen",
+            label: "Start fullscreen",
+            description: "Open Panel Control fullscreen when the application starts",
+            type: "toggle",
+            value: Boolean(settings.startFullscreen),
+            onChange: (value: boolean) => {
+              dispatch(updateSettings({ startFullscreen: value }));
+            },
+          },
+        ],
+      },
       {
         id: "theme",
         title: "Theme",
@@ -152,6 +170,7 @@ export function SettingsPage(): React.JSX.Element {
     ];
   }, [
     settings.isDebug,
+    settings.startFullscreen,
     settings.systemInfoPollSeconds,
     settings.theme?.highlightColor,
     settings.theme?.useDesktopBackground,

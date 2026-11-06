@@ -5,12 +5,16 @@ import { deleteLayout } from "./layouts.slice";
 interface SettingsState {
   settings: ApplicationSettings;
   isLoading: boolean;
+  hasLoaded: boolean;
+  startupFullscreenApplied: boolean;
   activeSubPageId: string | null;
 }
 
 const initialState: SettingsState = {
   settings: {},
   isLoading: false,
+  hasLoaded: false,
+  startupFullscreenApplied: false,
   activeSubPageId: null,
 };
 
@@ -47,6 +51,9 @@ export const settingsSlice = createSlice({
     setActiveSubPage: (state, action: PayloadAction<string | null>) => {
       state.activeSubPageId = action.payload;
     },
+    markStartupFullscreenApplied: (state) => {
+      state.startupFullscreenApplied = true;
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -55,6 +62,7 @@ export const settingsSlice = createSlice({
       })
       .addCase(loadSettings.fulfilled, (state, action) => {
         state.isLoading = false;
+        state.hasLoaded = true;
         state.settings = action.payload;
       })
       .addCase(loadSettings.rejected, (state) => {
@@ -71,5 +79,5 @@ export const settingsSlice = createSlice({
   },
 });
 
-export const { setActiveSubPage } = settingsSlice.actions;
+export const { markStartupFullscreenApplied, setActiveSubPage } = settingsSlice.actions;
 export const settingsReducer = settingsSlice.reducer;

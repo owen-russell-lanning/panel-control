@@ -34,13 +34,19 @@ export function App(): React.JSX.Element {
   const isMenuOpen = useAppSelector((state) => state.ui.isMenuOpen);
   const currentPage = useAppSelector((state) => state.ui.currentPage);
   const staticPageId = useAppSelector((state) => state.ui.staticPageId);
+  const editingLayoutId = useAppSelector(
+    (state) => state.layouts.editingLayoutId
+  );
+  const isEditingLayout = useAppSelector(
+    (state) => state.layouts.isEditingLayout
+  );
+  const activeSubPageId = useAppSelector(
+    (state) => state.settings.activeSubPageId
+  );
   const currentGameAppId = useAppSelector(
     (state) => state.game.currentGame?.steamGame?.appId
   );
   const isColorPickerOpen = useAppSelector((state) => state.ui.isColorPickerOpen);
-  const isEditingLayout = useAppSelector(
-    (state) => state.layouts.isEditingLayout
-  );
   const highlightColor = useAppSelector(
     (state) => state.settings.settings.theme?.highlightColor
   );
@@ -53,6 +59,15 @@ export function App(): React.JSX.Element {
   const segmentBackgroundOpacity = useAppSelector(
     (state) => state.settings.settings.theme?.segmentBackgroundOpacity
   );
+  const pageTransitionKey = staticPageId
+    ? `static:${staticPageId}`
+    : currentPage === AppPage.Dashboard
+      ? "dashboard"
+      : currentPage === AppPage.Layouts && isEditingLayout
+        ? `layout-editor:${editingLayoutId ?? "new"}`
+        : currentPage === AppPage.Settings
+          ? `settings:${activeSubPageId ?? "main"}`
+          : currentPage;
 
   useEffect(() => {
     dispatch(loadSettings());
@@ -296,16 +311,18 @@ export function App(): React.JSX.Element {
         </nav>
       </aside>
 
-      <main className="flex-grow-1 overflow-auto">
-        {staticPageId ? (
-          <StaticPageHost pageId={staticPageId} />
-        ) : currentPage === AppPage.Dashboard ? (
-          <DashboardPage />
-        ) : currentPage === AppPage.Layouts ? (
-          isEditingLayout ? <LayoutEditorPage /> : <LayoutsPage />
-        ) : currentPage === AppPage.Settings ? (
-          <SettingsPage />
-        ) : null}
+      <main className="app-main-scrollbar-hidden flex-grow-1 overflow-auto">
+        <div key={pageTransitionKey} className="app-page-transition">
+          {staticPageId ? (
+            <StaticPageHost pageId={staticPageId} />
+          ) : currentPage === AppPage.Dashboard ? (
+            <DashboardPage />
+          ) : currentPage === AppPage.Layouts ? (
+            isEditingLayout ? <LayoutEditorPage /> : <LayoutsPage />
+          ) : currentPage === AppPage.Settings ? (
+            <SettingsPage />
+          ) : null}
+        </div>
       </main>
 
       {isColorPickerOpen && <ColorPickerPanel />}
