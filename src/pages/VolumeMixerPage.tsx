@@ -123,11 +123,13 @@ export function VolumeMixerPage(): React.JSX.Element {
         aria-label="Master volume"
         title={masterVolumeError}
       >
-        <div
-          className="volume-mixer-channel-fill"
-          style={{ height: `${volume ?? 0}%` }}
-          aria-hidden="true"
-        />
+        {volume !== undefined && (
+          <div
+            className="volume-mixer-channel-fill"
+            style={{ height: `${volume}%` }}
+            aria-hidden="true"
+          />
+        )}
         <div className="volume-mixer-channel-content">
           <span className="volume-mixer-channel-name">Master</span>
           <span className="volume-mixer-channel-value">

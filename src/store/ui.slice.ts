@@ -12,6 +12,19 @@ interface UiState {
   dashboardLayoutId: string | null;
   dashboardLayoutHistory: Array<string | null>;
   dashboardLayoutTransition: "forward" | "back" | null;
+  suppressDashboardLayoutEnter: boolean;
+  isDashboardFullscreen: boolean;
+  musicArtworkTransition: {
+    layoutId: string;
+    artworkUrl: string;
+    source: {
+      left: number;
+      top: number;
+      width: number;
+      height: number;
+      borderRadius: string;
+    };
+  } | null;
   desktopBackground: string | null;
 }
 
@@ -24,6 +37,9 @@ const initialState: UiState = {
   dashboardLayoutId: null,
   dashboardLayoutHistory: [],
   dashboardLayoutTransition: null,
+  suppressDashboardLayoutEnter: false,
+  isDashboardFullscreen: false,
+  musicArtworkTransition: null,
   desktopBackground: null,
 };
 
@@ -48,12 +64,17 @@ export const uiSlice = createSlice({
     closeMenu: (state) => {
       state.isMenuOpen = false;
     },
+    setDashboardFullscreen: (state, action: PayloadAction<boolean>) => {
+      state.isDashboardFullscreen = action.payload;
+    },
     toggleMenu: (state) => {
       state.isMenuOpen = !state.isMenuOpen;
     },
     setCurrentPage: (state, action: PayloadAction<AppPage>) => {
       state.currentPage = action.payload;
       state.dashboardLayoutTransition = null;
+      state.suppressDashboardLayoutEnter = false;
+      state.musicArtworkTransition = null;
       state.staticPageId = null;
       state.staticPageHistory = [];
       state.isMenuOpen = false;
@@ -72,11 +93,44 @@ export const uiSlice = createSlice({
       state.dashboardLayoutHistory.push(state.dashboardLayoutId);
       state.dashboardLayoutId = action.payload;
       state.dashboardLayoutTransition = "forward";
+      state.suppressDashboardLayoutEnter = false;
+      state.musicArtworkTransition = null;
       state.currentPage = AppPage.Dashboard;
       state.staticPageId = null;
       state.staticPageHistory = [];
       state.isMenuOpen = false;
       state.isColorPickerOpen = false;
+    },
+    showLayoutWithMusicArtwork: (
+      state,
+      action: PayloadAction<{
+        layoutId: string;
+        artworkUrl: string;
+        source: {
+          left: number;
+          top: number;
+          width: number;
+          height: number;
+          borderRadius: string;
+        };
+      }>
+    ) => {
+      if (state.dashboardLayoutId === action.payload.layoutId) {
+        return;
+      }
+      state.dashboardLayoutHistory.push(state.dashboardLayoutId);
+      state.dashboardLayoutId = action.payload.layoutId;
+      state.dashboardLayoutTransition = "forward";
+      state.suppressDashboardLayoutEnter = true;
+      state.musicArtworkTransition = action.payload;
+      state.currentPage = AppPage.Dashboard;
+      state.staticPageId = null;
+      state.staticPageHistory = [];
+      state.isMenuOpen = false;
+      state.isColorPickerOpen = false;
+    },
+    clearMusicArtworkTransition: (state) => {
+      state.musicArtworkTransition = null;
     },
     openStaticPage: (state, action: PayloadAction<StaticPageId>) => {
       if (state.staticPageId === action.payload) {
@@ -87,6 +141,8 @@ export const uiSlice = createSlice({
       }
       state.staticPageId = action.payload;
       state.dashboardLayoutTransition = null;
+      state.suppressDashboardLayoutEnter = false;
+      state.musicArtworkTransition = null;
       state.currentPage = AppPage.Dashboard;
       state.isMenuOpen = false;
       state.isColorPickerOpen = false;
@@ -94,10 +150,13 @@ export const uiSlice = createSlice({
     closeStaticPage: (state) => {
       state.staticPageId = state.staticPageHistory.pop() ?? null;
       state.dashboardLayoutTransition = null;
+      state.musicArtworkTransition = null;
     },
     goBackLayout: (state) => {
       state.dashboardLayoutId = state.dashboardLayoutHistory.pop() ?? null;
       state.dashboardLayoutTransition = "back";
+      state.suppressDashboardLayoutEnter = false;
+      state.musicArtworkTransition = null;
     },
     setDesktopBackground: (state, action: PayloadAction<string | null>) => {
       state.desktopBackground = action.payload;
@@ -125,11 +184,14 @@ export const uiSlice = createSlice({
 export const {
   openMenu,
   closeMenu,
+  setDashboardFullscreen,
   toggleMenu,
   setCurrentPage,
   openColorPicker,
   closeColorPicker,
   showLayout,
+  showLayoutWithMusicArtwork,
+  clearMusicArtworkTransition,
   goBackLayout,
   openStaticPage,
   closeStaticPage,

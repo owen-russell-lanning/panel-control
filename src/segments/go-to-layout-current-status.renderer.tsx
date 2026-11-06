@@ -5,7 +5,7 @@ import {
   MusicNoteBeamed,
   QuestionCircle,
 } from "react-bootstrap-icons";
-import { showLayout } from "../store";
+import { showLayout, showLayoutWithMusicArtwork } from "../store";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import {
   useLayoutSegment,
@@ -42,9 +42,31 @@ export function GoToLayoutCurrentStatusRenderer(): React.JSX.Element {
       className="layout-now-playing-button"
       aria-label={`Go to ${layout?.name ?? "linked layout"}`}
       disabled={!layout && !isEditing}
-      onClick={() => {
+      onClick={(event) => {
         if (isEditing || !segment || !layout) {
           return;
+        }
+        if (!game && track?.playbackStatus === "Playing" && track.artUrl) {
+          const sourceImage = event.currentTarget.querySelector<HTMLImageElement>(
+            "[data-music-artwork-source]"
+          );
+          const rect = sourceImage?.getBoundingClientRect();
+          if (sourceImage && rect && rect.width > 0 && rect.height > 0) {
+            dispatch(
+              showLayoutWithMusicArtwork({
+                layoutId: layout.id,
+                artworkUrl: track.artUrl,
+                source: {
+                  left: rect.left,
+                  top: rect.top,
+                  width: rect.width,
+                  height: rect.height,
+                  borderRadius: window.getComputedStyle(sourceImage).borderRadius,
+                },
+              })
+            );
+            return;
+          }
         }
         dispatch(showLayout(layout.id));
       }}
@@ -53,6 +75,7 @@ export function GoToLayoutCurrentStatusRenderer(): React.JSX.Element {
         <img
           className="layout-now-playing-art"
           src={artworkUrl}
+          data-music-artwork-source={!game && track?.playbackStatus === "Playing" ? "" : undefined}
           alt=""
           aria-hidden="true"
           onError={() => setFailedArtworkUrl(artworkUrl ?? null)}

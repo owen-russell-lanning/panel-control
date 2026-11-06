@@ -51,6 +51,11 @@ export function useMasterVolume(): {
       active = false;
       window.clearInterval(interval);
       window.clearTimeout(debounceTimer.current);
+      // StrictMode replays effects; leaving this set would make the replayed
+      // effect skip its initial fetch and wait for the 2s interval.
+      if (activeWrites.current === 0) {
+        requestInFlight.current = false;
+      }
     };
   }, []);
 

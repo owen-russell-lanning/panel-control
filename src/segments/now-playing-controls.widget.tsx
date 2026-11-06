@@ -151,6 +151,7 @@ function NowPlayingControls({
         <img
           className="now-playing-controls-background-art"
           src={track?.artUrl}
+          data-music-artwork-target={track?.artUrl}
           alt=""
           aria-hidden="true"
           onError={() => setFailedArtworkUrl(track?.artUrl ?? null)}
@@ -166,6 +167,7 @@ function NowPlayingControls({
           <img
             className="now-playing-controls-art"
             src={track?.artUrl}
+            data-music-artwork-target={track?.artUrl}
             alt=""
             aria-hidden="true"
             onError={() => setFailedArtworkUrl(track?.artUrl ?? null)}

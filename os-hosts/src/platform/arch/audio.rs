@@ -7,22 +7,25 @@ use std::collections::BTreeMap;
 pub(super) fn get_audio_applications() -> Result<Vec<AudioApplication>, String> {
     let output = command_output("pactl", &["list", "sink-inputs"])
         .map_err(|error| format!("Unable to list application audio streams: {error}"))?;
-    let block_regex = Regex::new(r"(?m)(?=^Sink Input #\d+)").unwrap();
     let id_regex = Regex::new(r"(?m)^Sink Input #(\d+)").unwrap();
     let name_regex = Regex::new(r#"application\.name\s*=\s*("(?:\\.|[^"])*")"#).unwrap();
     let process_regex = Regex::new(r#"application\.process\.id\s*=\s*"?(\d+)"?"#).unwrap();
     let volume_regex = Regex::new(r"(?s)Volume:.*?(\d+(?:\.\d+)?)%").unwrap();
     let mut applications: BTreeMap<String, (String, Vec<u32>, Vec<f64>)> = BTreeMap::new();
-    for block in block_regex.split(&output) {
+    let blocks = output
+        .split("Sink Input #")
+        .skip(1)
+        .map(|block| format!("Sink Input #{block}"));
+    for block in blocks {
         let Some(input_id) = id_regex
-            .captures(block)
+            .captures(&block)
             .and_then(|capture| capture.get(1))
             .and_then(|value| value.as_str().parse::<u32>().ok())
         else {
             continue;
         };
         let Some(raw_name) = name_regex
-            .captures(block)
+            .captures(&block)
             .and_then(|capture| capture.get(1))
         else {
             continue;
@@ -30,14 +33,14 @@ pub(super) fn get_audio_applications() -> Result<Vec<AudioApplication>, String> 
         let name: String = serde_json::from_str(raw_name.as_str())
             .unwrap_or_else(|_| raw_name.as_str().trim_matches('"').to_string());
         let Some(volume) = volume_regex
-            .captures(block)
+            .captures(&block)
             .and_then(|capture| capture.get(1))
             .and_then(|value| value.as_str().parse::<f64>().ok())
         else {
             continue;
         };
         let process_id = process_regex
-            .captures(block)
+            .captures(&block)
             .and_then(|capture| capture.get(1))
             .and_then(|value| value.as_str().parse::<u32>().ok());
         let key = process_id

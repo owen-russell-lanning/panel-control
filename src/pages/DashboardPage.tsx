@@ -4,7 +4,13 @@ import { PageHeader } from "../components/PageHeader";
 import { LayoutGrid } from "../components/LayoutGrid";
 import { LayoutBackgroundTransition } from "../components/LayoutBackgroundTransition";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
-import { goBackLayout, loadLayouts, markStartupFullscreenApplied } from "../store";
+import {
+  clearMusicArtworkTransition,
+  goBackLayout,
+  loadLayouts,
+  markStartupFullscreenApplied,
+  setDashboardFullscreen,
+} from "../store";
 import { useActiveSegmentTypes } from "../segments";
 import {
   getLayoutBackgroundImage,
@@ -14,7 +20,9 @@ import { getImageHighlightColor, hexToRgbTriplet } from "../utils/color.util";
 
 export function DashboardPage(): React.JSX.Element {
   const dispatch = useAppDispatch();
-  const [isDashboardFullscreen, setIsDashboardFullscreen] = useState(false);
+  const isDashboardFullscreen = useAppSelector(
+    (state) => state.ui.isDashboardFullscreen
+  );
   const swipeStartRef = useRef<{
     touchId: number;
     x: number;
@@ -35,6 +43,12 @@ export function DashboardPage(): React.JSX.Element {
   );
   const dashboardLayoutTransition = useAppSelector(
     (state) => state.ui.dashboardLayoutTransition
+  );
+  const suppressDashboardLayoutEnter = useAppSelector(
+    (state) => state.ui.suppressDashboardLayoutEnter
+  );
+  const musicArtworkTransition = useAppSelector(
+    (state) => state.ui.musicArtworkTransition
   );
   const mainLayout = useAppSelector((state) =>
     state.layouts.layouts.find(
@@ -135,11 +149,206 @@ export function DashboardPage(): React.JSX.Element {
     );
   }, [dashboardLayoutTransition, mainLayout]);
 
+  useLayoutEffect(() => {
+    if (!musicArtworkTransition) {
+      return;
+    }
+
+    const matchesArtwork = (image: HTMLImageElement): boolean =>
+      image.dataset.musicArtworkTarget === musicArtworkTransition.artworkUrl;
+    const target =
+      Array.from(
+        document.querySelectorAll<HTMLImageElement>(
+          ".now-playing-controls-artwork-background [data-music-artwork-target]"
+        )
+      ).find(matchesArtwork) ??
+      Array.from(
+        document.querySelectorAll<HTMLImageElement>(
+          "[data-music-artwork-target]"
+        )
+      ).find(matchesArtwork);
+    if (!target) {
+      dispatch(clearMusicArtworkTransition());
+      return;
+    }
+
+    const targetRect = target.getBoundingClientRect();
+    const artworkWidget = target.closest<HTMLElement>(
+      ".now-playing-controls-artwork-background"
+    );
+    const widget = target.closest<HTMLElement>(".now-playing-controls-widget");
+    const artworkForeground = artworkWidget?.querySelector<HTMLElement>(
+      ".now-playing-controls-artwork-overlay"
+    );
+    const content = artworkForeground ?? (artworkWidget ? null : widget);
+    const targetOpacity = target.style.opacity;
+    const widgetBackground = artworkWidget?.style.background ?? "";
+    const contentOpacity = content?.style.opacity ?? "";
+    const contentTransform = content?.style.transform ?? "";
+    const contentComputedOpacity = content
+      ? window.getComputedStyle(content).opacity
+      : "1";
+    const endBorderRadius = artworkWidget
+      ? window.getComputedStyle(artworkWidget).borderRadius
+      : window.getComputedStyle(target).borderRadius;
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    const flightDuration = prefersReducedMotion ? 1 : 270;
+    const revealDuration = prefersReducedMotion ? 1 : 180;
+
+    target.style.opacity = "0";
+    if (content) {
+      content.style.opacity = "0";
+      content.style.transform = "translateY(6px)";
+    }
+    if (artworkWidget) {
+      artworkWidget.style.background = "transparent";
+    }
+
+    const overlay = document.createElement("img");
+    overlay.src = musicArtworkTransition.artworkUrl;
+    overlay.alt = "";
+    overlay.setAttribute("aria-hidden", "true");
+    Object.assign(overlay.style, {
+      position: "fixed",
+      zIndex: "2000",
+      left: `${musicArtworkTransition.source.left}px`,
+      top: `${musicArtworkTransition.source.top}px`,
+      width: `${musicArtworkTransition.source.width}px`,
+      height: `${musicArtworkTransition.source.height}px`,
+      margin: "0",
+      objectFit: "cover",
+      borderRadius: musicArtworkTransition.source.borderRadius,
+      pointerEvents: "none",
+      willChange: "left, top, width, height, border-radius",
+    });
+    document.body.append(overlay);
+
+    let animation: Animation | undefined;
+    let revealAnimation: Animation | undefined;
+    let overlayFadeAnimation: Animation | undefined;
+    let frame = 0;
+    let cancelled = false;
+    let revealStarted = false;
+    let transitionFinished = false;
+
+    const restoreStyles = (): void => {
+      target.style.opacity = targetOpacity;
+      if (content) {
+        content.style.opacity = contentOpacity;
+        content.style.transform = contentTransform;
+      }
+      revealAnimation?.cancel();
+      revealAnimation = undefined;
+      overlayFadeAnimation?.cancel();
+      overlayFadeAnimation = undefined;
+      if (artworkWidget) {
+        artworkWidget.style.background = widgetBackground;
+      }
+    };
+    const finishTransition = (): void => {
+      if (transitionFinished) {
+        return;
+      }
+      transitionFinished = true;
+      overlay.remove();
+      restoreStyles();
+      dispatch(clearMusicArtworkTransition());
+    };
+    const revealContent = (): void => {
+      if (cancelled || revealStarted) {
+        return;
+      }
+      revealStarted = true;
+      target.style.opacity = targetOpacity;
+      if (artworkWidget) {
+        artworkWidget.style.background = widgetBackground;
+      }
+      overlayFadeAnimation = overlay.animate(
+        [{ opacity: 1 }, { opacity: 0 }],
+        {
+          duration: revealDuration,
+          easing: "ease-out",
+          fill: "forwards",
+        }
+      );
+      overlayFadeAnimation.onfinish = finishTransition;
+      if (content) {
+        content.style.opacity = contentOpacity;
+        content.style.transform = contentTransform;
+        if (!artworkWidget) {
+          revealAnimation = content.animate(
+            [
+              { opacity: 0, transform: "translateY(6px)" },
+              {
+                opacity: Number(contentComputedOpacity),
+                transform: "translateY(0)",
+              },
+            ],
+            {
+              duration: revealDuration,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              fill: "forwards",
+            }
+          );
+        }
+      }
+    };
+    const startAnimation = (): void => {
+      if (cancelled) {
+        return;
+      }
+      frame = window.requestAnimationFrame(() => {
+        animation = overlay.animate(
+          [
+            {
+              left: `${musicArtworkTransition.source.left}px`,
+              top: `${musicArtworkTransition.source.top}px`,
+              width: `${musicArtworkTransition.source.width}px`,
+              height: `${musicArtworkTransition.source.height}px`,
+              borderRadius: musicArtworkTransition.source.borderRadius,
+            },
+            {
+              left: `${targetRect.left}px`,
+              top: `${targetRect.top}px`,
+              width: `${targetRect.width}px`,
+              height: `${targetRect.height}px`,
+              borderRadius: endBorderRadius,
+            },
+          ],
+          {
+            duration: flightDuration,
+            easing: "ease-in",
+            fill: "forwards",
+          }
+        );
+        animation.onfinish = revealContent;
+      });
+    };
+
+    void overlay.decode().then(startAnimation, (error: unknown) => {
+      if (cancelled) {
+        return;
+      }
+      console.warn("Unable to decode linked music artwork for transition:", error);
+      finishTransition();
+    });
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(frame);
+      animation?.cancel();
+      overlay.remove();
+      restoreStyles();
+    };
+  }, [dashboardLayoutId, dispatch, mainLayout?.id, musicArtworkTransition]);
+
   useEffect(() => {
     if (settingsLoaded && !startupFullscreenApplied) {
       dispatch(markStartupFullscreenApplied());
       if (startFullscreen) {
-        setIsDashboardFullscreen(true);
+        dispatch(setDashboardFullscreen(true));
       }
     }
   }, [dispatch, settingsLoaded, startFullscreen, startupFullscreenApplied]);
@@ -150,7 +359,7 @@ export function DashboardPage(): React.JSX.Element {
     }
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setIsDashboardFullscreen(false);
+        dispatch(setDashboardFullscreen(false));
       }
     };
     const handleTouchStart = (event: TouchEvent) => {
@@ -181,7 +390,7 @@ export function DashboardPage(): React.JSX.Element {
       }
       if (deltaY >= 64 && deltaX <= 80) {
         swipeStartRef.current = null;
-        setIsDashboardFullscreen(false);
+        dispatch(setDashboardFullscreen(false));
       } else if (deltaY < -12 || deltaX > 60) {
         swipeStartRef.current = null;
       }
@@ -292,7 +501,7 @@ export function DashboardPage(): React.JSX.Element {
                 className="icon-btn"
                 aria-label="Enter fullscreen"
                 title="Enter fullscreen"
-                onClick={() => setIsDashboardFullscreen(true)}
+                onClick={() => dispatch(setDashboardFullscreen(true))}
               >
                 <Fullscreen size={20} />
               </button>
@@ -301,7 +510,13 @@ export function DashboardPage(): React.JSX.Element {
         />
       )}
       <div
-        className="dashboard-layout-stage"
+        className={`dashboard-layout-stage ${
+          suppressDashboardLayoutEnter
+            ? "dashboard-layout-stage-no-enter"
+            : ""
+        } ${
+          musicArtworkTransition ? "dashboard-layout-stage-music-artwork" : ""
+        }`}
       >
         {dashboardLayoutTransition === "back" && outgoingLayout && (
           <div

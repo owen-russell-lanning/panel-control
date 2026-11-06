@@ -695,6 +695,27 @@ body {
   overflow: hidden;
 }
 
+.dashboard-layout-stage-no-enter > .dashboard-layout-transition {
+  animation: none;
+}
+
+.dashboard-layout-stage-no-enter .dashboard-layout-transition-back {
+  animation: none;
+}
+
+.dashboard-layout-stage-music-artwork .layout-grid-segment {
+  animation: dashboard-layout-segment-enter 300ms ease-out both;
+}
+
+@keyframes dashboard-layout-segment-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .dashboard-layout-transition {
   display: flex;
   flex: 1 1 auto;
@@ -755,7 +776,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .app-page-transition,
   .dashboard-layout-transition,
-  .dashboard-layout-transition-exit {
+  .dashboard-layout-transition-exit,
+  .dashboard-layout-stage-music-artwork .layout-grid-segment {
     animation-duration: 1ms;
   }
 }
@@ -1876,17 +1898,17 @@ body {
   box-sizing: border-box;
 }
 
-.now-playing-controls-artwork-background::before,
-.now-playing-controls-artwork-background::after {
+.now-playing-controls-artwork-overlay::before,
+.now-playing-controls-artwork-overlay::after {
   position: absolute;
-  z-index: 1;
+  z-index: -1;
   right: 0;
   left: 0;
   content: "";
   pointer-events: none;
 }
 
-.now-playing-controls-artwork-background::before {
+.now-playing-controls-artwork-overlay::before {
   top: 0;
   height: 65%;
   background: linear-gradient(
@@ -1897,7 +1919,7 @@ body {
   );
 }
 
-.now-playing-controls-artwork-background::after {
+.now-playing-controls-artwork-overlay::after {
   bottom: 0;
   height: 68%;
   background: linear-gradient(
@@ -1921,6 +1943,7 @@ body {
 .now-playing-controls-artwork-overlay {
   position: relative;
   z-index: 2;
+  isolation: isolate;
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
@@ -2357,6 +2380,7 @@ body {
 
 .static-page-container {
   display: flex;
+  flex: 1 1 auto;
   height: 100%;
   min-height: 0;
   flex-direction: column;

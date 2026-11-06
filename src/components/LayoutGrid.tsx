@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { XLg } from "react-bootstrap-icons";
 import {
   LAYOUT_GRID_COLUMNS,
@@ -192,7 +192,7 @@ export function LayoutGrid({
     };
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!draggingSegmentId) {
       return;
     }
@@ -391,7 +391,7 @@ export function LayoutGrid({
     }
     if (
       (event.target as HTMLElement).closest(
-        "button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)"
+        "input:not(:disabled), select:not(:disabled), textarea:not(:disabled)"
       )
     ) {
       return;
@@ -471,6 +471,11 @@ export function LayoutGrid({
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerEnd}
       onPointerCancel={handlePointerEnd}
+      onDragStart={(event) => {
+        if (onMoveSegment) {
+          event.preventDefault();
+        }
+      }}
       onClickCapture={(event) => {
         if (suppressClickRef.current) {
           event.preventDefault();

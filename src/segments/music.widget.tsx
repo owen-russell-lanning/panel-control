@@ -26,6 +26,7 @@ export function MusicWidget(): React.JSX.Element {
             src={track.artUrl}
             alt={track.album ?? track.title}
             className="music-widget-art"
+            data-music-artwork-target={track.artUrl}
             onError={() => setHasImageError(true)}
           />
         ) : (

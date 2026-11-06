@@ -8,6 +8,7 @@ interface Props {
   subtitle?: string;
   onBack?: () => void;
   actions?: React.ReactNode;
+  showMenu?: boolean;
 }
 
 export function PageHeader({
@@ -15,6 +16,7 @@ export function PageHeader({
   subtitle,
   onBack,
   actions,
+  showMenu = true,
 }: Props): React.JSX.Element {
   const dispatch = useAppDispatch();
 
@@ -31,7 +33,7 @@ export function PageHeader({
             >
               <ArrowLeft size={22} />
             </button>
-          ) : (
+          ) : showMenu ? (
             <button
               type="button"
               className="icon-btn"
@@ -40,7 +42,7 @@ export function PageHeader({
             >
               <List size={26} />
             </button>
-          )}
+          ) : null}
           <h1 className="page-title mb-0 flex-grow-1">{title}</h1>
         </div>
         {actions && <div className="d-flex align-items-center gap-2">{actions}</div>}
