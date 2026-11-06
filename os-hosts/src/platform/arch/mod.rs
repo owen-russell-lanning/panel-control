@@ -663,6 +663,18 @@ impl OsBackend for ArchBackend {
         })
     }
 
+    fn get_process_memory_bytes(&self) -> Result<u64, String> {
+        let status = fs::read_to_string("/proc/self/status")
+            .map_err(|error| format!("Unable to read process memory usage: {error}"))?;
+        status
+            .lines()
+            .find_map(|line| {
+                let value = line.strip_prefix("VmRSS:")?.split_whitespace().next()?;
+                value.parse::<u64>().ok()?.checked_mul(1024)
+            })
+            .ok_or_else(|| "Unable to determine process resident memory".to_string())
+    }
+
     fn get_disks(&self) -> Result<Vec<DiskInfo>, String> {
         get_disk_info()
     }
@@ -699,6 +711,14 @@ impl OsBackend for ArchBackend {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_rust_host_resident_memory() {
+        let memory_bytes = ArchBackend::new()
+            .get_process_memory_bytes()
+            .expect("process resident memory");
+        assert!(memory_bytes > 0);
+    }
 
     #[test]
     fn reads_steam_game_id_from_process_environment() {

@@ -1,16 +1,25 @@
 import { app, BrowserWindow } from "electron";
 import * as winston from "winston";
 import { AppMetrics } from "../types";
+import { OsService } from "./os.service";
 
 export class SelfMetricsService {
-  public constructor(public readonly logger: winston.Logger) {}
+  public constructor(
+    private readonly osService: OsService,
+    public readonly logger: winston.Logger
+  ) {}
 
-  public getSelfMetrics(): AppMetrics {
+  public async getSelfMetrics(): Promise<AppMetrics> {
     let cpuUsage = 0;
     let memoryBytes = 0;
     for (const processMetric of app.getAppMetrics()) {
       cpuUsage += processMetric.cpu.percentCPUUsage;
       memoryBytes += processMetric.memory.workingSetSize * 1024;
+    }
+    try {
+      memoryBytes += await this.osService.getProcessMemoryBytes();
+    } catch (error) {
+      this.logger.warn(`Failed to read Rust host memory usage: ${error}`);
     }
     return {
       cpuUsage: Math.min(100, Math.round(cpuUsage * 10) / 10),
@@ -18,8 +27,8 @@ export class SelfMetricsService {
     };
   }
 
-  public broadcast(): void {
-    const metrics = this.getSelfMetrics();
+  public async broadcast(): Promise<void> {
+    const metrics = await this.getSelfMetrics();
     for (const win of BrowserWindow.getAllWindows()) {
       win.webContents.send("app:metrics", metrics);
     }

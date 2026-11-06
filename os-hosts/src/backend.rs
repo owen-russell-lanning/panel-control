@@ -110,6 +110,7 @@ pub trait OsBackend: Send + Sync + 'static {
     fn get_monitoring_helper_status(&self) -> Result<MonitoringHelperStatus, String>;
     fn set_game_monitoring(&self, game: SteamGame, enabled: bool)
         -> Result<Option<String>, String>;
+    fn get_process_memory_bytes(&self) -> Result<u64, String>;
     fn get_memory_info(&self) -> Result<MemoryInfo, String>;
     fn get_disks(&self) -> Result<Vec<DiskInfo>, String>;
     fn get_current_music_track(&self) -> Result<Option<MusicTrack>, String>;

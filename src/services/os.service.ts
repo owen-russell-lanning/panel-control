@@ -33,6 +33,7 @@ export interface OsService {
     restoreOptions?: string
   ): OsResult<string | undefined>;
   getMemoryInfo(): OsResult<MemoryInfo>;
+  getProcessMemoryBytes(): OsResult<number>;
   getDisks(): OsResult<DiskInfo[]>;
   getCurrentMusicTrack(): OsResult<MusicTrack | null>;
   sendMusicCommand(

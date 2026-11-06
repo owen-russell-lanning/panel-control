@@ -211,6 +211,12 @@ async fn get_memory(
         .map(Json)
 }
 
+async fn get_process_memory(State(state): State<Arc<HostState>>) -> Result<Json<u64>, ApiError> {
+    call_backend(state, |backend| backend.get_process_memory_bytes())
+        .await
+        .map(Json)
+}
+
 async fn get_disks(
     State(state): State<Arc<HostState>>,
 ) -> Result<Json<Vec<backend::DiskInfo>>, ApiError> {
@@ -305,6 +311,7 @@ pub fn router(backend: Arc<dyn OsBackend>) -> Router {
         .route("/v1/monitoring-helper", get(get_monitoring_helper_status))
         .route("/v1/game-monitoring", post(set_game_monitoring))
         .route("/v1/memory", get(get_memory))
+        .route("/v1/app/memory", get(get_process_memory))
         .route("/v1/disks", get(get_disks))
         .route("/v1/music/current", get(get_current_music_track))
         .route("/v1/music/command", post(send_music_command))

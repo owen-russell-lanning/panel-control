@@ -202,6 +202,17 @@ $memory = Get-CimInstance Win32_OperatingSystem
         })
     }
 
+    fn get_process_memory_bytes(&self) -> Result<u64, String> {
+        let script = r#"
+(Get-Process -Id $env:PANEL_CONTROL_OS_HOST_PID).WorkingSet64
+"#;
+        let pid = std::process::id().to_string();
+        run_powershell(script, &[("PANEL_CONTROL_OS_HOST_PID", pid)])?
+            .trim()
+            .parse::<u64>()
+            .map_err(|error| format!("Unable to parse process memory usage: {error}"))
+    }
+
     fn get_disks(&self) -> Result<Vec<DiskInfo>, String> {
         let output = run_powershell(DISKS_SCRIPT, &[])?;
         let Some(value) = parse_optional_json(&output)? else {

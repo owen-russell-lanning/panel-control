@@ -94,6 +94,10 @@ export class RemoteOsService implements OsService {
     return this.request("/v1/memory");
   }
 
+  public getProcessMemoryBytes(): Promise<number> {
+    return this.request("/v1/app/memory");
+  }
+
   public getDisks(): Promise<DiskInfo[]> {
     return this.request("/v1/disks");
   }

@@ -76,6 +76,7 @@ export class Services {
     );
 
     this.selfMetrics = new SelfMetricsService(
+      this.os,
       this.createLogger(SelfMetricsService)
     );
 
