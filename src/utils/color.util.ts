@@ -35,6 +35,7 @@ export function getImageHighlightColor(imageSource: string): Promise<string> {
           string,
           { count: number; red: number; green: number; blue: number }
         >();
+        let sampledPixelCount = 0;
         for (let index = 0; index < data.length; index += 4) {
           const red = data[index];
           const green = data[index + 1];
@@ -43,7 +44,8 @@ export function getImageHighlightColor(imageSource: string): Promise<string> {
           if (alpha < 200) {
             continue;
           }
-          const key = `${red >> 3},${green >> 3},${blue >> 3}`;
+          sampledPixelCount += 1;
+          const key = `${red >> 4},${green >> 4},${blue >> 4}`;
           const bucket = buckets.get(key) ?? {
             count: 0,
             red: 0,
@@ -59,20 +61,29 @@ export function getImageHighlightColor(imageSource: string): Promise<string> {
 
         let bestColor: string | undefined;
         let bestScore = -1;
+        const minimumBucketCount = Math.max(
+          3,
+          Math.ceil(sampledPixelCount * 0.001)
+        );
         for (const bucket of buckets.values()) {
+          if (bucket.count < minimumBucketCount) {
+            continue;
+          }
           const red = bucket.red / bucket.count;
           const green = bucket.green / bucket.count;
           const blue = bucket.blue / bucket.count;
           const maximum = Math.max(red, green, blue);
           const minimum = Math.min(red, green, blue);
-          const saturation = maximum === 0 ? 0 : (maximum - minimum) / maximum;
+          const saturation = (maximum - minimum) / 255;
           const brightness = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
-          if (saturation < 0.28 || brightness < 0.16 || brightness > 0.88) {
+          if (saturation < 0.2 || brightness < 0.16 || brightness > 0.88) {
             continue;
           }
-          const brightnessScore = 1 - Math.abs(brightness - 0.55);
+          const brightnessScore = 1 - Math.abs(brightness - 0.68);
           const score =
-            Math.sqrt(bucket.count) * saturation * brightnessScore;
+            Math.pow(bucket.count, 0.35) *
+            Math.pow(saturation, 2) *
+            brightnessScore;
           if (score > bestScore) {
             bestScore = score;
             bestColor = `#${[red, green, blue]
