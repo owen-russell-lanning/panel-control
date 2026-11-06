@@ -170,10 +170,6 @@ export function VolumeMixerPage(): React.JSX.Element {
           <p className="volume-mixer-empty">
             Loading active applications...
           </p>
-        ) : applications.length === 0 ? (
-          <p className="volume-mixer-empty">
-            No applications are currently playing audio.
-          </p>
         ) : (
           <div className="volume-mixer-app-grid">
             {applications.map((application) => (
