@@ -7,33 +7,45 @@ import {
   MonitoringHelperStatus,
   MusicTrack,
   SteamGame,
+  SteamGameInstall,
 } from "../types";
 import { createChildLogger } from "../utils";
 import { ArchOsService } from "./arch-os.service";
+import { RemoteOsService } from "./remote-os.service";
 import { WindowsOsService } from "./windows-os.service";
 
+export type OsResult<T> = T | Promise<T>;
+
 export interface OsService {
-  getCpuInfo(): CpuInfo;
-  getCpuTemperatureC(): number | null;
-  getGpuTemperatureC(): number | null;
-  getGpus(): GpuInfo[];
-  getFullscreenApp(): FullscreenApp | null;
-  getGamesWithMonitoringInstalled(games: SteamGame[]): SteamGame[];
-  getMonitoringHelperStatus(): MonitoringHelperStatus;
+  readonly isRemote: boolean;
+  getCpuInfo(): OsResult<CpuInfo>;
+  getCpuTemperatureC(): OsResult<number | null>;
+  getGpuTemperatureC(): OsResult<number | null>;
+  getGpus(): OsResult<GpuInfo[]>;
+  getFullscreenApp(): OsResult<FullscreenApp | null>;
+  getRunningSteamGame(): OsResult<FullscreenApp | null>;
+  getSteamGameInstalls(): OsResult<SteamGameInstall[]>;
+  getGamesWithMonitoringInstalled(games: SteamGame[]): OsResult<SteamGame[]>;
+  getMonitoringHelperStatus(): OsResult<MonitoringHelperStatus>;
   setGameMonitoring(
     game: SteamGame,
     enabled: boolean,
     restoreOptions?: string
-  ): string | undefined;
-  getMemoryInfo(): MemoryInfo;
-  getDisks(): DiskInfo[];
-  getCurrentMusicTrack(): MusicTrack | null;
-  sendMusicCommand(command: "playPause" | "next" | "previous"): void;
-  getMasterVolume(): number;
-  setMasterVolume(volumePercent: number): number;
-  getAudioApplications(): AudioApplication[];
-  setAudioApplicationVolume(id: string, volumePercent: number): void;
-  getDesktopBackgroundPath(): string | null;
+  ): OsResult<string | undefined>;
+  getMemoryInfo(): OsResult<MemoryInfo>;
+  getDisks(): OsResult<DiskInfo[]>;
+  getCurrentMusicTrack(): OsResult<MusicTrack | null>;
+  sendMusicCommand(
+    command: "playPause" | "next" | "previous"
+  ): OsResult<void>;
+  getMasterVolume(): OsResult<number>;
+  setMasterVolume(volumePercent: number): OsResult<number>;
+  getAudioApplications(): OsResult<AudioApplication[]>;
+  setAudioApplicationVolume(
+    id: string,
+    volumePercent: number
+  ): OsResult<void>;
+  getDesktopBackgroundDataUrl(): OsResult<string | null>;
 }
 
 export interface CpuInfo {
@@ -48,6 +60,15 @@ export interface MemoryInfo {
 }
 
 export function createOsService(parentLogger: winston.Logger): OsService {
+  const configuredRemoteHostUrl =
+    process.env.PANEL_CONTROL_REMOTE_OS_URL?.trim();
+  if (configuredRemoteHostUrl) {
+    return new RemoteOsService(
+      configuredRemoteHostUrl,
+      createChildLogger(parentLogger, RemoteOsService)
+    );
+  }
+
   switch (process.platform) {
     case "linux":
       return new ArchOsService(createChildLogger(parentLogger, ArchOsService));

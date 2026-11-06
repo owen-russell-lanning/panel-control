@@ -3,7 +3,7 @@ import { PollWorker } from "./poll-worker.service";
 
 interface PollRegistration {
   intervalSeconds: () => number;
-  onTick: () => void;
+  onTick: () => void | Promise<void>;
   onStop?: () => void;
   alwaysOn?: boolean;
 }

@@ -11,5 +11,6 @@ export * from "./music-track";
 export * from "./objects";
 export * from "./segment-type";
 export * from "./settings-framework";
+export * from "./steam-game-install";
 export * from "./system-metrics";
 export * from "./static-page";

@@ -1,0 +1,155 @@
+import * as winston from "winston";
+import {
+  AudioApplication,
+  DiskInfo,
+  FullscreenApp,
+  GpuInfo,
+  MonitoringHelperStatus,
+  MusicTrack,
+  SteamGame,
+  SteamGameInstall,
+} from "../types";
+import { CpuInfo, MemoryInfo, OsService } from "./os.service";
+
+export class RemoteOsService implements OsService {
+  public readonly isRemote = true;
+  private readonly baseUrl: string;
+
+  constructor(
+    baseUrl: string,
+    public readonly logger: winston.Logger
+  ) {
+    const parsedUrl = new URL(baseUrl);
+    if (
+      !["http:", "https:"].includes(parsedUrl.protocol) ||
+      parsedUrl.username ||
+      parsedUrl.password ||
+      parsedUrl.search ||
+      parsedUrl.hash
+    ) {
+      throw new TypeError(
+        "Remote OS host URL must be an HTTP(S) URL without credentials, query, or fragment"
+      );
+    }
+    this.baseUrl = parsedUrl.toString().replace(/\/$/, "");
+  }
+
+  public getCpuInfo(): Promise<CpuInfo> {
+    return this.request("/v1/cpu");
+  }
+
+  public getCpuTemperatureC(): Promise<number | null> {
+    return this.request("/v1/cpu/temperature");
+  }
+
+  public getGpuTemperatureC(): Promise<number | null> {
+    return this.request("/v1/gpu/temperature");
+  }
+
+  public getGpus(): Promise<GpuInfo[]> {
+    return this.request("/v1/gpus");
+  }
+
+  public getFullscreenApp(): Promise<FullscreenApp | null> {
+    return this.request("/v1/fullscreen-app");
+  }
+
+  public getRunningSteamGame(): Promise<FullscreenApp | null> {
+    return this.request("/v1/games/running");
+  }
+
+  public getSteamGameInstalls(): Promise<SteamGameInstall[]> {
+    return this.request("/v1/games/installed");
+  }
+
+  public getGamesWithMonitoringInstalled(
+    games: SteamGame[]
+  ): Promise<SteamGame[]> {
+    return this.request("/v1/games/monitoring-installed", "POST", { games });
+  }
+
+  public getMonitoringHelperStatus(): Promise<MonitoringHelperStatus> {
+    return this.request("/v1/monitoring-helper");
+  }
+
+  public async setGameMonitoring(
+    game: SteamGame,
+    enabled: boolean
+  ): Promise<string | undefined> {
+    const originalOptions = await this.request<string | null>(
+      "/v1/game-monitoring",
+      "POST",
+      { game, enabled }
+    );
+    return originalOptions ?? undefined;
+  }
+
+  public getMemoryInfo(): Promise<MemoryInfo> {
+    return this.request("/v1/memory");
+  }
+
+  public getDisks(): Promise<DiskInfo[]> {
+    return this.request("/v1/disks");
+  }
+
+  public getCurrentMusicTrack(): Promise<MusicTrack | null> {
+    return this.request("/v1/music/current");
+  }
+
+  public sendMusicCommand(
+    command: "playPause" | "next" | "previous"
+  ): Promise<void> {
+    return this.request("/v1/music/command", "POST", { command });
+  }
+
+  public getMasterVolume(): Promise<number> {
+    return this.request("/v1/volume/master");
+  }
+
+  public setMasterVolume(volumePercent: number): Promise<number> {
+    return this.request("/v1/volume/master", "PUT", { volumePercent });
+  }
+
+  public getAudioApplications(): Promise<AudioApplication[]> {
+    return this.request("/v1/audio/applications");
+  }
+
+  public setAudioApplicationVolume(
+    id: string,
+    volumePercent: number
+  ): Promise<void> {
+    return this.request("/v1/audio/applications/volume", "PUT", {
+      id,
+      volumePercent,
+    });
+  }
+
+  public getDesktopBackgroundDataUrl(): Promise<string | null> {
+    return this.request("/v1/desktop/background");
+  }
+
+  private async request<T>(
+    route: string,
+    method: "GET" | "POST" | "PUT" = "GET",
+    body?: unknown
+  ): Promise<T> {
+    const response = await fetch(`${this.baseUrl}${route}`, {
+      method,
+      headers: {
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) {
+      const detail = (await response.text()).slice(0, 512);
+      throw new Error(
+        `Remote OS host request ${method} ${route} failed with ${response.status}: ${detail}`
+      );
+    }
+    if (response.status === 204) {
+      return undefined as T;
+    }
+    return (await response.json()) as T;
+  }
+}

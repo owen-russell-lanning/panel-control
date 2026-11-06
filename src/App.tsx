@@ -47,6 +47,9 @@ export function App(): React.JSX.Element {
   const useDesktopBackground = useAppSelector(
     (state) => state.settings.settings.theme?.useDesktopBackground
   );
+  const desktopBackground = useAppSelector(
+    (state) => state.ui.desktopBackground
+  );
   const segmentBackgroundOpacity = useAppSelector(
     (state) => state.settings.settings.theme?.segmentBackgroundOpacity
   );
@@ -60,8 +63,27 @@ export function App(): React.JSX.Element {
       dispatch(setDesktopBackground(null));
       return;
     }
-    dispatch(loadDesktopBackground());
-  }, [useDesktopBackground, dispatch]);
+    if (desktopBackground || !window.panel?.desktopBackground) {
+      return;
+    }
+
+    let active = true;
+    const refreshBackground = (): void => {
+      void dispatch(loadDesktopBackground())
+        .unwrap()
+        .catch((error: unknown) => {
+          if (active) {
+            console.warn("Failed to load desktop background:", error);
+          }
+        });
+    };
+    refreshBackground();
+    const retryTimer = window.setInterval(refreshBackground, 10_000);
+    return () => {
+      active = false;
+      window.clearInterval(retryTimer);
+    };
+  }, [desktopBackground, dispatch, useDesktopBackground]);
 
   useEffect(() => {
     if (!window.panel) {

@@ -9,10 +9,13 @@ import {
   GpuInfo,
   MonitoringHelperStatus,
   MusicTrack,
+  SteamGameInstall,
   SteamGame,
 } from "../types";
+import { imageBufferToDataUrl } from "../utils";
 import { CpuInfo, MemoryInfo, OsService } from "./os.service";
 import { SteamGameMonitoringService } from "./steam-game-monitoring.service";
+import { getInstalledSteamGameInstalls } from "./steam-game-install.service";
 
 interface CpuTimes {
   idle: number;
@@ -40,6 +43,7 @@ function calculateUsage(previous: CpuTimes | undefined, current: CpuTimes | unde
 }
 
 export class ArchOsService implements OsService {
+  public readonly isRemote = false;
   private previousTimes: Map<string, CpuTimes>;
   private readonly gameMonitoringService: SteamGameMonitoringService;
 
@@ -119,8 +123,16 @@ export class ArchOsService implements OsService {
     }
   }
 
+  public getRunningSteamGame(): FullscreenApp | null {
+    return null;
+  }
+
   public getGamesWithMonitoringInstalled(games: SteamGame[]): SteamGame[] {
     return this.gameMonitoringService.getGamesWithMonitoringInstalled(games);
+  }
+
+  public getSteamGameInstalls(): SteamGameInstall[] {
+    return getInstalledSteamGameInstalls(this.logger);
   }
 
   public getMonitoringHelperStatus(): MonitoringHelperStatus {
@@ -1043,6 +1055,21 @@ export class ArchOsService implements OsService {
       }
     }
     return null;
+  }
+
+  public getDesktopBackgroundDataUrl(): string | null {
+    const backgroundPath = this.getDesktopBackgroundPath();
+    if (!backgroundPath) {
+      return null;
+    }
+    try {
+      return imageBufferToDataUrl(fs.readFileSync(backgroundPath));
+    } catch (error) {
+      this.logger.warn(
+        `Unable to read desktop background at ${backgroundPath}: ${error}`
+      );
+      return null;
+    }
   }
 
   private getGnomeBackgroundPath(schema: string): string | null {

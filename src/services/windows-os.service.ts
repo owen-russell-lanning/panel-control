@@ -9,9 +9,12 @@ import {
   GpuInfo,
   MonitoringHelperStatus,
   MusicTrack,
+  SteamGameInstall,
   SteamGame,
 } from "../types";
+import { imageBufferToDataUrl } from "../utils";
 import { CpuInfo, MemoryInfo, OsService } from "./os.service";
+import { getInstalledSteamGameInstalls } from "./steam-game-install.service";
 
 const CPU_INFO_COMMAND =
   '$processors = Get-CimInstance Win32_Processor; $coreUsage = @(Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor | Where-Object { $_.Name -ne "_Total" } | Sort-Object { [int]$_.Name } | ForEach-Object { $_.PercentProcessorTime }); [PSCustomObject]@{ Usage = ($processors | Measure-Object LoadPercentage -Average).Average; SpeedMHz = ($processors | Measure-Object CurrentClockSpeed -Average).Average; CoreUsage = $coreUsage } | ConvertTo-Json -Compress';
@@ -307,10 +310,16 @@ if ($handle -ne [IntPtr]::Zero) {
 }`;
 
 export class WindowsOsService implements OsService {
+  public readonly isRemote = false;
+
   constructor(public readonly logger: winston.Logger) {}
 
   public getGamesWithMonitoringInstalled(games: SteamGame[]): SteamGame[] {
     return games;
+  }
+
+  public getSteamGameInstalls(): SteamGameInstall[] {
+    return getInstalledSteamGameInstalls(this.logger);
   }
 
   public getMonitoringHelperStatus(): MonitoringHelperStatus {
@@ -368,6 +377,10 @@ export class WindowsOsService implements OsService {
       this.logger.debug(`Unable to detect fullscreen app: ${error}`);
       return null;
     }
+  }
+
+  public getRunningSteamGame(): FullscreenApp | null {
+    return null;
   }
 
   public getCpuInfo(): CpuInfo {
@@ -707,5 +720,20 @@ export class WindowsOsService implements OsService {
       return transcodedWallpaper;
     }
     return null;
+  }
+
+  public getDesktopBackgroundDataUrl(): string | null {
+    const backgroundPath = this.getDesktopBackgroundPath();
+    if (!backgroundPath) {
+      return null;
+    }
+    try {
+      return imageBufferToDataUrl(fs.readFileSync(backgroundPath));
+    } catch (error) {
+      this.logger.warn(
+        `Unable to read desktop background at ${backgroundPath}: ${error}`
+      );
+      return null;
+    }
   }
 }

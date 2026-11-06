@@ -14,7 +14,7 @@ import { OsService, createOsService } from "./os.service";
 import { PollRegistry } from "./poll-registry.service";
 import { SelfMetricsService } from "./self-metrics.service";
 import { SettingsService } from "./settings.service";
-import { DISK_POLL_INTERVAL_SECONDS, SystemMetricsService } from "./system-metrics.service";
+import { SystemMetricsService } from "./system-metrics.service";
 
 export class Services {
   public readonly logger: winston.Logger;
@@ -91,8 +91,10 @@ export class Services {
     });
 
     this.pollRegistry.register(SegmentType.DiskUsage, {
-      intervalSeconds: () => DISK_POLL_INTERVAL_SECONDS,
-      onTick: () => this.systemMetrics.getDiskUsages(),
+      intervalSeconds: () => this.systemMetrics.getDiskPollIntervalSeconds(),
+      onTick: async () => {
+        await this.systemMetrics.getDiskUsages();
+      },
     });
 
     this.pollRegistry.register(SegmentType.AppUsage, {
@@ -125,7 +127,7 @@ export class Services {
 
   public async init(): Promise<void> {
     this.display.init();
-    this.systemMetrics.getDiskUsages();
+    await this.systemMetrics.getDiskUsages();
     this.pollRegistry.start();
   }
 

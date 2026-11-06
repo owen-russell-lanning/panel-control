@@ -4,27 +4,40 @@ import { DiskInfo, GpuInfo, SystemMetrics } from "../types";
 import { OsService } from "./os.service";
 
 export const DISK_POLL_INTERVAL_SECONDS = 5 * 60;
+export const DISK_POLL_RETRY_INTERVAL_SECONDS = 10;
 
 export class SystemMetricsService {
   private diskUsages: DiskInfo[] = [];
+  private hasLoadedDiskUsages = false;
 
   constructor(
     private readonly osService: OsService,
     public readonly logger: winston.Logger
   ) {}
 
-  public getSystemMetrics(): SystemMetrics {
-    const cpuInfo = this.osService.getCpuInfo();
-    const memoryInfo = this.osService.getMemoryInfo();
+  public async getSystemMetrics(): Promise<SystemMetrics> {
+    const [
+      cpuInfo,
+      memoryInfo,
+      cpuTemperatureC,
+      gpuTemperatureC,
+      gpuUsages,
+    ] = await Promise.all([
+      this.osService.getCpuInfo(),
+      this.osService.getMemoryInfo(),
+      this.osService.getCpuTemperatureC(),
+      this.osService.getGpuTemperatureC(),
+      this.osService.getGpus(),
+    ]);
     return {
       cpuUsage: Math.round(cpuInfo.usage * 10) / 10,
       cpuSpeedMHz: Math.round(cpuInfo.speedMHz * 10) / 10,
       cpuCoreUsages: cpuInfo.coreUsage.map((usage) =>
         Math.round(usage * 10) / 10
       ),
-      cpuTemperatureC: this.osService.getCpuTemperatureC(),
-      gpuTemperatureC: this.osService.getGpuTemperatureC(),
-      gpuUsages: this.osService.getGpus(),
+      cpuTemperatureC,
+      gpuTemperatureC,
+      gpuUsages,
       memoryUsage:
         memoryInfo.totalBytes > 0
           ? Math.round((memoryInfo.usedBytes / memoryInfo.totalBytes) * 1000) / 10
@@ -35,22 +48,28 @@ export class SystemMetricsService {
     };
   }
 
-  public getDiskUsages(): DiskInfo[] {
+  public async getDiskUsages(): Promise<DiskInfo[]> {
     try {
-      this.diskUsages = this.osService.getDisks();
+      this.diskUsages = await this.osService.getDisks();
+      this.hasLoadedDiskUsages = true;
     } catch (error) {
       this.logger.warn(`Failed to refresh disk usages: ${error}`);
-      this.diskUsages = [];
     }
     return this.diskUsages;
   }
 
-  public getGpus(): GpuInfo[] {
-    return this.osService.getGpus();
+  public getDiskPollIntervalSeconds(): number {
+    return this.hasLoadedDiskUsages
+      ? DISK_POLL_INTERVAL_SECONDS
+      : DISK_POLL_RETRY_INTERVAL_SECONDS;
   }
 
-  public broadcast(): void {
-    const metrics = this.getSystemMetrics();
+  public getGpus(): Promise<GpuInfo[]> {
+    return Promise.resolve(this.osService.getGpus());
+  }
+
+  public async broadcast(): Promise<void> {
+    const metrics = await this.getSystemMetrics();
     for (const win of BrowserWindow.getAllWindows()) {
       win.webContents.send("system:metrics", metrics);
     }

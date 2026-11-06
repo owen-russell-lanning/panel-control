@@ -1,0 +1,5 @@
+export interface SteamGameInstall {
+  path: string;
+  appId: string;
+  name: string;
+}

@@ -11,13 +11,13 @@ export class MusicService {
     public readonly logger: winston.Logger
   ) {}
 
-  public getCurrentTrack(): MusicTrack | null {
-    this.currentTrack = this.osService.getCurrentMusicTrack();
+  public async getCurrentTrack(): Promise<MusicTrack | null> {
+    this.currentTrack = await this.osService.getCurrentMusicTrack();
     return this.currentTrack;
   }
 
-  public broadcast(): void {
-    const track = this.getCurrentTrack();
+  public async broadcast(): Promise<void> {
+    const track = await this.getCurrentTrack();
     for (const window of BrowserWindow.getAllWindows()) {
       if (!window.isDestroyed()) {
         window.webContents.send("music:current", track);
@@ -25,11 +25,15 @@ export class MusicService {
     }
   }
 
-  public sendCommand(command: "playPause" | "next" | "previous"): void {
-    this.osService.sendMusicCommand(command);
-    this.broadcast();
+  public async sendCommand(
+    command: "playPause" | "next" | "previous"
+  ): Promise<void> {
+    await this.osService.sendMusicCommand(command);
+    await this.broadcast();
     setTimeout(() => {
-      this.broadcast();
+      void this.broadcast().catch((error: unknown) => {
+        this.logger.warn(`Failed to refresh music state: ${error}`);
+      });
     }, 150);
   }
 }
