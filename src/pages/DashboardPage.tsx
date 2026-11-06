@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Dash, Fullscreen } from "react-bootstrap-icons";
 import { PageHeader } from "../components/PageHeader";
 import { LayoutGrid } from "../components/LayoutGrid";
@@ -33,6 +33,9 @@ export function DashboardPage(): React.JSX.Element {
   const dashboardLayoutId = useAppSelector(
     (state) => state.ui.dashboardLayoutId
   );
+  const dashboardLayoutTransition = useAppSelector(
+    (state) => state.ui.dashboardLayoutTransition
+  );
   const mainLayout = useAppSelector((state) =>
     state.layouts.layouts.find(
       (layout) => layout.id === (dashboardLayoutId ?? mainLayoutId)
@@ -51,6 +54,8 @@ export function DashboardPage(): React.JSX.Element {
     image: string;
     color: string;
   }>();
+  const previousLayoutRef = useRef(mainLayout);
+  const [outgoingLayout, setOutgoingLayout] = useState(mainLayout);
 
   const backgroundImage = getLayoutBackgroundImage(
     mainLayout?.background,
@@ -116,6 +121,19 @@ export function DashboardPage(): React.JSX.Element {
   useEffect(() => {
     dispatch(loadLayouts());
   }, [dispatch]);
+
+  useLayoutEffect(() => {
+    const previousLayout = previousLayoutRef.current;
+    if (previousLayout?.id === mainLayout?.id) {
+      previousLayoutRef.current = mainLayout;
+      return;
+    }
+
+    previousLayoutRef.current = mainLayout;
+    setOutgoingLayout(
+      dashboardLayoutTransition === "back" ? previousLayout : undefined
+    );
+  }, [dashboardLayoutTransition, mainLayout]);
 
   useEffect(() => {
     if (settingsLoaded && !startupFullscreenApplied) {
@@ -283,14 +301,34 @@ export function DashboardPage(): React.JSX.Element {
         />
       )}
       <div
-        key={mainLayout?.id ?? "no-layout"}
-        className="dashboard-layout-transition"
+        className="dashboard-layout-stage"
       >
-        {mainLayout ? (
-          <LayoutGrid segments={mainLayout.segments} hideScrollbar />
-        ) : (
-          <p className="text-body-secondary">No main layout selected.</p>
+        {dashboardLayoutTransition === "back" && outgoingLayout && (
+          <div
+            className="dashboard-layout-transition dashboard-layout-transition-exit"
+            onAnimationEnd={(event) => {
+              if (event.target === event.currentTarget) {
+                setOutgoingLayout(undefined);
+              }
+            }}
+          >
+            <LayoutGrid segments={outgoingLayout.segments} hideScrollbar />
+          </div>
         )}
+        <div
+          key={mainLayout?.id ?? "no-layout"}
+          className={`dashboard-layout-transition ${
+            dashboardLayoutTransition === "back"
+              ? "dashboard-layout-transition-back"
+              : ""
+          }`}
+        >
+          {mainLayout ? (
+            <LayoutGrid segments={mainLayout.segments} hideScrollbar />
+          ) : (
+            <p className="text-body-secondary">No main layout selected.</p>
+          )}
+        </div>
       </div>
     </div>
   );

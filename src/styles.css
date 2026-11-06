@@ -686,12 +686,37 @@ body {
   flex: 1 1 auto;
 }
 
+.dashboard-layout-stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .dashboard-layout-transition {
   display: flex;
   flex: 1 1 auto;
   min-height: 0;
   flex-direction: column;
   animation: app-page-enter 260ms ease-out both;
+}
+
+.dashboard-layout-transition-back {
+  position: relative;
+  z-index: 1;
+  animation: dashboard-layout-back-enter 220ms cubic-bezier(0.22, 1, 0.36, 1)
+    both;
+}
+
+.dashboard-layout-transition-exit {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  animation: dashboard-layout-back-exit 220ms cubic-bezier(0.22, 1, 0.36, 1)
+    both;
 }
 
 @keyframes app-page-enter {
@@ -705,9 +730,32 @@ body {
   }
 }
 
+@keyframes dashboard-layout-back-enter {
+  from {
+    opacity: 0;
+    transform: translateX(140px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes dashboard-layout-back-exit {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-140px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .app-page-transition,
-  .dashboard-layout-transition {
+  .dashboard-layout-transition,
+  .dashboard-layout-transition-exit {
     animation-duration: 1ms;
   }
 }

@@ -11,6 +11,7 @@ interface UiState {
   isColorPickerOpen: boolean;
   dashboardLayoutId: string | null;
   dashboardLayoutHistory: Array<string | null>;
+  dashboardLayoutTransition: "forward" | "back" | null;
   desktopBackground: string | null;
 }
 
@@ -22,6 +23,7 @@ const initialState: UiState = {
   isColorPickerOpen: false,
   dashboardLayoutId: null,
   dashboardLayoutHistory: [],
+  dashboardLayoutTransition: null,
   desktopBackground: null,
 };
 
@@ -51,6 +53,7 @@ export const uiSlice = createSlice({
     },
     setCurrentPage: (state, action: PayloadAction<AppPage>) => {
       state.currentPage = action.payload;
+      state.dashboardLayoutTransition = null;
       state.staticPageId = null;
       state.staticPageHistory = [];
       state.isMenuOpen = false;
@@ -68,6 +71,7 @@ export const uiSlice = createSlice({
       }
       state.dashboardLayoutHistory.push(state.dashboardLayoutId);
       state.dashboardLayoutId = action.payload;
+      state.dashboardLayoutTransition = "forward";
       state.currentPage = AppPage.Dashboard;
       state.staticPageId = null;
       state.staticPageHistory = [];
@@ -82,15 +86,18 @@ export const uiSlice = createSlice({
         state.staticPageHistory.push(state.staticPageId);
       }
       state.staticPageId = action.payload;
+      state.dashboardLayoutTransition = null;
       state.currentPage = AppPage.Dashboard;
       state.isMenuOpen = false;
       state.isColorPickerOpen = false;
     },
     closeStaticPage: (state) => {
       state.staticPageId = state.staticPageHistory.pop() ?? null;
+      state.dashboardLayoutTransition = null;
     },
     goBackLayout: (state) => {
       state.dashboardLayoutId = state.dashboardLayoutHistory.pop() ?? null;
+      state.dashboardLayoutTransition = "back";
     },
     setDesktopBackground: (state, action: PayloadAction<string | null>) => {
       state.desktopBackground = action.payload;
