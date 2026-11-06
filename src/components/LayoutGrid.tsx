@@ -508,6 +508,10 @@ export function LayoutGrid({
             className={`layout-grid-segment settings-panel ${
               isFullBar ? `${segment.type}-full-segment` : ""
             } ${isRegularBar ? `${segment.type}-bar-segment` : ""} ${
+              renderer?.id === "artwork-background"
+                ? "music-artwork-background-segment"
+                : ""
+            } ${
               onMoveSegment ? "segment-draggable" : ""
             } ${canChangeRenderer ? "renderer-selectable" : ""} ${
               isDragging ? "dragging drag-placeholder" : ""
@@ -556,7 +560,8 @@ export function LayoutGrid({
                 <XLg size={14} />
               </button>
             )}
-            {!HEADERLESS_SEGMENT_TYPES.has(segment.type) && (
+            {!HEADERLESS_SEGMENT_TYPES.has(segment.type) &&
+              renderer?.id !== "artwork-background" && (
                 <div className="d-flex align-items-center gap-2 layout-grid-segment-header">
                   {SegmentIcon && (
                     <SegmentIcon size={16} className="text-body-secondary" />

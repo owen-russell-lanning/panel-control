@@ -15,7 +15,11 @@ const formatTime = (seconds: number): string => {
   return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
 };
 
-export function NowPlayingControlsWidget(): React.JSX.Element {
+function NowPlayingControls({
+  artworkBackground = false,
+}: {
+  artworkBackground?: boolean;
+}): React.JSX.Element {
   const dispatch = useAppDispatch();
   const track = useAppSelector((state) => state.music.currentTrack);
   const [failedArtworkUrl, setFailedArtworkUrl] = useState<string | null>(null);
@@ -71,10 +75,68 @@ export function NowPlayingControlsWidget(): React.JSX.Element {
     void window.panel?.music.sendCommand(command);
   };
 
+  const player = track?.player && (
+    <span className="now-playing-controls-player" title={track.player}>
+      {track.player}
+    </span>
+  );
+  const progress = hasTrackProgress &&
+    trackPosition !== undefined &&
+    trackLength !== undefined && (
+      <div className="now-playing-controls-progress">
+        <div className="now-playing-controls-progress-track">
+          <div
+            className="now-playing-controls-progress-value"
+            style={{ width: `${progressPercent}%` }}
+          />
+        </div>
+        <div className="now-playing-controls-progress-times">
+          <span>{formatTime(trackPosition)}</span>
+          <span>{formatTime(trackLength)}</span>
+        </div>
+      </div>
+    );
+  const buttons = (
+    <div className="now-playing-controls-buttons">
+      <button
+        type="button"
+        className="now-playing-controls-button"
+        aria-label="Previous Track"
+        title="Previous Track"
+        onClick={(event) => handleCommand(event, "previous")}
+      >
+        <SkipStartFill />
+      </button>
+      <button
+        type="button"
+        className="now-playing-controls-button now-playing-controls-play-pause"
+        aria-label={isPlaying ? "Pause" : "Play"}
+        title={isPlaying ? "Pause" : "Play"}
+        onClick={(event) => handleCommand(event, "playPause")}
+      >
+        {isPlaying ? <PauseFill /> : <PlayFill />}
+      </button>
+      <button
+        type="button"
+        className="now-playing-controls-button"
+        aria-label="Next Track"
+        title="Next Track"
+        onClick={(event) => handleCommand(event, "next")}
+      >
+        <SkipEndFill />
+      </button>
+    </div>
+  );
+
   return (
     <div
       className={`now-playing-controls-widget ${
-        touchInputActive ? "music-controls-touch" : ""
+        [
+          touchInputActive ? "music-controls-touch" : "",
+          artworkBackground ? "now-playing-controls-artwork-background" : "",
+        ]
+          .filter(Boolean)
+          .join(" ")
       }`}
       onPointerDown={(event) =>
         setTouchInputActive(event.pointerType === "touch")
@@ -85,8 +147,22 @@ export function NowPlayingControlsWidget(): React.JSX.Element {
         }
       }}
     >
+      {artworkBackground && hasArtwork && (
+        <img
+          className="now-playing-controls-background-art"
+          src={track?.artUrl}
+          alt=""
+          aria-hidden="true"
+          onError={() => setFailedArtworkUrl(track?.artUrl ?? null)}
+        />
+      )}
+      <div
+        className={
+          artworkBackground ? "now-playing-controls-artwork-overlay" : undefined
+        }
+      >
       <div className="now-playing-controls-track">
-        {hasArtwork ? (
+        {!artworkBackground && hasArtwork ? (
           <img
             className="now-playing-controls-art"
             src={track?.artUrl}
@@ -94,11 +170,11 @@ export function NowPlayingControlsWidget(): React.JSX.Element {
             aria-hidden="true"
             onError={() => setFailedArtworkUrl(track?.artUrl ?? null)}
           />
-        ) : (
+        ) : !artworkBackground ? (
           <div className="now-playing-controls-art-placeholder" aria-hidden="true">
             <MusicNoteBeamed />
           </div>
-        )}
+        ) : null}
         <div className="now-playing-controls-details">
           <span
             className={`now-playing-controls-title ${
@@ -125,58 +201,30 @@ export function NowPlayingControlsWidget(): React.JSX.Element {
               {track.album}
             </span>
           )}
-          {track?.player && (
-            <span className="now-playing-controls-player" title={track.player}>
-              {track.player}
-            </span>
-          )}
+          {!artworkBackground && player}
         </div>
       </div>
-      {hasTrackProgress &&
-        trackPosition !== undefined &&
-        trackLength !== undefined && (
-          <div className="now-playing-controls-progress">
-            <div className="now-playing-controls-progress-track">
-              <div
-                className="now-playing-controls-progress-value"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
-            <div className="now-playing-controls-progress-times">
-              <span>{formatTime(trackPosition)}</span>
-              <span>{formatTime(trackLength)}</span>
-            </div>
-          </div>
-        )}
-      <div className="now-playing-controls-buttons">
-        <button
-          type="button"
-          className="now-playing-controls-button"
-          aria-label="Previous Track"
-          title="Previous Track"
-          onClick={(event) => handleCommand(event, "previous")}
-        >
-          <SkipStartFill />
-        </button>
-        <button
-          type="button"
-          className="now-playing-controls-button now-playing-controls-play-pause"
-          aria-label={isPlaying ? "Pause" : "Play"}
-          title={isPlaying ? "Pause" : "Play"}
-          onClick={(event) => handleCommand(event, "playPause")}
-        >
-          {isPlaying ? <PauseFill /> : <PlayFill />}
-        </button>
-        <button
-          type="button"
-          className="now-playing-controls-button"
-          aria-label="Next Track"
-          title="Next Track"
-          onClick={(event) => handleCommand(event, "next")}
-        >
-          <SkipEndFill />
-        </button>
+      {artworkBackground ? (
+        <div className="now-playing-controls-artwork-footer">
+          {player}
+          {progress}
+          {buttons}
+        </div>
+      ) : (
+        <>
+          {progress}
+          {buttons}
+        </>
+      )}
       </div>
     </div>
   );
+}
+
+export function NowPlayingControlsWidget(): React.JSX.Element {
+  return <NowPlayingControls />;
+}
+
+export function NowPlayingArtworkControlsWidget(): React.JSX.Element {
+  return <NowPlayingControls artworkBackground />;
 }
