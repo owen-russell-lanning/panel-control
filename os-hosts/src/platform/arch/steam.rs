@@ -365,7 +365,8 @@ pub(super) fn get_steam_game_installs() -> Result<Vec<SteamGameInstall>, String>
                 let steam_apps = &library;
                 
                 // Process each manifest file in this library
-                for entry in fs::read_dir(&steam_apps).unwrap_or_default().flatten() {
+                if let Ok(steam_apps) = fs::read_dir(&steam_apps) {
+                    for entry in steam_apps.flatten() {
                     let filename = entry.file_name().to_string_lossy().to_string();
                     
                     if !manifest_filename_regex.is_match(&filename) {
@@ -422,12 +423,13 @@ pub(super) fn get_steam_game_installs() -> Result<Vec<SteamGameInstall>, String>
             }
         }
     }
+}
 
     // Remove duplicates by keeping the first occurrence (which has proper user_id)
     let mut result = Vec::new();
-    for (_, game) in installs {
-        if !result.iter().any(|g| g.app_id == game.app_id) {
-            result.push(game);
+    for (_, game) in &installs {
+        if !result.iter().any(|g: &SteamGameInstall| g.app_id == game.app_id) {
+            result.push(game.clone());
         }
     }
 
@@ -453,8 +455,6 @@ fn parse_install_directory_from_path(install_directory: &str) -> Option<String> 
         Some(install_directory.to_string())
     }
 }
-
-fn get_vdf_value(contents: &str, key: &str) -> Option<String> {
 
 pub(super) fn get_steam_user_ids() -> Vec<String> {
     let home = env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
