@@ -10,6 +10,7 @@ export interface ApplicationSettings {
   isDebug?: boolean
   mainLayoutId?: string
   gameLayoutId?: string
+  loadingAppMode?: boolean
   systemInfoPollSeconds?: number
   theme?: ThemeSettings
   gameMonitoringEnabledAppIds?: string[]

@@ -13,14 +13,8 @@ import {
   setDesktopBackground,
   setSystemMetrics,
 } from "./store";
-import {
-  DashboardPage,
-  LayoutEditorPage,
-  LayoutsPage,
-  SettingsPage,
-  StaticPageHost,
-} from "./pages";
 import { ColorPickerPanel } from "./components/ColorPickerPanel";
+import { DashboardPage, LayoutEditorPage, LayoutsPage, SettingsPage, StaticPageHost } from "./pages";
 import { AppMetrics, AppPage, SystemMetrics } from "./types";
 import { DEFAULT_HIGHLIGHT_COLOR, hexToRgbTriplet } from "./utils/color.util";
 import { MIN_SYSTEM_INFO_POLL_SECONDS, clampSegmentBackgroundOpacity } from "./utils/settings.util";

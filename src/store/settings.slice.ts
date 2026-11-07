@@ -78,6 +78,9 @@ export const settingsSlice = createSlice({
         if (state.settings.gameLayoutId === action.payload) {
           state.settings.gameLayoutId = undefined;
         }
+        if (state.settings.loadingAppMode && action.payload === state.settings.mainLayoutId) {
+          state.settings.loadingAppMode = false;
+        }
       });
   },
 });

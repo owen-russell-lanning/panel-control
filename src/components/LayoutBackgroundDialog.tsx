@@ -73,6 +73,21 @@ export function LayoutBackgroundDialog({
               </span>
             </span>
           </button>
+          <button
+            type="button"
+            className={`setting-row-btn ${background === "loading-app" ? "selected" : ""}`}
+            aria-pressed={background === "loading-app"}
+            onClick={() => onSelect("loading-app")}
+          >
+            <span className="flex-grow-1">
+              <span className="d-block fw-medium text-body">
+                Loading screen
+              </span>
+              <span className="small text-body-secondary">
+                Completely black screen when a game is running
+              </span>
+            </span>
+          </button>
         </div>
       </div>
     </div>

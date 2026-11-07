@@ -1,6 +1,6 @@
 import { SegmentType } from "./segment-type";
 
-export type LayoutBackground = "current-game";
+export type LayoutBackground = "current-game" | "loading-app";
 
 export interface LayoutThemeSettings {
   dynamicHighlightColor?: boolean;

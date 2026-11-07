@@ -10,9 +10,11 @@ export function getLayoutBackgroundImage(
   return background === "current-game"
     ? currentGameArtwork ??
         (useDesktopBackground ? desktopBackground ?? undefined : undefined)
-    : useDesktopBackground
-      ? desktopBackground ?? undefined
-      : undefined;
+    : background === "loading-app"
+      ? "#000000"
+      : useDesktopBackground
+        ? desktopBackground ?? undefined
+        : undefined;
 }
 
 export function getLayoutBackgroundStyle(
@@ -21,6 +23,12 @@ export function getLayoutBackgroundStyle(
   desktopBackground: string | null | undefined,
   currentGameArtwork: string | undefined
 ): React.CSSProperties | undefined {
+  if (background === "loading-app") {
+    return {
+      backgroundColor: "#000000",
+    };
+  }
+
   const image = getLayoutBackgroundImage(
     background,
     useDesktopBackground,
