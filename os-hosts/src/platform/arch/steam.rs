@@ -309,11 +309,11 @@ pub(super) fn get_steam_game_installs() -> Result<Vec<SteamGameInstall>, String>
     let home = env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
     let mut user_ids: BTreeSet<String> = BTreeSet::new();
     
+    // Check common steam locations for this user
     for path in [
         home.join(".local/share/Steam"),
         home.join(".steam/root"),
         home.join(".steam/steam"),
-        home.join(".var/app/com.valvesoftware.Steam/.local/share/Steam"),
     ] {
         if let Ok(steam_path) = fs::read_dir(&path) {
             for entry in steam_path.flatten() {
@@ -376,24 +376,27 @@ pub(super) fn get_steam_game_installs() -> Result<Vec<SteamGameInstall>, String>
                         continue;
                     };
 
-                    let Some(app_id_from_file) = manifest_filename_regex.captures(&filename)
-                        .and_then(|c| c.get(1))
-                        .map(|s| s.as_str().to_string())
-                    else {
+                    // Extract app_id from manifest or filename
+                    let app_id_str = get_vdf_value(&contents, "appid")
+                        .or_else(|| extract_app_id_from_filename(&filename))
+                        .unwrap_or_default();
+
+                    if app_id_str.is_empty() {
                         continue;
-                    };
+                    }
 
-                    let app_id = get_vdf_value(&contents, "appid")
-                        .or(Some(app_id_from_file));
-
-                    let Some(name) = get_vdf_value(&contents, "name") else { continue; };
-                    let Some(install_directory) = get_vdf_value(&contents, "installdir") else { continue; };
+                    let name = get_vdf_value(&contents, "name").unwrap_or_default();
+                    let install_directory = get_vdf_value(&contents, "installdir").unwrap_or_default();
 
                     if is_steam_runtime(&name) {
                         continue;
                     }
 
-                    let install_path = library.join("common").join(&install_directory);
+                    let Some(install_dir_name) = parse_install_directory_from_path(&install_directory) else {
+                        continue;
+                    };
+
+                    let install_path = library.join("common").join(&install_dir_name);
                     if !install_path.is_dir() {
                         continue;
                     }
@@ -407,10 +410,10 @@ pub(super) fn get_steam_game_installs() -> Result<Vec<SteamGameInstall>, String>
                     };
 
                     // Only include if this user's Steam installation is being used (has proper userdata)
-                    if has_userdata {
-                        installs.insert(app_id.clone(), SteamGameInstall {
+                    if has_userdata && !app_id_str.is_empty() {
+                        installs.insert(app_id_str.clone(), SteamGameInstall {
                             path: resolved_path.to_string_lossy().to_string(),
-                            app_id,
+                            app_id: app_id_str,
                             name,
                             steam_user_id: Some(user_id.clone()),
                         });
@@ -435,6 +438,23 @@ fn collect_home_directories() -> Vec<PathBuf> {
     let home = env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/home"));
     vec![home]
 }
+
+fn extract_app_id_from_filename(filename: &str) -> Option<String> {
+    // Extract app_id from filenames like "Vdf/SteamAppId_1449850/appmanifest_1449850.acf"
+    filename.split('/').last()?.split('_').next()?.parse::<i64>().ok().map(|n| n.to_string())
+}
+
+fn parse_install_directory_from_path(install_directory: &str) -> Option<String> {
+    // Extract the actual directory name from paths like "Vdf/SteamAppId_1449850"
+    let parts: Vec<&str> = install_directory.split('/').collect();
+    if parts.len() == 2 && parts[1].starts_with("SteamAppId_") {
+        Some(parts[1].to_string())
+    } else {
+        Some(install_directory.to_string())
+    }
+}
+
+fn get_vdf_value(contents: &str, key: &str) -> Option<String> {
 
 pub(super) fn get_steam_user_ids() -> Vec<String> {
     let home = env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
