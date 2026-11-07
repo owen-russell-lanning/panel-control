@@ -7,6 +7,7 @@ import { useAppDispatch, useAppSelector } from "../store/hooks";
 import {
   clearMusicArtworkTransition,
   goBackLayout,
+  goBackLayoutWithMusicArtwork,
   loadLayouts,
   markStartupFullscreenApplied,
   setDashboardFullscreen,
@@ -145,9 +146,11 @@ export function DashboardPage(): React.JSX.Element {
 
     previousLayoutRef.current = mainLayout;
     setOutgoingLayout(
-      dashboardLayoutTransition === "back" ? previousLayout : undefined
+      dashboardLayoutTransition === "back" && !suppressDashboardLayoutEnter
+        ? previousLayout
+        : undefined
     );
-  }, [dashboardLayoutTransition, mainLayout]);
+  }, [dashboardLayoutTransition, mainLayout, suppressDashboardLayoutEnter]);
 
   useLayoutEffect(() => {
     if (!musicArtworkTransition) {
@@ -426,6 +429,48 @@ export function DashboardPage(): React.JSX.Element {
 
   const canGoBack = dashboardLayoutId !== null;
 
+  const track = useAppSelector((state) => state.music.currentTrack);
+  const trackRef = useRef(track);
+  trackRef.current = track;
+
+  const dispatchGoBack = (): void => {
+    const currentTrack = trackRef.current;
+    if (currentTrack?.playbackStatus === "Playing" && currentTrack.artUrl) {
+      const sourceImage = document.querySelector<HTMLImageElement>(
+        ".now-playing-controls-artwork-background [data-music-artwork-target]"
+      );
+      const rect = sourceImage?.getBoundingClientRect();
+      if (
+        sourceImage &&
+        rect &&
+        rect.width > 0 &&
+        rect.height > 0 &&
+        sourceImage.dataset.musicArtworkTarget === currentTrack.artUrl
+      ) {
+        const artworkContainer = sourceImage.closest<HTMLElement>(
+          ".now-playing-controls-artwork-background"
+        );
+        const containerRect = artworkContainer?.getBoundingClientRect();
+        dispatch(
+          goBackLayoutWithMusicArtwork({
+            artworkUrl: currentTrack.artUrl,
+            source: {
+              left: containerRect?.left ?? rect.left,
+              top: containerRect?.top ?? rect.top,
+              width: containerRect?.width ?? rect.width,
+              height: containerRect?.height ?? rect.height,
+              borderRadius: window.getComputedStyle(
+                artworkContainer ?? sourceImage
+              ).borderRadius,
+            },
+          })
+        );
+        return;
+      }
+    }
+    dispatch(goBackLayout());
+  };
+
   useEffect(() => {
     if (!canGoBack) {
       return;
@@ -434,7 +479,7 @@ export function DashboardPage(): React.JSX.Element {
     let touchStartY: number | null = null;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        dispatch(goBackLayout());
+        dispatchGoBack();
       }
     };
     const handleTouchStart = (event: TouchEvent) => {
@@ -459,7 +504,7 @@ export function DashboardPage(): React.JSX.Element {
       const deltaX = touch.clientX - startX;
       const deltaY = touch.clientY - startY;
       if (deltaX <= -40 && Math.abs(deltaY) <= Math.abs(deltaX) * 2) {
-        dispatch(goBackLayout());
+        dispatchGoBack();
       }
     };
     if (!isDashboardFullscreen) {

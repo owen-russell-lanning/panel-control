@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { ChevronRight, Controller } from "react-bootstrap-icons";
-import { showLayout } from "../store";
+import { showLayout, showLayoutWithMusicArtwork } from "../store";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import {
   useLayoutSegment,
@@ -15,6 +15,7 @@ export function GoToLayoutCurrentGameRenderer(): React.JSX.Element {
   const layout = useAppSelector((state) =>
     state.layouts.layouts.find((candidate) => candidate.id === segment?.layoutId)
   );
+  const track = useAppSelector((state) => state.music.currentTrack);
   const artworkUrl = game?.steamGame?.iconDataUrl;
   const [failedArtworkUrl, setFailedArtworkUrl] = useState<string | null>(null);
   const hasArtwork = Boolean(artworkUrl && artworkUrl !== failedArtworkUrl);
@@ -29,6 +30,40 @@ export function GoToLayoutCurrentGameRenderer(): React.JSX.Element {
       onClick={() => {
         if (isEditing || !segment || !layout) {
           return;
+        }
+        if (track?.playbackStatus === "Playing" && track.artUrl) {
+          const sourceImage = document.querySelector<HTMLImageElement>(
+            ".now-playing-controls-artwork-background [data-music-artwork-target]"
+          );
+          const rect = sourceImage?.getBoundingClientRect();
+          if (
+            sourceImage &&
+            rect &&
+            rect.width > 0 &&
+            rect.height > 0 &&
+            sourceImage.dataset.musicArtworkTarget === track.artUrl
+          ) {
+            const artworkContainer = sourceImage.closest<HTMLElement>(
+              ".now-playing-controls-artwork-background"
+            );
+            const containerRect = artworkContainer?.getBoundingClientRect();
+            dispatch(
+              showLayoutWithMusicArtwork({
+                layoutId: layout.id,
+                artworkUrl: track.artUrl,
+                source: {
+                  left: containerRect?.left ?? rect.left,
+                  top: containerRect?.top ?? rect.top,
+                  width: containerRect?.width ?? rect.width,
+                  height: containerRect?.height ?? rect.height,
+                  borderRadius: window.getComputedStyle(
+                    artworkContainer ?? sourceImage
+                  ).borderRadius,
+                },
+              })
+            );
+            return;
+          }
         }
         dispatch(showLayout(layout.id));
       }}

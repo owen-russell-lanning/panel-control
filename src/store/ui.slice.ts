@@ -158,6 +158,28 @@ export const uiSlice = createSlice({
       state.suppressDashboardLayoutEnter = false;
       state.musicArtworkTransition = null;
     },
+    goBackLayoutWithMusicArtwork: (
+      state,
+      action: PayloadAction<{
+        artworkUrl: string;
+        source: {
+          left: number;
+          top: number;
+          width: number;
+          height: number;
+          borderRadius: string;
+        };
+      }>
+    ) => {
+      const previousLayoutId = state.dashboardLayoutHistory.pop() ?? null;
+      state.dashboardLayoutId = previousLayoutId;
+      state.dashboardLayoutTransition = "back";
+      state.suppressDashboardLayoutEnter = true;
+      state.musicArtworkTransition = {
+        layoutId: previousLayoutId ?? "",
+        ...action.payload,
+      };
+    },
     setDesktopBackground: (state, action: PayloadAction<string | null>) => {
       state.desktopBackground = action.payload;
     },
@@ -193,6 +215,7 @@ export const {
   showLayoutWithMusicArtwork,
   clearMusicArtworkTransition,
   goBackLayout,
+  goBackLayoutWithMusicArtwork,
   openStaticPage,
   closeStaticPage,
   setDesktopBackground,
