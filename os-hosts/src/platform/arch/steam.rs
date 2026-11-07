@@ -305,28 +305,8 @@ pub(super) fn insert_launch_options(
 }
 
 pub(super) fn get_steam_game_installs() -> Result<Vec<SteamGameInstall>, String> {
-    // Collect all valid Steam user IDs first (numeric userdata directories with valid config)
-    let home = env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
-    let mut user_ids: BTreeSet<String> = BTreeSet::new();
-    
-    // Check common steam locations for this user
-    for path in [
-        home.join(".local/share/Steam"),
-        home.join(".steam/root"),
-        home.join(".steam/steam"),
-    ] {
-        if let Ok(steam_path) = fs::read_dir(&path) {
-            for entry in steam_path.flatten() {
-                let user_id = entry.file_name().to_string_lossy().to_string();
-                if !user_id.is_empty()
-                    && user_id.chars().all(|c| c.is_ascii_digit())
-                    && entry.path().join("config/localconfig.vdf").is_file()
-                {
-                    user_ids.insert(user_id);
-                }
-            }
-        }
-    }
+    // Collect all valid Steam user IDs from userdata directories
+    let user_ids = get_steam_user_ids();
 
     let library_path_regex = Regex::new(r#""path"\s+"((?:\\.|[^"])*)""#).unwrap();
     let manifest_filename_regex = Regex::new(r"(?i)^appmanifest_(\d+)\.acf$").unwrap();
@@ -341,11 +321,12 @@ pub(super) fn get_steam_game_installs() -> Result<Vec<SteamGameInstall>, String>
         for base_home in &home_dirs {
             user_steam_paths.push(base_home.join(".local/share/Steam"));
             user_steam_paths.push(base_home.join(".steam/root"));
+            user_steam_paths.push(base_home.join(".steam/steam"));
         }
 
         for steam_path in user_steam_paths.iter() {
             // Read library folders to get library paths
-            let Ok(steamapps) = fs::read_dir(&steam_path.join("steamapps")) else {
+            let Ok(_steamapps) = fs::read_dir(&steam_path.join("steamapps")) else {
                 continue;
             };
 
@@ -398,6 +379,9 @@ pub(super) fn get_steam_game_installs() -> Result<Vec<SteamGameInstall>, String>
                     };
 
                     let install_path = library.join("common").join(&install_dir_name);
+
+                    let install_path_str = install_path.to_string_lossy().to_string();
+
                     if !install_path.is_dir() {
                         continue;
                     }
