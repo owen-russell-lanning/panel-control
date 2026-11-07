@@ -2,7 +2,7 @@ use super::{cpu::read_text, PANEL_CONTROL_OUTPUT_FOLDER};
 use crate::backend::SteamGameInstall;
 use regex::Regex;
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     env, fs,
     path::{Path, PathBuf},
 };
@@ -367,12 +367,59 @@ pub(super) fn get_steam_game_installs() -> Result<Vec<SteamGameInstall>, String>
                         path: resolved_path.to_string_lossy().to_string(),
                         app_id,
                         name,
+                        steam_user_id: None,
                     },
                 );
             }
         }
     }
-    Ok(installs.into_values().collect())
+    let installs: Vec<_> = installs.into_values().collect();
+    let user_ids = get_steam_user_ids();
+    if user_ids.is_empty() {
+        return Ok(installs);
+    }
+
+    Ok(installs
+        .into_iter()
+        .flat_map(|install| {
+            user_ids.iter().map(move |user_id| SteamGameInstall {
+                steam_user_id: Some(user_id.clone()),
+                ..install.clone()
+            })
+        })
+        .collect())
+}
+
+pub(super) fn get_steam_user_ids() -> Vec<String> {
+    let home = env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+    let mut steam_paths = BTreeSet::new();
+    if let Some(path) = env::var_os("STEAM_DIR") {
+        steam_paths.insert(PathBuf::from(path));
+    }
+    steam_paths.extend([
+        home.join(".steam/steam"),
+        home.join(".steam/root"),
+        home.join(".local/share/Steam"),
+        home.join(".var/app/com.valvesoftware.Steam/.local/share/Steam"),
+    ]);
+
+    let mut user_ids = BTreeSet::new();
+    for steam_path in steam_paths {
+        let Ok(entries) = fs::read_dir(steam_path.join("userdata")) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let user_id = entry.file_name().to_string_lossy().to_string();
+            if entry.file_type().map(|kind| kind.is_dir()).unwrap_or(false)
+                && !user_id.is_empty()
+                && user_id.bytes().all(|byte| byte.is_ascii_digit())
+                && entry.path().join("config/localconfig.vdf").is_file()
+            {
+                user_ids.insert(user_id);
+            }
+        }
+    }
+    user_ids.into_iter().collect()
 }
 
 pub(super) fn steam_app_id_from_environment(environment: &[u8]) -> Option<String> {

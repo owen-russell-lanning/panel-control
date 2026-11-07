@@ -9,6 +9,7 @@ export interface FullscreenApp {
 export interface SteamGame {
   appId: string;
   name: string;
+  steamUserId?: string;
   iconDataUrl?: string;
 }
 

@@ -7,8 +7,9 @@ export function GameSettingsPage(): React.JSX.Element {
   const [helperStatus, setHelperStatus] =
     useState<MonitoringHelperStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [savingAppIds, setSavingAppIds] = useState<Set<string>>(new Set());
-  const [failedIconAppIds, setFailedIconAppIds] = useState<Set<string>>(
+  const [selectedSteamUserId, setSelectedSteamUserId] = useState("");
+  const [savingGameKeys, setSavingGameKeys] = useState<Set<string>>(new Set());
+  const [failedIconGameKeys, setFailedIconGameKeys] = useState<Set<string>>(
     new Set()
   );
   const [error, setError] = useState<string | null>(null);
@@ -56,10 +57,13 @@ export function GameSettingsPage(): React.JSX.Element {
     }
 
     setError(null);
-    setSavingAppIds((current) => new Set(current).add(game.appId));
+    const gameKey = game.steamUserId
+      ? `${game.steamUserId}:${game.appId}`
+      : game.appId;
+    setSavingGameKeys((current) => new Set(current).add(gameKey));
     try {
       const updatedGames = await window.panel.game.setMonitoringEnabled(
-        game.appId,
+        game,
         enabled
       );
       setGames(updatedGames);
@@ -67,13 +71,25 @@ export function GameSettingsPage(): React.JSX.Element {
       console.error(`Failed to update monitoring for ${game.name}:`, saveError);
       setError(`Could not save monitoring for ${game.name}.`);
     } finally {
-      setSavingAppIds((current) => {
+      setSavingGameKeys((current) => {
         const next = new Set(current);
-        next.delete(game.appId);
+        next.delete(gameKey);
         return next;
       });
     }
   };
+
+  const steamUserIds = Array.from(
+    new Set(
+      games.flatMap((game) => (game.steamUserId ? [game.steamUserId] : []))
+    )
+  ).sort();
+  const activeSteamUserId = steamUserIds.includes(selectedSteamUserId)
+    ? selectedSteamUserId
+    : (steamUserIds[0] ?? "");
+  const visibleGames = activeSteamUserId
+    ? games.filter((game) => game.steamUserId === activeSteamUserId)
+    : games;
 
   return (
     <div className="d-flex flex-column gap-3">
@@ -127,71 +143,110 @@ export function GameSettingsPage(): React.JSX.Element {
         )}
       </section>
       <section className="settings-panel game-monitoring-section p-3 px-4">
+        {steamUserIds.length > 0 && (
+          <div className="mb-3">
+            <label
+              className="form-label"
+              htmlFor="game-monitoring-steam-profile"
+            >
+              Steam profile
+            </label>
+            <select
+              id="game-monitoring-steam-profile"
+              className="form-select"
+              value={activeSteamUserId}
+              onChange={(event) => setSelectedSteamUserId(event.target.value)}
+            >
+              {steamUserIds.map((steamUserId) => (
+                <option key={steamUserId} value={steamUserId}>
+                  Steam user {steamUserId}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <h2 className="h6 mb-2">Installed Steam games</h2>
         <p className="text-body-secondary mb-3">
           Choose which games should have monitoring enabled.
         </p>
         {isLoading ? (
           <p className="text-body-secondary mb-0">Loading installed games...</p>
-        ) : games.length === 0 ? (
+        ) : visibleGames.length === 0 ? (
           <p className="text-body-secondary mb-0">
-            No installed Steam games were found.
+            {steamUserIds.length > 0
+              ? "No installed Steam games were found for this profile."
+              : "No installed Steam games were found."}
           </p>
         ) : (
           <div className="d-flex flex-column">
-            {games.map((game) => (
-              <button
-                key={game.appId}
-                type="button"
-                className="setting-row-btn text-body"
-                role="switch"
-                aria-checked={game.monitoringEnabled}
-                aria-label={`Monitoring for ${game.name}`}
-                disabled={savingAppIds.has(game.appId)}
-                onClick={() =>
-                  void setGameEnabled(game, !game.monitoringEnabled)
-                }
-              >
-                <span className="d-flex align-items-center me-3 text-start">
-                  <span className="game-monitoring-icon me-3" aria-hidden="true">
-                    {game.iconDataUrl &&
-                    !failedIconAppIds.has(game.appId) ? (
-                      <img
-                        src={game.iconDataUrl}
-                        alt=""
-                        onError={() =>
-                          setFailedIconAppIds((current) =>
-                            new Set(current).add(game.appId)
-                          )
-                        }
-                      />
-                    ) : (
-                      <Controller />
-                    )}
-                  </span>
-                  <span>
-                    <span className="fw-medium text-body d-block">
-                      {game.name}
-                    </span>
-                    <small className="text-body-secondary d-block mt-1">
-                      Steam App {game.appId}
-                    </small>
-                  </span>
-                </span>
-                <span
-                  className="custom-switch mb-0 pointer-events-none"
-                  aria-hidden="true"
+            {visibleGames.map((game) => {
+              const gameKey = game.steamUserId
+                ? `${game.steamUserId}:${game.appId}`
+                : game.appId;
+              return (
+                <button
+                  key={gameKey}
+                  type="button"
+                  className="setting-row-btn text-body"
+                  role="switch"
+                  aria-checked={game.monitoringEnabled}
+                  aria-label={`Monitoring for ${game.name}${
+                    game.steamUserId
+                      ? ` for Steam user ${game.steamUserId}`
+                      : ""
+                  }`}
+                  disabled={savingGameKeys.has(gameKey)}
+                  onClick={() =>
+                    void setGameEnabled(game, !game.monitoringEnabled)
+                  }
                 >
-                  <input
-                    type="checkbox"
-                    checked={game.monitoringEnabled}
-                    readOnly
-                    tabIndex={-1}
-                  />
-                  <span className="custom-switch-slider" />
-                </span>
-              </button>
-            ))}
+                  <span className="d-flex align-items-center me-3 text-start">
+                    <span
+                      className="game-monitoring-icon me-3"
+                      aria-hidden="true"
+                    >
+                      {game.iconDataUrl &&
+                      !failedIconGameKeys.has(gameKey) ? (
+                        <img
+                          src={game.iconDataUrl}
+                          alt=""
+                          onError={() =>
+                            setFailedIconGameKeys((current) =>
+                              new Set(current).add(gameKey)
+                            )
+                          }
+                        />
+                      ) : (
+                        <Controller />
+                      )}
+                    </span>
+                    <span>
+                      <span className="fw-medium text-body d-block">
+                        {game.name}
+                      </span>
+                      <small className="text-body-secondary d-block mt-1">
+                        {game.steamUserId
+                          ? `Steam user ${game.steamUserId} · `
+                          : ""}
+                        Steam App {game.appId}
+                      </small>
+                    </span>
+                  </span>
+                  <span
+                    className="custom-switch mb-0 pointer-events-none"
+                    aria-hidden="true"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={game.monitoringEnabled}
+                      readOnly
+                      tabIndex={-1}
+                    />
+                    <span className="custom-switch-slider" />
+                  </span>
+                </button>
+              );
+            })}
           </div>
         )}
       </section>

@@ -26,6 +26,19 @@ function NowPlayingControls({
   const [isTitleOverflowing, setIsTitleOverflowing] = useState(false);
   const [touchInputActive, setTouchInputActive] = useState(false);
   const titleMeasurementRef = useRef<HTMLSpanElement>(null);
+
+  // Base height mapping: 1.0x scale at 180px, clamped between 0.7x (126px) and 3x (540px)
+  useLayoutEffect(() => {
+    const widget = document.querySelector(".now-playing-controls-widget") as HTMLDivElement;
+    if (!widget) return;
+
+    // Calculate height factor based on container height
+    const containerHeight = widget.getBoundingClientRect().height;
+    let factor = containerHeight / 180;
+    factor = Math.max(0.7, Math.min(3, factor)); // Clamp between 0.7x and 3x
+
+    widget.style.setProperty("--widget-height-factor", factor.toFixed(2));
+  }, []);
   const isPlaying = track?.playbackStatus === "Playing";
   const hasArtwork = Boolean(
     track?.artUrl && track.artUrl !== failedArtworkUrl

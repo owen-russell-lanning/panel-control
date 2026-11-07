@@ -109,6 +109,11 @@ fn validate_game(game: &SteamGame) -> Result<(), ApiError> {
         || !game.app_id.bytes().all(|byte| byte.is_ascii_digit())
         || game.name.trim().is_empty()
         || game.name.len() > 512
+        || game.steam_user_id.as_ref().is_some_and(|user_id| {
+            user_id.is_empty()
+                || user_id.len() > 20
+                || !user_id.bytes().all(|byte| byte.is_ascii_digit())
+        })
     {
         return Err(ApiError::bad_request("Invalid Steam game"));
     }

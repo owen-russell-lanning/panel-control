@@ -143,58 +143,84 @@ export class GameService {
       settings.gameMonitoringEnabledAppIds ?? []
     );
     const games = (await this.getOperatingSystemSteamInstalls()).map(
-      ({ appId, name }) => ({
+      ({ appId, name, steamUserId }) => ({
         appId,
         name,
+        steamUserId,
       })
     );
     const monitoredGames = new Set(
       (await this.osService.getGamesWithMonitoringInstalled(games)).map(
-        ({ appId }) => appId
+        (game) => this.getGameMonitoringKey(game)
       )
     );
     return games
-      .map((game) => ({
-        ...game,
-        iconDataUrl: this.getSteamGameIconDataUrl(game.appId),
-        monitoringEnabled: enabledAppIds.has(game.appId),
-        monitoringConfigured: monitoredGames.has(game.appId),
-      }))
+      .map((game) => {
+        const key = this.getGameMonitoringKey(game);
+        const monitoringConfigured = monitoredGames.has(key);
+        return {
+          ...game,
+          iconDataUrl: this.getSteamGameIconDataUrl(game.appId),
+          monitoringEnabled:
+            enabledAppIds.has(key) ||
+            (monitoringConfigured && enabledAppIds.has(game.appId)),
+          monitoringConfigured,
+        };
+      })
       .sort((left, right) => left.name.localeCompare(right.name));
   }
 
   public async setGameMonitoringEnabled(
-    appId: string,
+    game: SteamGame,
     enabled: boolean
   ): Promise<InstalledSteamGame[]> {
     const install = (await this.getOperatingSystemSteamInstalls()).find(
-      (candidate) => candidate.appId === appId
+      (candidate) =>
+        candidate.appId === game.appId &&
+        candidate.steamUserId === game.steamUserId
     );
     if (!install) {
-      throw new Error(`Steam game ${appId} is not installed`);
+      throw new Error(`Steam game ${game.appId} is not installed`);
     }
 
     const settings = this.settingsService.getSettings();
     const enabledAppIds = new Set(
       settings.gameMonitoringEnabledAppIds ?? []
     );
+    const wasLegacyEnabled = enabledAppIds.has(game.appId);
+    const installedGames = wasLegacyEnabled
+      ? await this.listInstalledSteamGames()
+      : [];
     const launchOptionsBackups = { ...settings.gameLaunchOptionsBackups };
-    const restoreOptions = launchOptionsBackups[appId];
+    const key = this.getGameMonitoringKey(game);
+    const restoreOptions = launchOptionsBackups[key];
     const originalOptions = await this.osService.setGameMonitoring(
-      install,
+      game,
       enabled,
       restoreOptions
     );
     if (enabled && originalOptions !== undefined) {
-      launchOptionsBackups[appId] = originalOptions;
+      launchOptionsBackups[key] = originalOptions;
     } else if (!enabled) {
-      delete launchOptionsBackups[appId];
+      delete launchOptionsBackups[key];
     }
 
+    enabledAppIds.delete(game.appId);
+    if (wasLegacyEnabled) {
+      installedGames
+        .filter(
+          (installedGame) =>
+            installedGame.appId === game.appId &&
+            installedGame.monitoringConfigured
+        )
+        .forEach((installedGame) =>
+          enabledAppIds.add(this.getGameMonitoringKey(installedGame))
+        );
+    }
     if (enabled) {
-      enabledAppIds.add(appId);
+      enabledAppIds.add(key);
     } else {
-      enabledAppIds.delete(appId);
+      enabledAppIds.delete(key);
     }
     this.settingsService.saveSettings({
       ...settings,
@@ -202,6 +228,12 @@ export class GameService {
       gameLaunchOptionsBackups: launchOptionsBackups,
     });
     return this.listInstalledSteamGames();
+  }
+
+  private getGameMonitoringKey(game: SteamGame): string {
+    return game.steamUserId
+      ? `${game.steamUserId}:${game.appId}`
+      : game.appId;
   }
 
   private async detectCurrentGame(
@@ -273,7 +305,10 @@ export class GameService {
   ): CurrentGame {
     const fpsEnabled = (
       this.settingsService.getSettings().gameMonitoringEnabledAppIds ?? []
-    ).includes(steamGame.appId);
+    ).some(
+      (key) =>
+        key === steamGame.appId || key.endsWith(`:${steamGame.appId}`)
+    );
     if (!fpsEnabled) {
       this.fpsService.stop();
     }

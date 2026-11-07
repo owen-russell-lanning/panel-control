@@ -2,8 +2,11 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { XLg } from "react-bootstrap-icons";
 import {
   LAYOUT_GRID_COLUMNS,
+  LAYOUT_GRID_ROWS,
   clampCellHeight,
   clampCellWidth,
+  clampResizedCellHeight,
+  clampResizedCellWidth,
 } from "../constants/layout-grid";
 import {
   SEGMENT_CATALOG,
@@ -25,6 +28,11 @@ interface Props {
     gridColumn: number,
     gridRow: number
   ) => void;
+  onResizeSegment?: (
+    segmentId: string,
+    cellWidth: number,
+    cellHeight: number
+  ) => void;
   onSelectRenderer?: (segment: LayoutSegment) => void;
 }
 
@@ -38,6 +46,19 @@ interface PendingDrag {
   width: number;
   height: number;
   timer: ReturnType<typeof setTimeout>;
+}
+
+interface PendingResize {
+  pointerId: number;
+  segmentId: string;
+  clientX: number;
+  clientY: number;
+  startWidth: number;
+  startHeight: number;
+  minWidth: number;
+  maxWidth: number;
+  minHeight: number;
+  maxHeight: number;
 }
 
 interface DragPosition {
@@ -74,7 +95,6 @@ const DEFINITION_SIZE_SEGMENT_TYPES = new Set<SegmentType>([
   SegmentType.GoToLayout,
   SegmentType.Music,
   SegmentType.MusicControl,
-  SegmentType.NowPlayingControls,
   SegmentType.DiscordMicToggle,
   SegmentType.DiscordCurrentCall,
   SegmentType.MasterVolume,
@@ -128,6 +148,7 @@ export function LayoutGrid({
   onRemoveSegment,
   hideScrollbar = false,
   onMoveSegment,
+  onResizeSegment,
   onSelectRenderer,
 }: Props): React.JSX.Element {
   const gridRef = useRef<HTMLDivElement>(null);
@@ -144,6 +165,41 @@ export function LayoutGrid({
   >(null);
   const [dragPosition, setDragPosition] = useState<DragPosition | null>(null);
 
+  const pendingResizeRef = useRef<PendingResize | null>(null);
+  const [resizePreview, setResizePreview] = useState<{
+    segmentId: string;
+    cellWidth: number;
+    cellHeight: number;
+  } | null>(null);
+
+  const beginDrag = (
+    pending: PendingDrag,
+    clientX = pending.clientX,
+    clientY = pending.clientY
+  ) => {
+    if (pendingDragRef.current !== pending || isDraggingRef.current) {
+      return;
+    }
+    clearTimeout(pending.timer);
+    gridRef.current?.setPointerCapture(pending.pointerId);
+    isDraggingRef.current = true;
+    setDraggingSegmentId(pending.segmentId);
+    dropPositionRef.current = null;
+    pointerPositionRef.current = {
+      x: clientX,
+      y: clientY,
+    };
+    setPreviewSegments(segments);
+    setDragPosition({
+      clientX,
+      clientY,
+      offsetX: pending.offsetX,
+      offsetY: pending.offsetY,
+      width: pending.width,
+      height: pending.height,
+    });
+  };
+
   useEffect(() => {
     const handleTouchMove = (event: TouchEvent) => {
       if (isDraggingRef.current) {
@@ -159,11 +215,15 @@ export function LayoutGrid({
       ) {
         return;
       }
-      if (
-        Math.hypot(
-          event.clientX - pending.clientX,
-          event.clientY - pending.clientY
-        ) > DRAG_START_DISTANCE_PX
+      const distance = Math.hypot(
+        event.clientX - pending.clientX,
+        event.clientY - pending.clientY
+      );
+      if (event.pointerType !== "touch" && distance > DRAG_START_DISTANCE_PX) {
+        beginDrag(pending, event.clientX, event.clientY);
+      } else if (
+        event.pointerType === "touch" &&
+        distance > DRAG_START_DISTANCE_PX
       ) {
         clearTimeout(pending.timer);
         pendingDragRef.current = null;
@@ -190,7 +250,95 @@ export function LayoutGrid({
       window.removeEventListener("pointerup", cancelPendingDrag);
       window.removeEventListener("pointercancel", cancelPendingDrag);
     };
-  }, []);
+  }, [segments]);
+
+  useEffect(() => {
+    const getResizedSize = (
+      pending: PendingResize,
+      clientX: number,
+      clientY: number
+    ) => {
+      const grid = gridRef.current;
+      if (!grid) {
+        return {
+          cellWidth: pending.startWidth,
+          cellHeight: pending.startHeight,
+        };
+      }
+      const style = window.getComputedStyle(grid);
+      const columnGap = Number.parseFloat(style.columnGap);
+      const rowGap = Number.parseFloat(style.rowGap);
+      const contentWidth =
+        grid.clientWidth -
+        Number.parseFloat(style.paddingLeft) -
+        Number.parseFloat(style.paddingRight);
+      const cellWidth =
+        (contentWidth - columnGap * (LAYOUT_GRID_COLUMNS - 1)) /
+        LAYOUT_GRID_COLUMNS;
+      const cellHeight = Number.parseFloat(
+        style.getPropertyValue("--layout-cell-size")
+      );
+      return {
+        cellWidth: clampResizedCellWidth(
+          pending.startWidth +
+            Math.round((clientX - pending.clientX) / (cellWidth + columnGap)),
+          pending.minWidth,
+          pending.maxWidth
+        ),
+        cellHeight: clampResizedCellHeight(
+          pending.startHeight +
+            Math.round((clientY - pending.clientY) / (cellHeight + rowGap)),
+          pending.minHeight,
+          pending.maxHeight
+        ),
+      };
+    };
+
+    const handleResizeMove = (event: PointerEvent) => {
+      const pending = pendingResizeRef.current;
+      if (!pending || event.pointerId !== pending.pointerId) {
+        return;
+      }
+      const size = getResizedSize(pending, event.clientX, event.clientY);
+      setResizePreview({ segmentId: pending.segmentId, ...size });
+    };
+
+    const finishResize = (event: PointerEvent, shouldCommit: boolean) => {
+      const pending = pendingResizeRef.current;
+      if (!pending || event.pointerId !== pending.pointerId) {
+        return;
+      }
+      pendingResizeRef.current = null;
+      setResizePreview(null);
+      if (!shouldCommit) {
+        return;
+      }
+      const size = getResizedSize(pending, event.clientX, event.clientY);
+      if (
+        size.cellWidth !== pending.startWidth ||
+        size.cellHeight !== pending.startHeight
+      ) {
+        suppressClickRef.current = true;
+        setTimeout(() => {
+          suppressClickRef.current = false;
+        }, 0);
+        onResizeSegment?.(pending.segmentId, size.cellWidth, size.cellHeight);
+      }
+    };
+
+    const handlePointerUp = (event: PointerEvent) => finishResize(event, true);
+    const handlePointerCancel = (event: PointerEvent) =>
+      finishResize(event, false);
+
+    window.addEventListener("pointermove", handleResizeMove);
+    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerCancel);
+    return () => {
+      window.removeEventListener("pointermove", handleResizeMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerCancel);
+    };
+  }, [onResizeSegment]);
 
   useLayoutEffect(() => {
     if (!draggingSegmentId) {
@@ -386,21 +534,69 @@ export function LayoutGrid({
   );
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!onMoveSegment || event.button !== 0 || pendingDragRef.current) {
+    if (
+      !onMoveSegment ||
+      event.button !== 0 ||
+      pendingDragRef.current ||
+      pendingResizeRef.current
+    ) {
       return;
     }
+    const targetElement = event.target as HTMLElement;
+    const resizeHandle = targetElement.closest(
+      ".layout-grid-segment-resize-handle"
+    );
+    if (resizeHandle && onResizeSegment) {
+      const segmentElement =
+        resizeHandle.closest<HTMLElement>("[data-layout-segment-id]");
+      const segment = segments.find(
+        (candidate) => candidate.id === segmentElement?.dataset.layoutSegmentId
+      );
+      const definition = segment && getSegmentDefinition(segment.type);
+      if (!segment || !definition) {
+        return;
+      }
+      const minWidth = definition.minCellWidth ?? definition.cellWidth;
+      const maxWidth = Math.min(
+        definition.maxCellWidth ?? LAYOUT_GRID_COLUMNS,
+        LAYOUT_GRID_COLUMNS - (segment.gridColumn ?? 1) + 1
+      );
+      const minHeight = definition.minCellHeight ?? definition.cellHeight;
+      const maxHeight = definition.maxCellHeight ?? LAYOUT_GRID_ROWS;
+      pendingResizeRef.current = {
+        pointerId: event.pointerId,
+        segmentId: segment.id,
+        clientX: event.clientX,
+        clientY: event.clientY,
+        startWidth: getSegmentCellWidth(segment),
+        startHeight: getSegmentCellHeight(segment),
+        minWidth,
+        maxWidth,
+        minHeight,
+        maxHeight,
+      };
+      setResizePreview({
+        segmentId: segment.id,
+        cellWidth: getSegmentCellWidth(segment),
+        cellHeight: getSegmentCellHeight(segment),
+      });
+      event.preventDefault();
+      (resizeHandle as HTMLButtonElement).setPointerCapture(event.pointerId);
+      return;
+    }
+
     if (
-      (event.target as HTMLElement).closest(
-        "input:not(:disabled), select:not(:disabled), textarea:not(:disabled)"
+      targetElement.closest(
+        "input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a, .layout-grid-segment-resize-handle"
       )
     ) {
       return;
     }
-    const segmentElement = (event.target as HTMLElement).closest<HTMLElement>(
+    const segmentElement = targetElement.closest<HTMLElement>(
       "[data-layout-segment-id]"
     );
     const segmentId = segmentElement?.dataset.layoutSegmentId;
-    if (!segmentId || !segmentElement) {
+    if (!segmentElement || !segmentId) {
       return;
     }
     const rect = segmentElement.getBoundingClientRect();
@@ -413,26 +609,7 @@ export function LayoutGrid({
       offsetY: event.clientY - rect.top,
       width: rect.width,
       height: rect.height,
-      timer: setTimeout(() => {
-        if (pendingDragRef.current === pending) {
-          isDraggingRef.current = true;
-          setDraggingSegmentId(segmentId);
-          dropPositionRef.current = null;
-          pointerPositionRef.current = {
-            x: pending.clientX,
-            y: pending.clientY,
-          };
-          setPreviewSegments(segments);
-          setDragPosition({
-            clientX: pending.clientX,
-            clientY: pending.clientY,
-            offsetX: pending.offsetX,
-            offsetY: pending.offsetY,
-            width: pending.width,
-            height: pending.height,
-          });
-        }
-      }, LONG_PRESS_DELAY_MS),
+      timer: setTimeout(() => beginDrag(pending), LONG_PRESS_DELAY_MS),
     };
     pendingDragRef.current = pending;
   };
@@ -493,12 +670,25 @@ export function LayoutGrid({
         const definition = getSegmentDefinition(segment.type);
         const renderer = resolveSegmentRenderer(definition, segment);
         const segmentName = definition?.name ?? segment.type;
-        const cellWidth = getSegmentCellWidth(segment);
-        const cellHeight = getSegmentCellHeight(segment);
+        const cellWidth =
+          resizePreview?.segmentId === segment.id
+            ? resizePreview.cellWidth
+            : getSegmentCellWidth(segment);
+        const cellHeight =
+          resizePreview?.segmentId === segment.id
+            ? resizePreview.cellHeight
+            : getSegmentCellHeight(segment);
         const SegmentIcon = definition?.icon;
         const SegmentComponent = renderer?.component;
         const renderers = definition?.renderers ?? [];
         const canChangeRenderer = Boolean(onSelectRenderer && renderers.length > 1);
+        const canResizeSegment = Boolean(
+          onResizeSegment &&
+            (definition?.minCellWidth !== undefined ||
+              definition?.maxCellWidth !== undefined ||
+              definition?.minCellHeight !== undefined ||
+              definition?.maxCellHeight !== undefined)
+        );
         const isDragging = draggingSegmentId === segment.id;
         const isMetricSegment = METRIC_SEGMENT_TYPES.has(segment.type);
         const isFullBar =
@@ -577,11 +767,29 @@ export function LayoutGrid({
                 </div>
               )}
             {SegmentComponent && (
-              <LayoutSegmentContext.Provider value={segment}>
-                <LayoutSegmentEditingContext.Provider value={Boolean(onMoveSegment)}>
-                  <SegmentComponent />
-                </LayoutSegmentEditingContext.Provider>
-              </LayoutSegmentContext.Provider>
+              <>
+                <LayoutSegmentContext.Provider value={segment}>
+                  <LayoutSegmentEditingContext.Provider value={Boolean(onMoveSegment)}>
+                    <SegmentComponent />
+                  </LayoutSegmentEditingContext.Provider>
+                </LayoutSegmentContext.Provider>
+
+                {canResizeSegment && (
+                  <button
+                    type="button"
+                    className={`layout-grid-segment-resize-handle ${
+                      resizePreview?.segmentId === segment.id ? "resizing" : ""
+                    }`}
+                    aria-label={`Resize ${segmentName}`}
+                    title="Drag to resize"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M5 15 15 5M10 15l5-5M15 10v5h-5" />
+                    </svg>
+                  </button>
+                )}
+              </>
             )}
           </div>
         );

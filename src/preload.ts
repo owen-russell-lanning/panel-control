@@ -11,6 +11,7 @@ import {
   Layout,
   MonitoringHelperStatus,
   MusicTrack,
+  SteamGame,
   SystemMetrics,
 } from "./types";
 
@@ -81,10 +82,10 @@ const api = {
     getMonitoringHelperStatus: (): Promise<MonitoringHelperStatus> =>
       ipcRenderer.invoke("game:monitoring-helper:get"),
     setMonitoringEnabled: (
-      appId: string,
+      game: SteamGame,
       enabled: boolean
     ): Promise<InstalledSteamGame[]> =>
-      ipcRenderer.invoke("game:monitoring-enabled:set", appId, enabled),
+      ipcRenderer.invoke("game:monitoring-enabled:set", game, enabled),
     getCurrent: (): Promise<CurrentGame | null> =>
       ipcRenderer.invoke("game:current:get"),
     getBackgroundArtwork: (appId: string): Promise<string | undefined> =>

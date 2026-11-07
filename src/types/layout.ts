@@ -18,6 +18,14 @@ export interface LayoutSegment {
   cellHeight: number;
   gridColumn?: number;
   gridRow?: number;
+  /** Minimum cell width the segment can be resized to (1-8) */
+  minCellWidth?: number;
+  /** Maximum cell width the segment can be resized to (1-8) */
+  maxCellWidth?: number;
+  /** Minimum cell height the segment can be resized to (1-N) */
+  minCellHeight?: number;
+  /** Maximum cell height the segment can be resized to */
+  maxCellHeight?: number;
 }
 
 export interface Layout {

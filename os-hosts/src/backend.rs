@@ -22,6 +22,8 @@ pub struct SteamGame {
     pub app_id: String,
     pub name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub steam_user_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub icon_data_url: Option<String>,
 }
 
@@ -31,6 +33,8 @@ pub struct SteamGameInstall {
     pub path: String,
     pub app_id: String,
     pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub steam_user_id: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -144,6 +148,7 @@ mod tests {
             path: "/games/example".into(),
             app_id: "123".into(),
             name: "Example".into(),
+            steam_user_id: None,
         })
         .expect("serializable Steam install");
         assert_eq!(value["appId"], "123");

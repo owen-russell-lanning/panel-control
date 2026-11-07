@@ -21,4 +21,9 @@ export class NowPlayingControlsSegment extends Segment {
   ];
   public readonly cellWidth = 2;
   public readonly cellHeight = 4;
+  /** Resizable segment - min is current size, max is double */
+  public readonly minCellWidth = 2;
+  public readonly minCellHeight = 4;
+  public readonly maxCellWidth = 4;
+  public readonly maxCellHeight = 8;
 }

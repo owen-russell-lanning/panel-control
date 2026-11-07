@@ -56,6 +56,7 @@ pub(super) fn get_steam_game_installs() -> Result<Vec<SteamGameInstall>, String>
                 path: path.to_string_lossy().to_string(),
                 app_id,
                 name,
+                steam_user_id: None,
             });
         }
     }

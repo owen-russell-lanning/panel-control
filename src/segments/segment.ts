@@ -20,6 +20,14 @@ export abstract class Segment {
   public readonly defaultRendererId?: string;
   public readonly cellWidth: number = 1;
   public readonly cellHeight: number = 1;
+  /** Minimum cell width the segment can be resized to (1-8) */
+  public readonly minCellWidth?: number;
+  /** Maximum cell width the segment can be resized to (1-8) */
+  public readonly maxCellWidth?: number;
+  /** Minimum cell height the segment can be resized to (1-N) */
+  public readonly minCellHeight?: number;
+  /** Maximum cell height the segment can be resized to */
+  public readonly maxCellHeight?: number;
 }
 
 export function resolveSegmentRenderer(

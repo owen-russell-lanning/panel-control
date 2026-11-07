@@ -21,7 +21,7 @@ The Game Summary segment is shown only while a recognized Steam game is running.
 
 - Use **Settings → Games** to enable frame monitoring per installed Steam game.
 - **Windows:** Install PresentMon and make `PresentMon.exe` available on `PATH`, or set `PRESENTMON_PATH` to its executable. Panel Control starts a process-specific capture for enabled games without changing Steam launch options.
-- **Linux:** Install MangoHud. Enabling a game adds a MangoHud wrapper and FPS logging options to its Steam launch options; disabling removes the wrapper while restoring the previous launch options. Fully exit Steam before changing these options so Steam does not overwrite the config update, then restart Steam and relaunch the game. Panel Control reads fresh FPS rows from MangoHud's CSV log.
+- **Linux:** Install MangoHud. Select a Steam user profile in Settings to view and configure that profile's installed games. Monitoring changes only that profile's launch options. Disabling removes the wrapper while restoring the previous launch options. Fully exit Steam before changing these options so Steam does not overwrite the config update, then restart Steam and relaunch the game. Panel Control reads fresh FPS rows from MangoHud's CSV log.
 
 The segment displays “Unavailable” when the FPS tool is missing, logging is not configured, or no fresh FPS samples are available.
 

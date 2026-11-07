@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain, Menu, nativeImage, Tray } from "electron";
 import { watch } from "fs";
 import * as path from "path";
-import { ApplicationSettings, Layout } from "./types";
+import { ApplicationSettings, Layout, SteamGame } from "./types";
 import { Services } from "./services";
 
 let services: Services | undefined;
@@ -48,6 +48,22 @@ export function getServices(): Services {
     throw new Error("Services have not been initialized yet");
   }
   return services;
+}
+
+function isSteamGame(value: unknown): value is SteamGame {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "appId" in value &&
+    typeof value.appId === "string" &&
+    /^\d+$/.test(value.appId) &&
+    "name" in value &&
+    typeof value.name === "string" &&
+    (!("steamUserId" in value) ||
+      value.steamUserId === undefined ||
+      (typeof value.steamUserId === "string" &&
+        /^\d+$/.test(value.steamUserId)))
+  );
 }
 
 function createWindow(): BrowserWindow {
@@ -401,15 +417,11 @@ app.whenReady().then(async () => {
 
   ipcMain.handle(
     "game:monitoring-enabled:set",
-    (_event, appId: unknown, enabled: unknown) => {
-      if (
-        typeof appId !== "string" ||
-        !/^\d+$/.test(appId) ||
-        typeof enabled !== "boolean"
-      ) {
+    (_event, game: unknown, enabled: unknown) => {
+      if (!isSteamGame(game) || typeof enabled !== "boolean") {
         throw new TypeError("Invalid game monitoring setting");
       }
-      return getServices().game.setGameMonitoringEnabled(appId, enabled);
+      return getServices().game.setGameMonitoringEnabled(game, enabled);
     }
   );
 

@@ -24,6 +24,45 @@ use self::{audio::*, cpu::*, desktop::*, disks::*, gpu::*, steam::*, util::*};
 const MANGOHUD_COMMAND: &str = "MANGOHUD_CONFIG=alpha=0,background_alpha=0,read_cfg,autostart_log=1,log_interval=500,output_folder=$HOME/.local/share/panel-control/mangohud mangohud %command%";
 const PANEL_CONTROL_OUTPUT_FOLDER: &str = "output_folder=$HOME/.local/share/panel-control/mangohud";
 
+fn find_steam_user_config_path(
+    steam_paths: &[PathBuf],
+    steam_user_id: Option<&str>,
+) -> Result<PathBuf, String> {
+    let mut candidates = Vec::new();
+    for steam_path in steam_paths {
+        let user_data = steam_path.join("userdata");
+        let entries = match fs::read_dir(user_data) {
+            Ok(entries) => entries,
+            Err(_) => continue,
+        };
+        for entry in entries.flatten() {
+            if !entry.file_type().map(|kind| kind.is_dir()).unwrap_or(false)
+                || !entry
+                    .file_name()
+                    .to_string_lossy()
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit())
+                || steam_user_id
+                    .is_some_and(|user_id| entry.file_name().to_string_lossy() != user_id)
+            {
+                continue;
+            }
+            let config = entry.path().join("config/localconfig.vdf");
+            if let Ok(metadata) = fs::metadata(&config) {
+                if let Ok(modified) = metadata.modified() {
+                    candidates.push((modified, config));
+                }
+            }
+        }
+    }
+    candidates.sort_by(|left, right| right.0.cmp(&left.0));
+    candidates
+        .into_iter()
+        .next()
+        .map(|(_, path)| path)
+        .ok_or_else(|| "Could not find a Steam user localconfig.vdf file".into())
+}
+
 pub struct ArchBackend {
     previous_cpu_times: Mutex<HashMap<String, CpuTimes>>,
 }
@@ -35,7 +74,7 @@ impl ArchBackend {
         }
     }
 
-    fn get_steam_user_config_path(&self) -> Result<PathBuf, String> {
+    fn get_steam_user_config_path(&self, steam_user_id: Option<&str>) -> Result<PathBuf, String> {
         let home = env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
         let mut steam_paths = Vec::new();
         if let Some(path) = env::var_os("STEAM_DIR") {
@@ -47,58 +86,29 @@ impl ArchBackend {
             home.join(".local/share/Steam"),
             home.join(".var/app/com.valvesoftware.Steam/.local/share/Steam"),
         ]);
-        let mut candidates = Vec::new();
-        for steam_path in steam_paths {
-            let user_data = steam_path.join("userdata");
-            let entries = match fs::read_dir(user_data) {
-                Ok(entries) => entries,
-                Err(_) => continue,
-            };
-            for entry in entries.flatten() {
-                if !entry.file_type().map(|kind| kind.is_dir()).unwrap_or(false)
-                    || !entry
-                        .file_name()
-                        .to_string_lossy()
-                        .bytes()
-                        .all(|byte| byte.is_ascii_digit())
-                {
-                    continue;
-                }
-                let config = entry.path().join("config/localconfig.vdf");
-                if let Ok(metadata) = fs::metadata(&config) {
-                    if let Ok(modified) = metadata.modified() {
-                        candidates.push((modified, config));
-                    }
-                }
-            }
-        }
-        candidates.sort_by(|left, right| right.0.cmp(&left.0));
-        candidates
-            .into_iter()
-            .next()
-            .map(|(_, path)| path)
-            .ok_or_else(|| "Could not find a Steam user localconfig.vdf file".into())
+        find_steam_user_config_path(&steam_paths, steam_user_id)
     }
 
     fn read_games_with_monitoring_installed(
         &self,
         games: Vec<SteamGame>,
     ) -> Result<Vec<SteamGame>, String> {
-        let config_path = match self.get_steam_user_config_path() {
-            Ok(path) => path,
-            Err(_) => return Ok(Vec::new()),
-        };
-        let contents = match fs::read_to_string(config_path) {
-            Ok(contents) => contents,
-            Err(_) => return Ok(Vec::new()),
-        };
-        let root = match parse_vdf(&contents) {
-            Ok(root) => root,
-            Err(_) => return Ok(Vec::new()),
-        };
         Ok(games
             .into_iter()
             .filter(|game| {
+                let config_path =
+                    match self.get_steam_user_config_path(game.steam_user_id.as_deref()) {
+                        Ok(path) => path,
+                        Err(_) => return false,
+                    };
+                let contents = match fs::read_to_string(config_path) {
+                    Ok(contents) => contents,
+                    Err(_) => return false,
+                };
+                let root = match parse_vdf(&contents) {
+                    Ok(root) => root,
+                    Err(_) => return false,
+                };
                 find_vdf_node(
                     &root,
                     &[
@@ -128,7 +138,7 @@ impl ArchBackend {
         enabled: bool,
     ) -> Result<Option<String>, String> {
         ensure_steam_is_not_running()?;
-        let config_path = self.get_steam_user_config_path()?;
+        let config_path = self.get_steam_user_config_path(game.steam_user_id.as_deref())?;
         let contents = fs::read_to_string(&config_path)
             .map_err(|error| format!("Unable to read {}: {error}", config_path.display()))?;
         let mut root = parse_vdf(&contents)?;
@@ -728,6 +738,34 @@ mod tests {
             Some("235460")
         );
         assert_eq!(steam_app_id_from_environment(b"PATH=/usr/bin\0"), None);
+    }
+
+    #[test]
+    fn resolves_monitoring_config_for_the_requested_steam_user() {
+        let root = env::temp_dir().join(format!(
+            "panel-control-steam-users-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("system clock")
+                .as_nanos()
+        ));
+        let first = root.join("userdata/100/config/localconfig.vdf");
+        let second = root.join("userdata/200/config/localconfig.vdf");
+        fs::create_dir_all(first.parent().expect("profile config directory"))
+            .expect("create first profile");
+        fs::create_dir_all(second.parent().expect("profile config directory"))
+            .expect("create second profile");
+        fs::write(&first, "{}").expect("write first profile config");
+        fs::write(&second, "{}").expect("write second profile config");
+
+        assert_eq!(
+            find_steam_user_config_path(std::slice::from_ref(&root), Some("200"))
+                .expect("requested Steam profile config"),
+            second
+        );
+
+        fs::remove_dir_all(root).expect("remove temporary Steam profile tree");
     }
 
     #[test]

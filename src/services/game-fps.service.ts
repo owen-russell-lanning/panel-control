@@ -237,11 +237,14 @@ export class GameFpsService {
     if (outputFile) {
       logPath = this.expandHome(outputFile);
     } else if (outputFolder) {
-      logPath = this.getLatestMangoHudLog(
-        this.expandHome(outputFolder),
-        app.processName,
-        gameName
-      );
+      const expandedOutputFolder = this.expandHome(outputFolder);
+      logPath =
+        this.getOpenMangoHudLog(app.processId, expandedOutputFolder) ??
+        this.getLatestMangoHudLog(
+          expandedOutputFolder,
+          app.processName,
+          gameName
+        );
     } else {
       return { fps: null, frameTimeSamples: [] };
     }
@@ -259,6 +262,43 @@ export class GameFpsService {
       this.logger.debug(`Unable to read MangoHud log: ${error}`);
       return { fps: null, frameTimeSamples: [] };
     }
+  }
+
+  private getOpenMangoHudLog(
+    processId: number,
+    outputFolder: string
+  ): string | null {
+    try {
+      const openFiles = fs.readdirSync(`/proc/${processId}/fd`);
+      for (const descriptor of openFiles) {
+        let filePath: string;
+        try {
+          filePath = fs.readlinkSync(`/proc/${processId}/fd/${descriptor}`);
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+            continue;
+          }
+          throw error;
+        }
+        if (!/\.csv$/i.test(filePath)) {
+          continue;
+        }
+        const relativePath = path.relative(outputFolder, filePath);
+        if (
+          relativePath === "" ||
+          (!relativePath.startsWith(`..${path.sep}`) &&
+            relativePath !== ".." &&
+            !path.isAbsolute(relativePath))
+        ) {
+          return filePath;
+        }
+      }
+    } catch (error) {
+      this.logger.debug(
+        `Unable to inspect MangoHud files for process ${processId}: ${error}`
+      );
+    }
+    return null;
   }
 
   private readProcessEnvironment(

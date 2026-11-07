@@ -224,6 +224,26 @@ export function LayoutEditorPage(): React.JSX.Element {
     );
   };
 
+  const handleResizeSegment = (
+    segmentId: string,
+    cellWidth: number,
+    cellHeight: number
+  ) => {
+    if (!editingLayout) {
+      return;
+    }
+    dispatch(
+      saveLayout({
+        ...editingLayout,
+        segments: editingLayout.segments.map((segment) =>
+          segment.id === segmentId
+            ? { ...segment, cellWidth, cellHeight }
+            : segment
+        ),
+      })
+    );
+  };
+
   const handleChangeRenderer = (rendererId: string) => {
     if (!editingLayout || !segmentToConfigure) {
       return;
@@ -310,6 +330,7 @@ export function LayoutEditorPage(): React.JSX.Element {
         segments={editingLayout?.segments ?? []}
         onRemoveSegment={setSegmentToRemove}
         onMoveSegment={handleMoveSegment}
+        onResizeSegment={handleResizeSegment}
         onSelectRenderer={setSegmentToConfigure}
       />
       {isAddDialogOpen && (
