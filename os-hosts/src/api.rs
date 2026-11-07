@@ -330,7 +330,7 @@ pub fn router(backend: Arc<dyn OsBackend>) -> Router {
             put(set_audio_application_volume),
         )
         .route("/v1/desktop/background", get(get_desktop_background))
-        .layer(DefaultBodyLimit::max(64 * 1024))
+        .layer(DefaultBodyLimit::max(1024 * 1024)) // Increased from 64KB to 1MB to handle larger Mangohud configuration payloads
         .with_state(state);
 
     app
