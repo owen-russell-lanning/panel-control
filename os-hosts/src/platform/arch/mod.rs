@@ -123,7 +123,7 @@ impl ArchBackend {
                 .and_then(|node| {
                     node.children
                         .iter()
-                        .find(|child| child.key == "LaunchOptions")
+                        .find(|child| child.key.eq_ignore_ascii_case("LaunchOptions"))
                 })
                 .and_then(|node| node.value.as_deref())
                 .map(is_panel_control_managed_command)
@@ -154,7 +154,7 @@ impl ArchBackend {
         let options_node = app_node.and_then(|node| {
             node.children
                 .iter()
-                .find(|child| child.key == "LaunchOptions")
+                .find(|child| child.key.eq_ignore_ascii_case("LaunchOptions"))
         });
         let current_options = options_node
             .and_then(|node| node.value.clone())
@@ -192,7 +192,7 @@ impl ArchBackend {
         let options_node = app_node.and_then(|node| {
             node.children
                 .iter_mut()
-                .find(|child| child.key == "LaunchOptions")
+                .find(|child| child.key.eq_ignore_ascii_case("LaunchOptions"))
         });
         let updated_contents = if let Some(node) = options_node {
             let start = node
@@ -857,5 +857,39 @@ mod tests {
                 .and_then(|node| node.value.as_deref()),
             Some("MANGOHUD_CONFIG=test mangohud %command%")
         );
+    }
+
+    #[test]
+    fn handles_case_insensitive_apps_section_in_localconfig() {
+        let contents = "\"UserLocalConfigStore\" {\n\
+            \"Software\" {\n\
+                \"Valve\" {\n\
+                    \"Steam\" {\n\
+                        \"Apps\" {\n\
+                            \"730\" {\n\
+                                \"LaunchOptions\" \"\"\n\
+                            }\n\
+                        }\n\
+                    }\n\
+                }\n\
+            }\n\
+        }";
+        let root = parse_vdf(contents).expect("valid VDF");
+        let app = find_vdf_node(
+            &root,
+            &[
+                "UserLocalConfigStore",
+                "Software",
+                "Valve",
+                "Steam",
+                "apps",
+                "730",
+            ],
+        )
+        .expect("app node found with case-insensitive search");
+        assert!(app
+            .children
+            .iter()
+            .any(|child| child.key.eq_ignore_ascii_case("launchoptions")));
     }
 }
