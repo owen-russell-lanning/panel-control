@@ -75,6 +75,9 @@ export const settingsSlice = createSlice({
         if (state.settings.mainLayoutId === action.payload) {
           state.settings.mainLayoutId = undefined;
         }
+        if (state.settings.gameLayoutId === action.payload) {
+          state.settings.gameLayoutId = undefined;
+        }
       });
   },
 });

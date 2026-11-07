@@ -9,6 +9,7 @@ export interface ApplicationSettings {
   displayId?: number
   isDebug?: boolean
   mainLayoutId?: string
+  gameLayoutId?: string
   systemInfoPollSeconds?: number
   theme?: ThemeSettings
   gameMonitoringEnabledAppIds?: string[]

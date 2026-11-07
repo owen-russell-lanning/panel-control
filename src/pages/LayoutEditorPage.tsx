@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Check2, Image, Palette, Plus, Star, Trash } from "react-bootstrap-icons";
+import { Check2, Image, Palette, Plus, Star, Trash, Trophy } from "react-bootstrap-icons";
 import { PageHeader } from "../components/PageHeader";
 import { AddSegmentDialog } from "../components/AddSegmentDialog";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -50,6 +50,9 @@ export function LayoutEditorPage(): React.JSX.Element {
   const mainLayoutId = useAppSelector(
     (state) => state.settings.settings.mainLayoutId
   );
+  const gameLayoutId = useAppSelector(
+    (state) => state.settings.settings.gameLayoutId
+  );
   const [name, setName] = useState(editingLayout?.name ?? "New layout");
 
   useActiveSegmentTypes(
@@ -69,6 +72,7 @@ export function LayoutEditorPage(): React.JSX.Element {
     useState<Segment | null>(null);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const isMainLayout = editingLayout?.id === mainLayoutId;
+  const isGameLayout = editingLayout?.id === gameLayoutId;
   const segmentToConfigureDefinition = segmentToConfigure
     ? getSegmentDefinition(segmentToConfigure.type)
     : undefined;
@@ -285,19 +289,34 @@ export function LayoutEditorPage(): React.JSX.Element {
           <Plus size={16} />
           Add segment
         </button>
-        <button
-          type="button"
-          className={`page-action-btn ${isMainLayout ? "active" : ""}`}
-          aria-pressed={isMainLayout}
-          disabled={!editingLayout || isMainLayout}
-          onClick={() =>
-            editingLayout &&
-            dispatch(updateSettings({ mainLayoutId: editingLayout.id }))
-          }
-        >
-          {isMainLayout ? <Check2 size={16} /> : <Star size={16} />}
-          {isMainLayout ? "Main layout" : "Set as main"}
-        </button>
+        <div className="d-flex align-items-center gap-2">
+          <button
+            type="button"
+            className={`page-action-btn ${isMainLayout ? "active" : ""}`}
+            aria-pressed={isMainLayout}
+            disabled={!editingLayout || isMainLayout}
+            onClick={() =>
+              editingLayout &&
+              dispatch(updateSettings({ mainLayoutId: editingLayout.id }))
+            }
+          >
+            {isMainLayout ? <Check2 size={16} /> : <Star size={16} />}
+            {isMainLayout ? "Main layout" : "Set as main"}
+          </button>
+          <button
+            type="button"
+            className="page-action-btn"
+            disabled={!editingLayout}
+            onClick={() =>
+              editingLayout &&
+              dispatch(updateSettings({ gameLayoutId: editingLayout.id }))
+            }
+            aria-pressed={isGameLayout}
+          >
+            <Trophy size={16} />
+            {isGameLayout ? "Game layout" : "Set as game"}
+          </button>
+        </div>
         <button
           type="button"
           className="page-action-btn"
