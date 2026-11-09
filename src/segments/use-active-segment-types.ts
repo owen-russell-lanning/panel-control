@@ -35,8 +35,6 @@ export function useActiveSegmentTypes(
       types.add(SegmentType.Game);
     }
     if (
-      layoutLinkRendererIds.has("now-playing") ||
-      layoutLinkRendererIds.has("current-status") ||
       types.has(SegmentType.MusicControl) ||
       types.has(SegmentType.NowPlayingControls)
     ) {

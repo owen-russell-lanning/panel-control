@@ -47,6 +47,16 @@ export function SettingsPage(): React.JSX.Element {
               dispatch(updateSettings({ startFullscreen: value }));
             },
           },
+          {
+            id: "loading-app-mode",
+            label: "Loading app mode",
+            description: "Show a black screen when a game is running",
+            type: "toggle",
+            value: Boolean(settings.loadingAppMode),
+            onChange: (value: boolean) => {
+              dispatch(updateSettings({ loadingAppMode: value }));
+            },
+          },
         ],
       },
       {

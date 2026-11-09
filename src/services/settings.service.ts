@@ -54,6 +54,7 @@ export class SettingsService {
         ...settings,
         gameMonitoringEnabledAppIds:
           settings.gameMonitoringEnabledAppIds ?? gameFpsEnabledAppIds,
+        loadingAppMode: settings.loadingAppMode ?? true,
       };
       this.logger.info(`Settings loaded from ${this.filePath}`);
       return normalizedSettings;
