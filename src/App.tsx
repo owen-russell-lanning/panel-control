@@ -12,10 +12,12 @@ import {
   setCurrentTrack,
   setDesktopBackground,
   setSystemMetrics,
+  setLoadingAppModeActive,
+  clearLoadingAppModeTimeout,
 } from "./store";
 import { ColorPickerPanel } from "./components/ColorPickerPanel";
 import { DashboardPage, LayoutEditorPage, LayoutsPage, SettingsPage, StaticPageHost } from "./pages";
-import { AppMetrics, AppPage, SystemMetrics } from "./types";
+import { AppMetrics, AppPage, CurrentGame, SystemMetrics } from "./types";
 import { DEFAULT_HIGHLIGHT_COLOR, hexToRgbTriplet } from "./utils/color.util";
 import { MIN_SYSTEM_INFO_POLL_SECONDS, clampSegmentBackgroundOpacity } from "./utils/settings.util";
 
@@ -52,6 +54,12 @@ export function App(): React.JSX.Element {
   );
   const segmentBackgroundOpacity = useAppSelector(
     (state) => state.settings.settings.theme?.segmentBackgroundOpacity
+  );
+  const loadingAppMode = useAppSelector(
+    (state) => state.settings.settings.loadingAppMode
+  );
+  const loadingAppModeActive = useAppSelector(
+    (state) => state.ui.loadingAppModeActive
   );
   const pageTransitionKey = staticPageId
     ? `static:${staticPageId}`
@@ -149,24 +157,58 @@ export function App(): React.JSX.Element {
       return;
     }
     let active = true;
-    const unsubscribe = window.panel.game.onCurrent((game) => {
+    let timeoutId: NodeJS.Timeout | null = null;
+
+    const onCurrent = (game: CurrentGame | null) => {
       dispatch(setCurrentGame(game));
-    });
+
+      if (game && loadingAppMode) {
+        // Game just started - show loading screen and set timeout to hide after 3 seconds
+        dispatch(setLoadingAppModeActive(true));
+        // Clear any existing timeout
+        if (timeoutId) {
+          clearTimeout(timeoutId);
+          dispatch(clearLoadingAppModeTimeout());
+        }
+        const newTimeout = setTimeout(() => {
+          if (active) return;
+          dispatch(clearLoadingAppModeTimeout());
+          dispatch(setLoadingAppModeActive(false));
+        }, 3_000);
+        timeoutId = newTimeout;
+      } else if (!game && loadingAppModeActive) {
+        // Game ended - hide loading screen
+        if (timeoutId) {
+          clearTimeout(timeoutId);
+          timeoutId = null;
+        }
+        dispatch(clearLoadingAppModeTimeout());
+        dispatch(setLoadingAppModeActive(false));
+      }
+    };
+
+    const unsubscribe = window.panel.game.onCurrent(onCurrent);
+
+    // Initial check for current game
     void window.panel.game.getCurrent().then(
-      (game) => {
+      (currentGame) => {
         if (active) {
-          dispatch(setCurrentGame(game));
+          onCurrent(currentGame);
         }
       },
       (error: unknown) => {
         console.error("Failed to get current game:", error);
       }
     );
+
     return () => {
       active = false;
       unsubscribe();
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
     };
-  }, [dispatch]);
+  }, [dispatch, loadingAppMode, loadingAppModeActive]);
 
   useEffect(() => {
     if (!window.panel) {

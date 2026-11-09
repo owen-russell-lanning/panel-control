@@ -65,6 +65,9 @@ export function DashboardPage(): React.JSX.Element {
   const currentGameArtwork = useAppSelector(
     (state) => state.game.currentGameBackgroundArtwork
   );
+  const loadingAppModeActive = useAppSelector(
+    (state) => state.ui.loadingAppModeActive
+  );
   const [backgroundHighlight, setBackgroundHighlight] = useState<{
     image: string;
     color: string;
@@ -89,6 +92,11 @@ export function DashboardPage(): React.JSX.Element {
     desktopBackground,
     currentGameArtwork
   );
+
+  // Override with loading app mode when active
+  const finalBackgroundStyle = loadingAppModeActive
+    ? { backgroundColor: "#000000" }
+    : backgroundStyle;
 
   useEffect(() => {
     if (!useDynamicHighlightColor || !backgroundImage) {
@@ -526,7 +534,7 @@ export function DashboardPage(): React.JSX.Element {
       } page-fill`}
       style={highlightStyle}
     >
-      <LayoutBackgroundTransition style={backgroundStyle} />
+      <LayoutBackgroundTransition style={finalBackgroundStyle} />
       {!isDashboardFullscreen && (
         <PageHeader
           title="Dashboard"

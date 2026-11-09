@@ -26,6 +26,8 @@ interface UiState {
     };
   } | null;
   desktopBackground: string | null;
+  loadingAppModeActive: boolean;
+  loadingAppModeTimeout: NodeJS.Timeout | null;
 }
 
 const initialState: UiState = {
@@ -41,6 +43,8 @@ const initialState: UiState = {
   isDashboardFullscreen: false,
   musicArtworkTransition: null,
   desktopBackground: null,
+  loadingAppModeActive: false,
+  loadingAppModeTimeout: null,
 };
 
 export const loadDesktopBackground = createAsyncThunk(
@@ -183,6 +187,15 @@ export const uiSlice = createSlice({
     setDesktopBackground: (state, action: PayloadAction<string | null>) => {
       state.desktopBackground = action.payload;
     },
+    setLoadingAppModeActive: (state, action: PayloadAction<boolean>) => {
+      state.loadingAppModeActive = action.payload;
+    },
+    clearLoadingAppModeTimeout: (state) => {
+      if (state.loadingAppModeTimeout) {
+        clearTimeout(state.loadingAppModeTimeout);
+        state.loadingAppModeTimeout = null;
+      }
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -219,5 +232,7 @@ export const {
   openStaticPage,
   closeStaticPage,
   setDesktopBackground,
+  setLoadingAppModeActive,
+  clearLoadingAppModeTimeout,
 } = uiSlice.actions;
 export const uiReducer = uiSlice.reducer;
