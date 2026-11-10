@@ -52,7 +52,7 @@ export function LayoutBackgroundTransition({
     }));
 
     return () => window.clearTimeout(timeoutId);
-  }, [style?.backgroundImage]);
+  }, [style?.backgroundImage, style?.backgroundColor]);
 
   return (
     <>

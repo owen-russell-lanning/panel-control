@@ -68,6 +68,9 @@ export function DashboardPage(): React.JSX.Element {
   const loadingAppModeActive = useAppSelector(
     (state) => state.ui.loadingAppModeActive
   );
+  const loadingAppMode = useAppSelector(
+    (state) => state.settings.settings.loadingAppMode
+  );
   const [backgroundHighlight, setBackgroundHighlight] = useState<{
     image: string;
     color: string;
@@ -138,7 +141,7 @@ export function DashboardPage(): React.JSX.Element {
 
   useActiveSegmentTypes(
     mainLayout?.segments,
-    mainLayout?.background === "current-game"
+    mainLayout?.background === "current-game" || loadingAppMode
   );
 
   useEffect(() => {
@@ -526,7 +529,6 @@ export function DashboardPage(): React.JSX.Element {
       window.removeEventListener("touchend", handleTouchEnd);
     };
   }, [canGoBack, isDashboardFullscreen, dispatch]);
-
   return (
     <div
       className={`container-fluid ${
@@ -535,6 +537,7 @@ export function DashboardPage(): React.JSX.Element {
       style={highlightStyle}
     >
       <LayoutBackgroundTransition style={finalBackgroundStyle} />
+      {loadingAppModeActive && <div className="loading-app-mode-overlay" />}
       {!isDashboardFullscreen && (
         <PageHeader
           title="Dashboard"
@@ -562,15 +565,16 @@ export function DashboardPage(): React.JSX.Element {
           }
         />
       )}
-      <div
-        className={`dashboard-layout-stage ${
-          suppressDashboardLayoutEnter
-            ? "dashboard-layout-stage-no-enter"
-            : ""
-        } ${
-          musicArtworkTransition ? "dashboard-layout-stage-music-artwork" : ""
-        }`}
-      >
+      {!loadingAppModeActive && (
+        <div
+          className={`dashboard-layout-stage ${
+            suppressDashboardLayoutEnter
+              ? "dashboard-layout-stage-no-enter"
+              : ""
+          } ${
+            musicArtworkTransition ? "dashboard-layout-stage-music-artwork" : ""
+          }`}
+        >
         {dashboardLayoutTransition === "back" && outgoingLayout && (
           <div
             className="dashboard-layout-transition dashboard-layout-transition-exit"
@@ -598,6 +602,7 @@ export function DashboardPage(): React.JSX.Element {
           )}
         </div>
       </div>
+    )}
     </div>
   );
 }

@@ -84,8 +84,9 @@ function createWindow(): BrowserWindow {
 
   win.setMenu(null);
 
+  const devToolsEnabled = process.env.PANEL_DEV === "1" || process.argv.includes("--dev-tools");
   win.once("ready-to-show", () => win.show());
-  if (process.env.PANEL_DEV === "1") {
+  if (devToolsEnabled) {
     win.webContents.once("did-finish-load", () => {
       win.webContents.openDevTools({ mode: "detach" });
     });
@@ -358,6 +359,18 @@ app.whenReady().then(async () => {
       getServices().music.sendCommand(command);
     }
   );
+
+  ipcMain.handle("log", (_event, level: string, ...args: unknown[]) => {
+    const timestamp = new Date().toISOString();
+    const prefix = `[PanelControl ${timestamp}]`;
+    if (level === "error") {
+      console.error(prefix, ...args);
+    } else if (level === "warn") {
+      console.warn(prefix, ...args);
+    } else {
+      console.log(prefix, ...args);
+    }
+  });
 
   ipcMain.handle("discord-mic:state:get", () => {
     return getServices().discordMic.getVoiceState();

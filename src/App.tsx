@@ -27,6 +27,7 @@ export function App(): React.JSX.Element {
   const hasReceivedInitialMetricsRef = useRef(false);
   const latestAppMetricsRef = useRef<AppMetrics | undefined>(undefined);
   const hasReceivedInitialAppMetricsRef = useRef(false);
+  const loadingSessionStartedRef = useRef(false);
   const isMenuOpen = useAppSelector((state) => state.ui.isMenuOpen);
   const currentPage = useAppSelector((state) => state.ui.currentPage);
   const staticPageId = useAppSelector((state) => state.ui.staticPageId);
@@ -158,26 +159,41 @@ export function App(): React.JSX.Element {
     }
     let active = true;
     let timeoutId: NodeJS.Timeout | null = null;
+    let initialized = false;
+    let lastKnownGame: CurrentGame | null = null;
 
     const onCurrent = (game: CurrentGame | null) => {
       dispatch(setCurrentGame(game));
 
-      if (game && loadingAppMode) {
-        // Game just started - show loading screen and set timeout to hide after 3 seconds
+      if (!initialized) {
+        initialized = true;
+        lastKnownGame = game;
+        return;
+      }
+
+      const gameIsRunning = game && game.steamGame;
+      const wasGameRunning = lastKnownGame && lastKnownGame.steamGame;
+
+      if (gameIsRunning && !wasGameRunning && loadingAppMode && !loadingSessionStartedRef.current) {
+        loadingSessionStartedRef.current = true;
         dispatch(setLoadingAppModeActive(true));
-        // Clear any existing timeout
         if (timeoutId) {
           clearTimeout(timeoutId);
           dispatch(clearLoadingAppModeTimeout());
         }
         const newTimeout = setTimeout(() => {
-          if (active) return;
+          if (!active) return;
           dispatch(clearLoadingAppModeTimeout());
           dispatch(setLoadingAppModeActive(false));
         }, 3_000);
         timeoutId = newTimeout;
-      } else if (!game && loadingAppModeActive) {
-        // Game ended - hide loading screen
+      }
+
+      if (wasGameRunning && !gameIsRunning) {
+        loadingSessionStartedRef.current = false;
+      }
+
+      if (!gameIsRunning && loadingAppModeActive) {
         if (timeoutId) {
           clearTimeout(timeoutId);
           timeoutId = null;
@@ -185,11 +201,12 @@ export function App(): React.JSX.Element {
         dispatch(clearLoadingAppModeTimeout());
         dispatch(setLoadingAppModeActive(false));
       }
+
+      lastKnownGame = game;
     };
 
     const unsubscribe = window.panel.game.onCurrent(onCurrent);
 
-    // Initial check for current game
     void window.panel.game.getCurrent().then(
       (currentGame) => {
         if (active) {
@@ -208,7 +225,7 @@ export function App(): React.JSX.Element {
         clearTimeout(timeoutId);
       }
     };
-  }, [dispatch, loadingAppMode, loadingAppModeActive]);
+  }, [dispatch, loadingAppMode]);
 
   useEffect(() => {
     if (!window.panel) {

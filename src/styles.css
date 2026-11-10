@@ -2741,3 +2741,11 @@ body {
   min-width: 0;
   font-size: calc(0.65rem * var(--widget-height-factor));
 }
+
+.loading-app-mode-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background-color: #000000;
+  pointer-events: none;
+}

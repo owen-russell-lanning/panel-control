@@ -17,6 +17,9 @@ import {
 
 const api = {
   platform: process.platform,
+  log: (level: string, ...args: unknown[]): void => {
+    void ipcRenderer.invoke("log", level, ...args);
+  },
   versions: {
     electron: process.versions.electron,
     node: process.versions.node,
