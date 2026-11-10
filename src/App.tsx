@@ -14,6 +14,7 @@ import {
   setSystemMetrics,
   setLoadingAppModeActive,
   clearLoadingAppModeTimeout,
+  showLayout,
 } from "./store";
 import { ColorPickerPanel } from "./components/ColorPickerPanel";
 import { DashboardPage, LayoutEditorPage, LayoutsPage, SettingsPage, StaticPageHost } from "./pages";
@@ -61,6 +62,15 @@ export function App(): React.JSX.Element {
   );
   const loadingAppModeActive = useAppSelector(
     (state) => state.ui.loadingAppModeActive
+  );
+  const mainLayoutId = useAppSelector(
+    (state) => state.settings.settings.mainLayoutId
+  );
+  const gameLayoutId = useAppSelector(
+    (state) => state.settings.settings.gameLayoutId
+  );
+  const dashboardLayoutId = useAppSelector(
+    (state) => state.ui.dashboardLayoutId
   );
   const pageTransitionKey = staticPageId
     ? `static:${staticPageId}`
@@ -175,6 +185,7 @@ export function App(): React.JSX.Element {
       const wasGameRunning = lastKnownGame && lastKnownGame.steamGame;
 
       if (gameIsRunning && !wasGameRunning && loadingAppMode && !loadingSessionStartedRef.current) {
+        // Game just started - show loading screen and set timeout to hide after 3 seconds
         loadingSessionStartedRef.current = true;
         dispatch(setLoadingAppModeActive(true));
         if (timeoutId) {
@@ -185,14 +196,24 @@ export function App(): React.JSX.Element {
           if (!active) return;
           dispatch(clearLoadingAppModeTimeout());
           dispatch(setLoadingAppModeActive(false));
+          // Navigate to game layout after loading screen hides
+          if (
+            gameLayoutId &&
+            gameLayoutId !== mainLayoutId &&
+            dashboardLayoutId !== gameLayoutId
+          ) {
+            dispatch(showLayout(gameLayoutId));
+          }
         }, 3_000);
         timeoutId = newTimeout;
       }
 
+      // Reset session when game transitions from running to not running
       if (wasGameRunning && !gameIsRunning) {
         loadingSessionStartedRef.current = false;
       }
 
+      // Hide loading screen when game ends
       if (!gameIsRunning && loadingAppModeActive) {
         if (timeoutId) {
           clearTimeout(timeoutId);
@@ -200,6 +221,14 @@ export function App(): React.JSX.Element {
         }
         dispatch(clearLoadingAppModeTimeout());
         dispatch(setLoadingAppModeActive(false));
+        // Navigate back to main layout when game ends
+        if (
+          gameLayoutId &&
+          dashboardLayoutId === gameLayoutId &&
+          mainLayoutId
+        ) {
+          dispatch(showLayout(mainLayoutId));
+        }
       }
 
       lastKnownGame = game;
