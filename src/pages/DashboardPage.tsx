@@ -65,6 +65,9 @@ export function DashboardPage(): React.JSX.Element {
   const currentGameArtwork = useAppSelector(
     (state) => state.game.currentGameBackgroundArtwork
   );
+  const currentGame = useAppSelector(
+    (state) => state.game.currentGame
+  );
   const loadingAppModeActive = useAppSelector(
     (state) => state.ui.loadingAppModeActive
   );
@@ -537,8 +540,34 @@ export function DashboardPage(): React.JSX.Element {
       style={highlightStyle}
     >
       <LayoutBackgroundTransition style={finalBackgroundStyle} />
-      {loadingAppModeActive && <div className="loading-app-mode-overlay" />}
-      {!isDashboardFullscreen && (
+      {loadingAppModeActive && (
+        <div className="loading-app-mode-overlay">
+          {currentGame?.steamGame?.iconDataUrl ? (
+            <img
+              src={currentGameArtwork || currentGame?.steamGame?.iconDataUrl}
+              alt={currentGame?.steamGame?.name || currentGame?.app?.processName}
+              className="loading-app-mode-artwork-small"
+            />
+          ) : currentGameArtwork ? (
+            <img
+              src={currentGameArtwork}
+              alt={currentGame?.steamGame?.name || currentGame?.app?.processName}
+              className="loading-app-mode-artwork"
+            />
+          ) : currentGame?.steamGame ? (
+            <span className="loading-app-mode-title">
+              {currentGame?.steamGame.name}
+            </span>
+          ) : currentGame?.app?.processName ? (
+            <span className="loading-app-mode-title">
+              {currentGame?.app?.processName}
+            </span>
+          ) : (
+            <span className="loading-app-mode-title">Game Running</span>
+          )}
+        </div>
+      )}
+      {!loadingAppModeActive && !isDashboardFullscreen && (
         <PageHeader
           title="Dashboard"
           actions={
