@@ -73,7 +73,7 @@ function createWindow(): BrowserWindow {
     show: false,
     frame: false,
     autoHideMenuBar: true,
-    focusable: process.platform === "linux" ? false : true,
+    focusable: true,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,

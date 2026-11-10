@@ -50,13 +50,13 @@ export function SettingsPage(): React.JSX.Element {
           {
             id: "loading-app-mode",
             label: "Loading app mode",
-            description: "Show a black screen when a game is running",
+            description: "Show a loading screen when an app or game is launched",
             type: "toggle",
             value: Boolean(settings.loadingAppMode),
             onChange: (value: boolean) => {
               dispatch(updateSettings({ loadingAppMode: value }));
             },
-          },
+          }
         ],
       },
       {
