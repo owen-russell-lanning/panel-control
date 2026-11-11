@@ -1,12 +1,28 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { PauseFill, PlayFill, SkipEndFill, SkipStartFill } from "react-bootstrap-icons";
-import { togglePlaybackStatusOptimistic } from "../store";
+import { togglePlaybackStatusOptimistic, setCurrentTrack } from "../store";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 
 export function MusicControlWidget(): React.JSX.Element {
   const dispatch = useAppDispatch();
   const track = useAppSelector((state) => state.music.currentTrack);
   const [touchInputActive, setTouchInputActive] = useState(false);
+  useEffect(() => {
+    if (!window.panel?.music) {
+      return;
+    }
+    // Immediate fetch to get current track right away
+    void window.panel.music.getCurrent().then((currentTrack) => {
+      dispatch(setCurrentTrack(currentTrack));
+    });
+
+    const unsubscribe = window.panel.music.onCurrent((currentTrack) => {
+      dispatch(setCurrentTrack(currentTrack));
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, [dispatch]);
   const isPlaying = track?.playbackStatus === "Playing";
 
   const handleCommand = (

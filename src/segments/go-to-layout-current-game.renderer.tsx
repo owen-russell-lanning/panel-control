@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { ChevronRight, Controller } from "react-bootstrap-icons";
-import { showLayout, showLayoutWithMusicArtwork } from "../store";
+import { showLayout, showLayoutWithMusicArtwork, setCurrentTrack } from "../store";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import {
   useLayoutSegment,
@@ -20,6 +20,21 @@ export function GoToLayoutCurrentGameRenderer(): React.JSX.Element {
   const [failedArtworkUrl, setFailedArtworkUrl] = useState<string | null>(null);
   const hasArtwork = Boolean(artworkUrl && artworkUrl !== failedArtworkUrl);
   const gameName = game?.steamGame?.name ?? game?.app.processName ?? "No game detected";
+
+  useEffect(() => {
+    if (!window.panel?.music) {
+      return;
+    }
+    void window.panel.music.getCurrent().then((currentTrack) => {
+      dispatch(setCurrentTrack(currentTrack));
+    });
+    const unsubscribe = window.panel.music.onCurrent((currentTrack) => {
+      dispatch(setCurrentTrack(currentTrack));
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, [dispatch]);
 
   return (
     <button

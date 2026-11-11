@@ -1,12 +1,36 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { MusicNoteBeamed, PauseFill, PlayFill } from "react-bootstrap-icons";
-import { useAppSelector } from "../store/hooks";
+import { useAppSelector, useAppDispatch } from "../store/hooks";
+import type { MusicTrack } from "../types";
+import { setCurrentTrack } from "../store";
 
 export function MusicWidget(): React.JSX.Element {
+  const dispatch = useAppDispatch();
   const track = useAppSelector((state) => state.music.currentTrack);
   const [hasImageError, setHasImageError] = useState(false);
+  const [localTrack, setLocalTrack] = useState<MusicTrack | null>(null);
 
-  if (!track) {
+  useEffect(() => {
+    if (!window.panel?.music) {
+      return;
+    }
+    // Immediate fetch to get current track right away
+    void window.panel.music.getCurrent().then((currentTrack) => {
+      dispatch(setCurrentTrack(currentTrack));
+      setLocalTrack(currentTrack);
+    });
+
+    // Subscribe to future updates
+    const unsubscribe = window.panel.music.onCurrent((currentTrack) => {
+      dispatch(setCurrentTrack(currentTrack));
+      setLocalTrack(currentTrack);
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, [dispatch]);
+
+  if (!localTrack && !track) {
     return (
       <div className="music-widget music-widget-empty">
         <MusicNoteBeamed className="music-widget-empty-icon" />
@@ -15,18 +39,19 @@ export function MusicWidget(): React.JSX.Element {
     );
   }
 
-  const isPlaying = track.playbackStatus === "Playing";
-  const showCoverArt = Boolean(track.artUrl && !hasImageError);
+  const isPlaying = localTrack?.playbackStatus === "Playing" || track?.playbackStatus === "Playing";
+  const showCoverArt = Boolean((localTrack?.artUrl ?? track?.artUrl) && !hasImageError);
+  const effectiveTrack = localTrack ?? track;
 
   return (
     <div className="music-widget">
       <div className="music-widget-body">
         {showCoverArt ? (
           <img
-            src={track.artUrl}
-            alt={track.album ?? track.title}
+            src={effectiveTrack?.artUrl}
+            alt={effectiveTrack?.album ?? effectiveTrack?.title}
             className="music-widget-art"
-            data-music-artwork-target={track.artUrl}
+            data-music-artwork-target={effectiveTrack?.artUrl}
             onError={() => setHasImageError(true)}
           />
         ) : (
@@ -35,23 +60,23 @@ export function MusicWidget(): React.JSX.Element {
           </div>
         )}
         <div className="music-widget-details">
-          <span className="music-widget-title" title={track.title}>
-            {track.title}
+          <span className="music-widget-title" title={effectiveTrack?.title}>
+            {effectiveTrack?.title}
           </span>
-          <span className="music-widget-artist" title={track.artist}>
-            {track.artist}
+          <span className="music-widget-artist" title={effectiveTrack?.artist}>
+            {effectiveTrack?.artist}
           </span>
-          {track.album && (
-            <span className="music-widget-album" title={track.album}>
-              {track.album}
+          {effectiveTrack?.album && (
+            <span className="music-widget-album" title={effectiveTrack?.album}>
+              {effectiveTrack?.album}
             </span>
           )}
         </div>
       </div>
       <div className="music-widget-footer">
-        {track.player && (
-          <span className="music-widget-player" title={track.player}>
-            {track.player}
+        {effectiveTrack?.player && (
+          <span className="music-widget-player" title={effectiveTrack?.player}>
+            {effectiveTrack?.player}
           </span>
         )}
         <div className="music-widget-status-badge">

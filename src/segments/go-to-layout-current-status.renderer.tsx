@@ -1,11 +1,11 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   ChevronRight,
   Controller,
   MusicNoteBeamed,
   QuestionCircle,
 } from "react-bootstrap-icons";
-import { showLayout, showLayoutWithMusicArtwork } from "../store";
+import { showLayout, showLayoutWithMusicArtwork, setCurrentTrack } from "../store";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import {
   useLayoutSegment,
@@ -25,6 +25,21 @@ export function GoToLayoutCurrentStatusRenderer(): React.JSX.Element {
 
   const artworkUrl = game ? game.steamGame?.iconDataUrl : track?.artUrl;
   const hasArtwork = Boolean(artworkUrl && artworkUrl !== failedArtworkUrl);
+
+  useEffect(() => {
+    if (!window.panel?.music) {
+      return;
+    }
+    void window.panel.music.getCurrent().then((currentTrack) => {
+      dispatch(setCurrentTrack(currentTrack));
+    });
+    const unsubscribe = window.panel.music.onCurrent((currentTrack) => {
+      dispatch(setCurrentTrack(currentTrack));
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, [dispatch]);
 
   let title = "No current status";
   let StatusIcon = QuestionCircle;

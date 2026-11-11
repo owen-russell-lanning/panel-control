@@ -11,6 +11,7 @@ import {
   loadLayouts,
   markStartupFullscreenApplied,
   setDashboardFullscreen,
+  setCurrentTrack,
 } from "../store";
 import { useActiveSegmentTypes } from "../segments";
 import {
@@ -446,6 +447,21 @@ export function DashboardPage(): React.JSX.Element {
   const track = useAppSelector((state) => state.music.currentTrack);
   const trackRef = useRef(track);
   trackRef.current = track;
+
+  useEffect(() => {
+    if (!window.panel?.music) {
+      return;
+    }
+    void window.panel.music.getCurrent().then((currentTrack) => {
+      dispatch(setCurrentTrack(currentTrack));
+    });
+    const unsubscribe = window.panel.music.onCurrent((currentTrack) => {
+      dispatch(setCurrentTrack(currentTrack));
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, [dispatch]);
 
   const dispatchGoBack = (): void => {
     const currentTrack = trackRef.current;

@@ -28,6 +28,7 @@ interface UiState {
   desktopBackground: string | null;
   loadingAppModeActive: boolean;
   loadingAppModeTimeout: NodeJS.Timeout | null;
+  loadingAppModeFadingOut: boolean;
 }
 
 const initialState: UiState = {
@@ -45,6 +46,7 @@ const initialState: UiState = {
   desktopBackground: null,
   loadingAppModeActive: false,
   loadingAppModeTimeout: null,
+  loadingAppModeFadingOut: false,
 };
 
 export const loadDesktopBackground = createAsyncThunk(
@@ -190,6 +192,9 @@ export const uiSlice = createSlice({
     setLoadingAppModeActive: (state, action: PayloadAction<boolean>) => {
       state.loadingAppModeActive = action.payload;
     },
+    setLoadingAppModeFadingOut: (state, action: PayloadAction<boolean>) => {
+      state.loadingAppModeFadingOut = action.payload;
+    },
     clearLoadingAppModeTimeout: (state) => {
       if (state.loadingAppModeTimeout) {
         clearTimeout(state.loadingAppModeTimeout);
@@ -233,6 +238,7 @@ export const {
   closeStaticPage,
   setDesktopBackground,
   setLoadingAppModeActive,
+  setLoadingAppModeFadingOut,
   clearLoadingAppModeTimeout,
 } = uiSlice.actions;
 export const uiReducer = uiSlice.reducer;

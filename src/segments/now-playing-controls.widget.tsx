@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { useLayoutEffect, useRef, useState, useEffect } from "react";
 import {
   MusicNoteBeamed,
   PauseFill,
@@ -6,7 +6,7 @@ import {
   SkipEndFill,
   SkipStartFill,
 } from "react-bootstrap-icons";
-import { togglePlaybackStatusOptimistic } from "../store";
+import { togglePlaybackStatusOptimistic, setCurrentTrack } from "../store";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 
 const formatTime = (seconds: number): string => {
@@ -26,6 +26,21 @@ function NowPlayingControls({
   const [isTitleOverflowing, setIsTitleOverflowing] = useState(false);
   const [touchInputActive, setTouchInputActive] = useState(false);
   const titleMeasurementRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!window.panel?.music) {
+      return;
+    }
+    void window.panel.music.getCurrent().then((currentTrack) => {
+      dispatch(setCurrentTrack(currentTrack));
+    });
+    const unsubscribe = window.panel.music.onCurrent((currentTrack) => {
+      dispatch(setCurrentTrack(currentTrack));
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, [dispatch]);
 
   // Base height mapping: 1.0x scale at 180px, clamped between 0.7x (126px) and 3x (540px)
   useLayoutEffect(() => {
