@@ -47,13 +47,15 @@ export function MusicWidget(): React.JSX.Element {
     <div className="music-widget">
       <div className="music-widget-body">
         {showCoverArt ? (
-          <img
-            src={effectiveTrack?.artUrl}
-            alt={effectiveTrack?.album ?? effectiveTrack?.title}
-            className="music-widget-art"
-            data-music-artwork-target={effectiveTrack?.artUrl}
-            onError={() => setHasImageError(true)}
-          />
+          <div className="music-widget-art-wrapper">
+            <img
+              src={effectiveTrack?.artUrl}
+              alt={effectiveTrack?.album ?? effectiveTrack?.title}
+              className="music-widget-art"
+              data-music-artwork-target={effectiveTrack?.artUrl}
+              onError={() => setHasImageError(true)}
+            />
+          </div>
         ) : (
           <div className="music-widget-art-placeholder">
             <MusicNoteBeamed className="music-widget-art-placeholder-icon" />

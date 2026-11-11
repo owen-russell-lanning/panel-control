@@ -1848,6 +1848,7 @@ body {
 }
 
 .music-widget-footer {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1855,6 +1856,20 @@ body {
   min-width: 0;
   gap: 8px;
   padding-top: 2px;
+}
+
+.music-widget-footer::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.4) 30%,
+    rgba(0, 0, 0, 0.7) 100%
+  );
 }
 
 .music-widget-player {
@@ -1972,7 +1987,6 @@ body {
 
 .now-playing-controls-artwork-overlay::after {
   height: 100vh;
-  height: 68%;
   background: linear-gradient(
     0deg,
     rgba(0, 0, 0, 0.9) 0%,
@@ -2672,6 +2686,21 @@ body {
   gap: 10px;
   min-width: 0;
   flex: 1 1 0;
+  position: relative;
+}
+
+.music-widget-body::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.4) 30%,
+    rgba(0, 0, 0, 0.7) 100%
+  );
 }
 
 .music-widget-art {
@@ -2682,6 +2711,15 @@ body {
   flex-shrink: 0;
   background-color: rgba(255, 255, 255, 0.05);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.music-widget-art-wrapper {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 6px;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 
 .music-widget-art-placeholder {
