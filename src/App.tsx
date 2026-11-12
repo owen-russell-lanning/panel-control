@@ -317,20 +317,26 @@ export function App(): React.JSX.Element {
       }
     };
   }, [dispatch, loadingAppMode]);
-  const page = currentPage === AppPage.Dashboard
-    ? <DashboardPage />
-    : currentPage === AppPage.Layouts && isEditingLayout
-      ? <LayoutEditorPage />
-      : currentPage === AppPage.Layouts
-        ? <LayoutsPage />
-        : currentPage === AppPage.Settings
-            ? <SettingsPage />
-            : <StaticPageHost pageId={StaticPageId.VolumeMixer} />;
 
   return (
-    <>
-      {page}
+    <div className="vh-100 vw-100 position-relative overflow-hidden d-flex flex-column">
       {isMenuOpen && <SideMenu />}
-    </>
+
+      <main className="app-main-scrollbar-hidden flex-grow-1 overflow-auto">
+        <div key={pageTransitionKey} className="app-page-transition">
+          {staticPageId ? (
+            <StaticPageHost pageId={staticPageId} />
+          ) : currentPage === AppPage.Dashboard ? (
+            <DashboardPage />
+          ) : currentPage === AppPage.Layouts ? (
+            isEditingLayout ? <LayoutEditorPage /> : <LayoutsPage />
+          ) : currentPage === AppPage.Settings ? (
+            <SettingsPage />
+          ) : null}
+        </div>
+      </main>
+
+      {isColorPickerOpen && <ColorPickerPanel />}
+    </div>
   );
 }
