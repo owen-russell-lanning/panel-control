@@ -325,6 +325,47 @@ export function App(): React.JSX.Element {
     };
   }, [dispatch, loadingAppMode]);
 
+  useEffect(() => {
+    if (!window.panel?.game) {
+      return;
+    }
+    let active = true;
+    let lastAppId: string | null = null;
+
+    const unsubscribe = window.panel.game.onCurrent((game) => {
+      const appId = game?.steamGame?.appId;
+      if (appId && appId !== lastAppId && loadingAppMode) {
+        lastAppId = appId;
+        void window.panel?.game.getBackgroundArtwork(appId).then((artwork) => {
+          if (active) {
+            dispatch(setCurrentGameBackgroundArtwork({ appId, artwork }));
+          }
+        });
+      } else if (!appId) {
+        lastAppId = null;
+      }
+    });
+
+    void window.panel.game.getCurrent().then((game) => {
+      const appId = game?.steamGame?.appId;
+      if (active && appId && loadingAppMode) {
+        lastAppId = appId;
+        void window.panel?.game.getBackgroundArtwork(appId).then((artwork) => {
+          if (active) {
+            dispatch(setCurrentGameBackgroundArtwork({ appId, artwork }));
+          }
+        });
+      }
+    }, (error: unknown) => {
+      console.error("Failed to get current game for artwork:", error);
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [dispatch, loadingAppMode]);
+
   return (
     <div className="vh-100 vw-100 position-relative overflow-hidden d-flex flex-column">
       {isMenuOpen && <SideMenu />}

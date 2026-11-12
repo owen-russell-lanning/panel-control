@@ -558,6 +558,7 @@ export function DashboardPage(): React.JSX.Element {
       <LayoutBackgroundTransition style={finalBackgroundStyle} />
       {loadingAppModeActive && (
         <div className="loading-app-mode-overlay">
+          <div className="loading-app-mode-ring" aria-hidden="true" />
           {currentGame?.steamGame?.iconDataUrl ? (
             <img
               src={currentGameArtwork || currentGame?.steamGame?.iconDataUrl}
