@@ -18,6 +18,7 @@ import {
   showLayout,
 } from "./store";
 import { ColorPickerPanel } from "./components/ColorPickerPanel";
+import { SideMenu } from "./components/SideMenu";
 import { DashboardPage, LayoutEditorPage, LayoutsPage, SettingsPage, StaticPageHost } from "./pages";
 import { AppMetrics, AppPage, CurrentGame, SystemMetrics, StaticPageId } from "./types";
 import { DEFAULT_HIGHLIGHT_COLOR, hexToRgbTriplet } from "./utils/color.util";
@@ -320,9 +321,16 @@ export function App(): React.JSX.Element {
     ? <DashboardPage />
     : currentPage === AppPage.Layouts && isEditingLayout
       ? <LayoutEditorPage />
-      : currentPage === AppPage.Settings
-          ? <SettingsPage />
-          : <StaticPageHost pageId={StaticPageId.VolumeMixer} />;
+      : currentPage === AppPage.Layouts
+        ? <LayoutsPage />
+        : currentPage === AppPage.Settings
+            ? <SettingsPage />
+            : <StaticPageHost pageId={StaticPageId.VolumeMixer} />;
 
-  return <>{page}</>;
+  return (
+    <>
+      {page}
+      {isMenuOpen && <SideMenu />}
+    </>
+  );
 }

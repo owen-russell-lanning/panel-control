@@ -39,8 +39,12 @@ body {
 }
 
 .side-menu {
+  position: fixed;
+  top: 0;
+  left: 0;
   width: 320px;
   max-width: 85vw;
+  height: 100vh;
   background-color: rgba(6, 6, 8, 0.96);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -56,6 +60,8 @@ body {
 }
 
 .side-menu-backdrop {
+  position: fixed;
+  inset: 0;
   background-color: rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
