@@ -13,13 +13,12 @@ use std::{
 
 mod audio;
 mod cpu;
-mod desktop;
 mod disks;
 mod gpu;
 mod steam;
 mod util;
 
-use self::{audio::*, cpu::*, desktop::*, disks::*, gpu::*, steam::*, util::*};
+use self::{audio::*, cpu::*, disks::*, gpu::*, steam::*, util::*};
 
 const MANGOHUD_COMMAND: &str = "MANGOHUD_CONFIG=alpha=0,background_alpha=0,read_cfg,autostart_log=1,log_interval=500,output_folder=$HOME/.local/share/panel-control/mangohud mangohud %command%";
 const PANEL_CONTROL_OUTPUT_FOLDER: &str = "output_folder=$HOME/.local/share/panel-control/mangohud";
@@ -711,10 +710,6 @@ impl OsBackend for ArchBackend {
 
     fn set_audio_application_volume(&self, id: &str, volume_percent: u32) -> Result<(), String> {
         set_audio_application_volume(id, volume_percent)
-    }
-
-    fn get_desktop_background_data_url(&self) -> Result<Option<String>, String> {
-        get_desktop_background_data_url()
     }
 }
 

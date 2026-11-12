@@ -5,6 +5,7 @@ import {
 } from "../constants/poll-intervals";
 import { Constructor, SegmentType } from "../types";
 import { clampSystemInfoPollSeconds, createChildLogger } from "../utils";
+import { DesktopBackgroundService } from "./desktop-background.service";
 import { DisplayService } from "./display.service";
 import { DiscordMicService } from "./discord-mic.service";
 import { GameService } from "./game.service";
@@ -21,6 +22,7 @@ export class Services {
   public readonly settings: SettingsService;
   public readonly display: DisplayService;
   public readonly layouts: LayoutsService;
+  public readonly desktopBackground: DesktopBackgroundService;
   public readonly os: OsService;
   public readonly game: GameService;
   public readonly music: MusicService;
@@ -52,6 +54,10 @@ export class Services {
     );
 
     this.layouts = new LayoutsService(this.createLogger(LayoutsService));
+
+    this.desktopBackground = new DesktopBackgroundService(
+      this.createLogger(DesktopBackgroundService)
+    );
 
     this.os = createOsService(this.logger);
 

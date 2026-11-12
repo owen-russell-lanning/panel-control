@@ -291,14 +291,6 @@ async fn set_audio_application_volume(
     Ok(StatusCode::NO_CONTENT)
 }
 
-async fn get_desktop_background(
-    State(state): State<Arc<HostState>>,
-) -> Result<Json<Option<String>>, ApiError> {
-    call_backend(state, |backend| backend.get_desktop_background_data_url())
-        .await
-        .map(Json)
-}
-
 pub fn router(backend: Arc<dyn OsBackend>) -> Router {
     let state = Arc::new(HostState { backend });
     let app = Router::new()
@@ -329,7 +321,6 @@ pub fn router(backend: Arc<dyn OsBackend>) -> Router {
             "/v1/audio/applications/volume",
             put(set_audio_application_volume),
         )
-        .route("/v1/desktop/background", get(get_desktop_background))
         .layer(DefaultBodyLimit::max(1024 * 1024)) // Increased from 64KB to 1MB to handle larger Mangohud configuration payloads
         .with_state(state);
 

@@ -137,6 +137,14 @@ export function App(): React.JSX.Element {
   }, [dispatch]);
 
   useEffect(() => {
+    const color = highlightColor ?? DEFAULT_HIGHLIGHT_COLOR;
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty("--bs-primary", color);
+    rootStyle.setProperty("--bs-primary-rgb", hexToRgbTriplet(color));
+    rootStyle.setProperty("--theme-highlight-color", color);
+  }, [highlightColor]);
+
+  useEffect(() => {
     if (!useDesktopBackground) {
       dispatch(setDesktopBackground(null));
       return;
@@ -154,7 +162,6 @@ export function App(): React.JSX.Element {
             console.warn("Failed to load desktop background:", error);
           }
         });
-      refreshBackground();
     };
     refreshBackground();
     const retryTimer = window.setInterval(refreshBackground, 10_000);

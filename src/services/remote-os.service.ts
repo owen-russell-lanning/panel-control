@@ -134,10 +134,6 @@ export class RemoteOsService implements OsService {
     });
   }
 
-  public getDesktopBackgroundDataUrl(): Promise<string | null> {
-    return this.request("/v1/desktop/background");
-  }
-
   private async request<T>(
     route: string,
     method: "GET" | "POST" | "PUT" = "GET",

@@ -27,7 +27,7 @@ The segment displays “Unavailable” when the FPS tool is missing, logging is 
 
 ## Remote OS host
 
-The Rust host exposes the OS service API from an Arch Linux or Windows desktop. It is the only OS backend used by Panel Control. Start it as the logged-in desktop user so Steam, audio, and desktop-session features can access that user's files and session.
+The Rust host exposes the OS service API from an Arch Linux or Windows desktop. It is the only OS backend used by Panel Control, apart from the desktop wallpaper, which the Electron main process reads directly. Start it as the logged-in desktop user so Steam, audio, and desktop-session features can access that user's files and session.
 
 For local development, `make run` starts the Rust host and Panel Control together. On Windows, run this from PowerShell to accept connections from the LAN:
 
@@ -58,7 +58,7 @@ This HTTP host has no authentication or encryption and is intended only for a tr
 
 Remote game discovery and MangoHud configuration are handled on the host. FPS sample collection still runs in the Electron process, so remote FPS readings are not available yet.
 
-The Windows Rust host reports CPU/memory, fixed disks, Steam games, fullscreen apps, desktop wallpaper, and audio controls. NVIDIA GPU telemetry requires `nvidia-smi`; CPU temperature depends on available ACPI thermal sensors. Music controls are not provided by the Windows backend.
+The Windows Rust host reports CPU/memory, fixed disks, Steam games, fullscreen apps, and audio controls. NVIDIA GPU telemetry requires `nvidia-smi`; CPU temperature depends on available ACPI thermal sensors. Music controls are not provided by the Windows backend.
 
 ## Scripts
 

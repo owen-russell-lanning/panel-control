@@ -46,7 +46,6 @@ export interface OsService {
     id: string,
     volumePercent: number
   ): OsResult<void>;
-  getDesktopBackgroundDataUrl(): OsResult<string | null>;
 }
 
 export interface CpuInfo {

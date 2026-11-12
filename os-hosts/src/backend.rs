@@ -123,7 +123,6 @@ pub trait OsBackend: Send + Sync + 'static {
     fn set_master_volume(&self, volume_percent: u32) -> Result<u32, String>;
     fn get_audio_applications(&self) -> Result<Vec<AudioApplication>, String>;
     fn set_audio_application_volume(&self, id: &str, volume_percent: u32) -> Result<(), String>;
-    fn get_desktop_background_data_url(&self) -> Result<Option<String>, String>;
 }
 
 #[cfg(test)]

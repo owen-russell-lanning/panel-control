@@ -2,12 +2,8 @@ use crate::backend::{
     AudioApplication, CpuInfo, DiskInfo, FullscreenApp, GpuInfo, MemoryInfo,
     MonitoringHelperStatus, MusicTrack, OsBackend, SteamGame, SteamGameInstall,
 };
-use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::Value;
-use std::{
-    env, fs,
-    path::{Path, PathBuf},
-};
+use std::{env, path::Path};
 
 mod gpu;
 mod process;
@@ -335,54 +331,6 @@ $memory = Get-CimInstance Win32_OperatingSystem
             ],
         )?;
         Ok(())
-    }
-
-    fn get_desktop_background_data_url(&self) -> Result<Option<String>, String> {
-        let script = r#"
-$wallpaper = (Get-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name WallPaper -ErrorAction SilentlyContinue).WallPaper
-if ($wallpaper -and (Test-Path -LiteralPath $wallpaper)) { (Resolve-Path -LiteralPath $wallpaper).Path }
-"#;
-        let output = run_powershell(script, &[])?;
-        let wallpaper_path = (!output.trim().is_empty())
-            .then(|| PathBuf::from(output.trim()))
-            .filter(|path| path.is_file())
-            .or_else(|| {
-                env::var_os("APPDATA")
-                    .map(PathBuf::from)
-                    .map(|app_data| {
-                        app_data
-                            .join("Microsoft")
-                            .join("Windows")
-                            .join("Themes")
-                            .join("TranscodedWallpaper")
-                    })
-                    .filter(|path| path.is_file())
-            });
-        let Some(wallpaper_path) = wallpaper_path else {
-            return Ok(None);
-        };
-        if !wallpaper_path.is_file() {
-            return Ok(None);
-        }
-        let image = fs::read(&wallpaper_path)
-            .map_err(|error| format!("Unable to read wallpaper: {error}"))?;
-        let mime = match wallpaper_path
-            .extension()
-            .and_then(|value| value.to_str())
-            .unwrap_or_default()
-            .to_ascii_lowercase()
-            .as_str()
-        {
-            "png" => "image/png",
-            "gif" => "image/gif",
-            "bmp" => "image/bmp",
-            "webp" => "image/webp",
-            _ => "image/jpeg",
-        };
-        Ok(Some(format!(
-            "data:{mime};base64,{}",
-            STANDARD.encode(image)
-        )))
     }
 }
 

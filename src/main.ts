@@ -282,7 +282,7 @@ app.whenReady().then(async () => {
   });
 
   ipcMain.handle("desktop-background:get", () => {
-    return getServices().os.getDesktopBackgroundDataUrl();
+    return getServices().desktopBackground.getDataUrl();
   });
 
   ipcMain.handle("system:disks", () => {

@@ -2,6 +2,7 @@ export * from "./services";
 export * from "./settings.service";
 export * from "./display.service";
 export * from "./layouts.service";
+export * from "./desktop-background.service";
 export * from "./os.service";
 export * from "./poll-worker.service";
 export * from "./poll-registry.service";
