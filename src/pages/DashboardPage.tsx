@@ -72,6 +72,9 @@ export function DashboardPage(): React.JSX.Element {
   const loadingAppModeActive = useAppSelector(
     (state) => state.ui.loadingAppModeActive
   );
+  const loadingAppModeFadingOut = useAppSelector(
+    (state) => state.ui.loadingAppModeFadingOut
+  );
   const loadingAppMode = useAppSelector(
     (state) => state.settings.settings.loadingAppMode
   );
@@ -557,7 +560,16 @@ export function DashboardPage(): React.JSX.Element {
     >
       <LayoutBackgroundTransition style={finalBackgroundStyle} />
       {loadingAppModeActive && (
-        <div className="loading-app-mode-overlay">
+        <div
+          className={`loading-app-mode-overlay ${loadingAppModeFadingOut ? "fading-out" : ""}`}
+          style={
+            currentGame?.steamGame?.iconDataUrl
+              ? { "--loading-ring-size": "200px" } as React.CSSProperties
+              : currentGameArtwork
+              ? { "--loading-ring-size": "300px" } as React.CSSProperties
+              : {}
+          }
+        >
           <div className="loading-app-mode-ring" aria-hidden="true" />
           {currentGame?.steamGame?.iconDataUrl ? (
             <img

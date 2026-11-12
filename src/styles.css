@@ -2824,6 +2824,11 @@ body {
   align-items: center;
   justify-content: center;
   border: none;
+  opacity: 1;
+  transition: opacity 0.6s ease-out;
+}
+.loading-app-mode-overlay.fading-out {
+  opacity: 0;
 }
 .loading-app-mode-artwork {
   position: absolute;
@@ -2862,12 +2867,12 @@ body {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 420px;
-  height: 420px;
-  border: 3px solid rgba(255, 255, 255, 0.3);
+  width: calc(var(--loading-ring-size, 300px) * 1.08);
+  height: calc(var(--loading-ring-size, 300px) * 1.08);
+  border: 5px solid rgba(255, 255, 255, 0.3);
   border-top-color: rgba(255, 255, 255, 1);
   border-radius: 50%;
-  animation: rotate 1.5s linear infinite;
+  animation: rotate 2.5s linear infinite;
 }
 
 .loading-app-mode-title {
