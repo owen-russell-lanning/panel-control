@@ -2828,11 +2828,12 @@ body {
   align-items: center;
   justify-content: center;
   border: none;
-  opacity: 1;
-  transition: opacity 0.6s ease-out;
+  opacity: 0;
+  animation: fadeIn 0.4s ease-out forwards;
 }
 .loading-app-mode-overlay.fading-out {
   opacity: 0;
+  transition: opacity 1.2s ease-out;
 }
 .loading-app-mode-artwork {
   position: absolute;
@@ -2846,7 +2847,8 @@ body {
   box-shadow: 0 0 50px rgba(0, 0, 0, 0.9);
   display: block;
   opacity: 0;
-  animation: fadeIn 1s ease-out forwards;
+  animation: fadeIn 0.5s ease-out 0.1s forwards;
+  transition: opacity 1s ease-out;
 }
 
 .loading-app-mode-artwork-small {
@@ -2863,7 +2865,13 @@ body {
   max-width: 90%;
   max-height: 90%;
   opacity: 0;
-  animation: fadeIn 1s ease-out forwards;
+  animation: fadeIn 0.5s ease-out 0.1s forwards;
+  transition: opacity 1s ease-out;
+}
+
+.loading-app-mode-overlay.fading-out .loading-app-mode-artwork,
+.loading-app-mode-overlay.fading-out .loading-app-mode-artwork-small {
+  opacity: 0;
 }
 
 .loading-app-mode-ring {
@@ -2877,6 +2885,11 @@ body {
   border-top-color: rgba(255, 255, 255, 1);
   border-radius: 50%;
   animation: rotate 2.5s linear infinite;
+  transition: opacity 1s ease-out;
+}
+
+.loading-app-mode-overlay.fading-out .loading-app-mode-ring {
+  opacity: 0;
 }
 
 .loading-app-mode-title {

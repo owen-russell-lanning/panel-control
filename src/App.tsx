@@ -273,7 +273,7 @@ export function App(): React.JSX.Element {
             ) {
               dispatch(showLayout(gameLayoutId));
             }
-          }, 600);
+          }, 1_000);
         }, 3_000);
         timeoutId = newTimeout;
       }
@@ -300,7 +300,7 @@ export function App(): React.JSX.Element {
           ) {
             dispatch(showLayout(mainLayoutId));
           }
-        }, 600);
+        }, 1_000);
       }
 
       lastKnownGame = game;
