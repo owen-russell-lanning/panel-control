@@ -355,8 +355,8 @@ app.whenReady().then(async () => {
 
   ipcMain.handle(
     "music:command",
-    (_event, command: "playPause" | "next" | "previous") => {
-      getServices().music.sendCommand(command);
+    (_event, command: "playPause" | "next" | "previous", player?: string) => {
+      getServices().music.sendCommand(command, player);
     }
   );
 

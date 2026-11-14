@@ -86,7 +86,7 @@ pub(super) fn set_master_volume(volume_percent: u32) -> Result<u32, String> {
     get_master_volume()
 }
 
-pub(super) fn send_music_command(command: &str) -> Result<(), String> {
+pub(super) fn send_music_command(command: &str, player: Option<&str>) -> Result<(), String> {
     let method = match command {
         "playPause" => "PlayPause",
         "next" => "Next",
@@ -94,30 +94,48 @@ pub(super) fn send_music_command(command: &str) -> Result<(), String> {
         _ => return Err("Invalid music command".into()),
     };
     let services = mpris_services();
-    let mut target = services.first().cloned();
-    for service in services {
-        let playback = busctl_properties(
-            &service,
-            &[
-                "Get",
-                "ss",
-                "org.mpris.MediaPlayer2.Player",
-                "PlaybackStatus",
-            ],
-        )
-        .ok()
-        .and_then(|value| value.get("data").and_then(Value::as_array).cloned())
-        .and_then(|value| value.first().cloned())
-        .and_then(|value| {
-            busctl_data(&value)
-                .and_then(Value::as_str)
-                .map(str::to_string)
-        });
-        if playback.as_deref() == Some("Playing") {
-            target = Some(service);
-            break;
+
+    let target = match player {
+        Some(player) => services
+            .iter()
+            .find(|service| service_matches_player(service, player))
+            .cloned(),
+        None => None,
+    };
+
+    let target = match target {
+        Some(t) => Some(t),
+        None => {
+            // No specific player (or it wasn't found): prefer the currently
+            // playing MPRIS player, falling back to the first available service.
+            let mut target = services.first().cloned();
+            for service in &services {
+                let playback = busctl_properties(
+                    service,
+                    &[
+                        "Get",
+                        "ss",
+                        "org.mpris.MediaPlayer2.Player",
+                        "PlaybackStatus",
+                    ],
+                )
+                .ok()
+                .and_then(|value| value.get("data").and_then(Value::as_array).cloned())
+                .and_then(|value| value.first().cloned())
+                .and_then(|value| {
+                    busctl_data(&value)
+                        .and_then(Value::as_str)
+                        .map(str::to_string)
+                });
+                if playback.as_deref() == Some("Playing") {
+                    target = Some(service.clone());
+                    break;
+                }
+            }
+            target
         }
-    }
+    };
+
     let Some(target) = target else {
         return Ok(());
     };
@@ -133,6 +151,19 @@ pub(super) fn send_music_command(command: &str) -> Result<(), String> {
         ],
     )?;
     Ok(())
+}
+
+/// Returns true when `service` (a MPRIS bus name such as
+/// `org.mpris.MediaPlayer2.spotify`) refers to `player` (the track's player
+/// identity, e.g. `spotify` or `Spotify`). Handles installed variants that
+/// suffix the service name (e.g. `spotify.snap`, `spotify.flatpak`).
+fn service_matches_player(service: &str, player: &str) -> bool {
+    let stripped = service.strip_prefix("org.mpris.MediaPlayer2.").unwrap_or(service);
+    let p = player.to_ascii_lowercase();
+    let s = stripped.to_ascii_lowercase();
+    s == p
+        || s.starts_with(&format!("{p}."))
+        || s.starts_with(&format!("{p}-"))
 }
 
 pub(super) fn mpris_services() -> Vec<String> {

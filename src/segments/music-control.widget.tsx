@@ -33,7 +33,7 @@ export function MusicControlWidget(): React.JSX.Element {
     if (command === "playPause") {
       dispatch(togglePlaybackStatusOptimistic());
     }
-    void window.panel?.music.sendCommand(command);
+    void window.panel?.music.sendCommand(command, track?.player);
   };
 
   return (

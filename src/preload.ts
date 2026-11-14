@@ -105,8 +105,10 @@ const api = {
   music: {
     getCurrent: (): Promise<MusicTrack | null> =>
       ipcRenderer.invoke("music:current:get"),
-    sendCommand: (command: "playPause" | "next" | "previous"): Promise<void> =>
-      ipcRenderer.invoke("music:command", command),
+    sendCommand: (
+      command: "playPause" | "next" | "previous",
+      player?: string
+    ): Promise<void> => ipcRenderer.invoke("music:command", command, player),
     onCurrent: (callback: (track: MusicTrack | null) => void): (() => void) => {
       const listener = (
         _event: Electron.IpcRendererEvent,

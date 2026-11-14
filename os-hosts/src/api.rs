@@ -79,6 +79,7 @@ struct GameMonitoringRequest {
 #[derive(Deserialize)]
 struct MusicCommandRequest {
     command: String,
+    player: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -246,7 +247,7 @@ async fn send_music_command(
         return Err(ApiError::bad_request("Invalid music command"));
     }
     call_backend(state, move |backend| {
-        backend.send_music_command(&request.command)
+        backend.send_music_command(&request.command, request.player.as_deref())
     })
     .await?;
     Ok(StatusCode::NO_CONTENT)

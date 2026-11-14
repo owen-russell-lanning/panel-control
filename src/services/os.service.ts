@@ -37,7 +37,8 @@ export interface OsService {
   getDisks(): OsResult<DiskInfo[]>;
   getCurrentMusicTrack(): OsResult<MusicTrack | null>;
   sendMusicCommand(
-    command: "playPause" | "next" | "previous"
+    command: "playPause" | "next" | "previous",
+    player?: string
   ): OsResult<void>;
   getMasterVolume(): OsResult<number>;
   setMasterVolume(volumePercent: number): OsResult<number>;

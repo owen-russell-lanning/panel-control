@@ -118,7 +118,7 @@ pub trait OsBackend: Send + Sync + 'static {
     fn get_memory_info(&self) -> Result<MemoryInfo, String>;
     fn get_disks(&self) -> Result<Vec<DiskInfo>, String>;
     fn get_current_music_track(&self) -> Result<Option<MusicTrack>, String>;
-    fn send_music_command(&self, command: &str) -> Result<(), String>;
+    fn send_music_command(&self, command: &str, player: Option<&str>) -> Result<(), String>;
     fn get_master_volume(&self) -> Result<u32, String>;
     fn set_master_volume(&self, volume_percent: u32) -> Result<u32, String>;
     fn get_audio_applications(&self) -> Result<Vec<AudioApplication>, String>;

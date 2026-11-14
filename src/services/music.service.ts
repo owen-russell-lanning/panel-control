@@ -26,9 +26,14 @@ export class MusicService {
   }
 
   public async sendCommand(
-    command: "playPause" | "next" | "previous"
+    command: "playPause" | "next" | "previous",
+    player?: string
   ): Promise<void> {
-    await this.osService.sendMusicCommand(command);
+    try {
+      await this.osService.sendMusicCommand(command, player);
+    } catch (error: unknown) {
+      this.logger.warn(`Failed to send music command "${command}": ${error}`);
+    }
     await this.broadcast();
     setTimeout(() => {
       void this.broadcast().catch((error: unknown) => {

@@ -235,7 +235,7 @@ $memory = Get-CimInstance Win32_OperatingSystem
         Ok(None)
     }
 
-    fn send_music_command(&self, _command: &str) -> Result<(), String> {
+    fn send_music_command(&self, _command: &str, _player: Option<&str>) -> Result<(), String> {
         Ok(())
     }
 

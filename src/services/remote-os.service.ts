@@ -107,9 +107,10 @@ export class RemoteOsService implements OsService {
   }
 
   public sendMusicCommand(
-    command: "playPause" | "next" | "previous"
+    command: "playPause" | "next" | "previous",
+    player?: string
   ): Promise<void> {
-    return this.request("/v1/music/command", "POST", { command });
+    return this.request("/v1/music/command", "POST", { command, player });
   }
 
   public getMasterVolume(): Promise<number> {

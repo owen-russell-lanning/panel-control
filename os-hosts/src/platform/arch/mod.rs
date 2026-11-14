@@ -692,8 +692,8 @@ impl OsBackend for ArchBackend {
         get_current_music_track()
     }
 
-    fn send_music_command(&self, command: &str) -> Result<(), String> {
-        send_music_command(command)
+    fn send_music_command(&self, command: &str, player: Option<&str>) -> Result<(), String> {
+        send_music_command(command, player)
     }
 
     fn get_master_volume(&self) -> Result<u32, String> {
