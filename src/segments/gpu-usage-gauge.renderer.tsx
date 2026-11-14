@@ -28,6 +28,11 @@ export function GpuUsageGaugeRenderer(): React.JSX.Element {
         className="metric-summary-gauge"
         value={gpu?.usage ?? null}
         displayValue={displayGpu?.usage ?? null}
+        secondaryValue={
+          <span className="usage-gauge-secondary-value text-body">
+            {gpu === undefined || gpu.usage === null ? "—" : `${gpu.usage}%`}
+          </span>
+        }
         footer={
           <div className="gpu-summary-footer">
             <div className="metric-summary-memory">

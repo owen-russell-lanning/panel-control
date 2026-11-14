@@ -1037,9 +1037,9 @@ body {
 }
 
 .usage-gauge-secondary-value {
-  font-size: 0.7rem;
-  font-weight: 500;
-  line-height: 1.1;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1132,7 +1132,7 @@ body {
 
 .metric-summary-gauge .usage-gauge-readings {
   position: absolute;
-  top: 55%;
+  top: 78%;
   left: 50%;
   transform: translateX(-50%);
   flex-direction: row;
@@ -1144,7 +1144,7 @@ body {
 
 .gpu-summary-widget .metric-summary-gauge .usage-gauge-readings {
   position: absolute;
-  top: 55%;
+  top: 78%;
   left: 50%;
   transform: translateX(-50%);
   flex-direction: row;
