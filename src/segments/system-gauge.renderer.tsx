@@ -15,7 +15,7 @@ export function SystemGaugeRenderer(): React.JSX.Element {
     cpuSpeedMHz != null ? (cpuSpeedMHz / 1000).toFixed(2) : "—";
 
   return (
-    <div className="cpu-gauge-summary d-flex flex-column gap-2">
+    <div className="cpu-gauge-summary d-flex flex-column">
       <div className="gpu-summary-title">
         <MotherboardFill aria-hidden="true" />
         <span className="text-body text-truncate">{hostname ?? "System"}</span>
