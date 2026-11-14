@@ -89,7 +89,9 @@ export function UsageGauge({
 
   return (
     <div className={`usage-gauge ${className ?? ""}`}>
-      <canvas ref={canvasRef} />
+      <div className="usage-gauge-canvas-wrap">
+        <canvas ref={canvasRef} />
+      </div>
       <div className="usage-gauge-readings">
         <span className="usage-gauge-value text-body">
           {label}

@@ -998,26 +998,32 @@ body {
 .usage-gauge {
   position: relative;
   width: 100%;
-  aspect-ratio: 2 / 1.3;
-  max-height: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
-.usage-gauge canvas {
-  position: absolute;
-  inset: 0;
+.usage-gauge-canvas-wrap {
+  height: 65%;
+  width: 100%;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.usage-gauge-canvas-wrap canvas {
   width: 100%;
   height: 100%;
+  min-height: 0;
 }
 
 .usage-gauge-readings {
-  position: absolute;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
+  gap: 2px;
+  flex-shrink: 0;
+  padding-top: 4px;
 }
 
 .usage-gauge-value {
@@ -1048,6 +1054,44 @@ body {
   aspect-ratio: auto;
 }
 
+.cpu-gauge-summary {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  align-self: stretch;
+}
+
+.cpu-gauge-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.cpu-gauge-chart {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+.cpu-gauge-temperature {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
+.cpu-usage-bar {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  align-self: stretch;
+}
+
 .gpu-summary-widget {
   display: flex;
   flex: 1 1 0;
@@ -1075,25 +1119,28 @@ body {
   flex: 0 0 auto;
 }
 
-.metric-summary-gauge canvas {
-  bottom: 30px;
-  height: calc(100% - 30px);
+.metric-summary-gauge .usage-gauge-canvas-wrap {
+  height: 70%;
 }
 
 .metric-summary-gauge .usage-gauge-readings {
-  bottom: 29px;
   flex-direction: row;
   justify-content: center;
   gap: 8px;
+  flex-shrink: 0;
+  padding-top: 0;
 }
 
-.gpu-summary-widget .metric-summary-gauge canvas {
-  bottom: 48px;
-  height: calc(100% - 48px);
+.gpu-summary-widget .metric-summary-gauge .usage-gauge-canvas-wrap {
+  height: 60%;
 }
 
 .gpu-summary-widget .metric-summary-gauge .usage-gauge-readings {
-  bottom: 47px;
+  flex-direction: row;
+  justify-content: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding-top: 0;
 }
 
 .metric-summary-speed {

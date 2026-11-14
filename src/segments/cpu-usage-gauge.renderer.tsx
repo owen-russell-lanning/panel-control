@@ -1,6 +1,7 @@
 import React from "react";
 import { ThermometerHalf } from "react-bootstrap-icons";
 import { UsageGauge } from "../components/UsageGauge";
+import { MetricBar } from "../components/MetricBar";
 import { useDisplaySystemMetrics, useSystemMetrics } from "../store";
 
 export function CpuUsageGaugeRenderer(): React.JSX.Element {
@@ -10,48 +11,41 @@ export function CpuUsageGaugeRenderer(): React.JSX.Element {
     cpuSpeedMHz,
     cpuTemperatureC: displayTemperatureC,
   } = useDisplaySystemMetrics();
-  const temperatureProgress =
-    cpuTemperatureC === null
-      ? 0
-      : Math.max(0, Math.min(100, cpuTemperatureC));
+  const speedGHz =
+    cpuSpeedMHz != null ? (cpuSpeedMHz / 1000).toFixed(2) : "—";
 
   return (
-    <UsageGauge
-      className="metric-summary-gauge cpu-summary-gauge"
-      value={cpuUsage}
-      displayValue={displayCpuUsage}
-      secondaryValue={
-        <span className="metric-summary-speed text-body">
-          {(cpuSpeedMHz / 1000).toFixed(2)} GHz
-        </span>
-      }
-      footer={
-        <div className="metric-summary-temperature">
-          <div className="metric-summary-temperature-label">
-            <ThermometerHalf aria-hidden="true" />
-            <span>
-              {displayTemperatureC === null
-                ? "—"
-                : `${displayTemperatureC.toFixed(1)}°C`}
+    <div className="cpu-gauge-summary d-flex flex-column gap-2">
+      <div className="cpu-gauge-wrap">
+        <UsageGauge
+          className="cpu-gauge-chart"
+          value={cpuUsage}
+          displayValue={displayCpuUsage}
+          secondaryValue={
+            <span className="cpu-gauge-speed text-body">
+              {speedGHz} GHz
             </span>
-          </div>
-          <div
-            className="metric-summary-temperature-track"
-            role="progressbar"
-            aria-label="CPU temperature"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={
-              cpuTemperatureC === null ? undefined : temperatureProgress
-            }
-          >
-            <div
-              className="metric-summary-temperature-fill"
-              style={{ width: `${temperatureProgress}%` }}
-            />
-          </div>
+          }
+        />
+      </div>
+      <div className="cpu-gauge-temperature d-flex align-items-center gap-2">
+        <ThermometerHalf aria-hidden="true" />
+        <span className="text-body-secondary">
+          {displayTemperatureC === null
+            ? "—"
+            : `${displayTemperatureC.toFixed(1)}°C`}
+        </span>
+        <div className="flex-grow-1">
+          <MetricBar
+            ariaLabel="CPU temperature"
+            unavailableText="Temperature unavailable"
+            trackClassName="cpu-temperature-track"
+            fillClassName="cpu-temperature-fill"
+            value={cpuTemperatureC}
+            unit="°C"
+          />
         </div>
-      }
-    />
+      </div>
+    </div>
   );
 }
