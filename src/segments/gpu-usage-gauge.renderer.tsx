@@ -2,6 +2,7 @@ import React from "react";
 import { GpuCard, Memory, ThermometerHalf } from "react-bootstrap-icons";
 import { MetricBar } from "../components/MetricBar";
 import { UsageGauge } from "../components/UsageGauge";
+import { formatGpuLabel } from "../utils";
 import { useDisplaySystemMetrics, useSystemMetrics } from "../store";
 import { useGpuMemoryMetrics } from "./gpu-memory.widget";
 import { useLayoutSegment } from "./layout-segment.context";
@@ -21,7 +22,7 @@ export function GpuUsageGaugeRenderer(): React.JSX.Element {
     <div className="gpu-summary-widget">
       <div className="gpu-summary-title">
         <GpuCard aria-hidden="true" />
-        <span className="text-body text-truncate">{gpu?.label ?? "GPU"}</span>
+        <span className="text-body text-truncate">{formatGpuLabel(gpu?.label)}</span>
       </div>
       <UsageGauge
         className="metric-summary-gauge"
@@ -35,7 +36,7 @@ export function GpuUsageGaugeRenderer(): React.JSX.Element {
                 <span>{memory.usedText}</span>
               </div>
               <MetricBar
-                ariaLabel={`${gpu?.label ?? "GPU"} memory usage`}
+                ariaLabel={`${formatGpuLabel(gpu?.label)} memory usage`}
                 unavailableText="Usage unavailable"
                 trackClassName="metric-summary-memory-track"
                 fillClassName="metric-summary-memory-fill"

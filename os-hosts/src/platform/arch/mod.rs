@@ -18,7 +18,9 @@ mod gpu;
 mod steam;
 mod util;
 
-use self::{audio::*, cpu::*, disks::*, gpu::*, steam::*, util::*};
+use self::{
+    audio::*, cpu::*, disks::*, gpu::lspci_entries, gpu::subsystem_model, steam::*, util::*,
+};
 
 const MANGOHUD_COMMAND: &str = "MANGOHUD_CONFIG=alpha=0,background_alpha=0,read_cfg,autostart_log=1,log_interval=500,output_folder=$HOME/.local/share/panel-control/mangohud mangohud %command%";
 const PANEL_CONTROL_OUTPUT_FOLDER: &str = "output_folder=$HOME/.local/share/panel-control/mangohud";
@@ -377,7 +379,7 @@ impl OsBackend for ArchBackend {
     }
 
     fn get_gpus(&self) -> Result<Vec<GpuInfo>, String> {
-        let pci_names = lspci_names();
+        let pci_entries = lspci_entries();
         let mut gpus = Vec::new();
         let cards = match fs::read_dir("/sys/class/drm") {
             Ok(cards) => cards,
@@ -404,10 +406,9 @@ impl OsBackend for ArchBackend {
                 path.file_name()
                     .map(|name| name.to_string_lossy().to_lowercase())
             });
-            let pci_name = pci_address
+            let pci_entry = pci_address
                 .as_ref()
-                .and_then(|address| pci_names.get(address))
-                .cloned();
+                .and_then(|address| pci_entries.get(address));
             let vendor_name = match vendor.as_str() {
                 "0x1002" => "AMD",
                 "0x10de" => "NVIDIA",
@@ -416,20 +417,45 @@ impl OsBackend for ArchBackend {
             };
             let product_name = read_text(device_path.join("product_name"))
                 .or_else(|| read_text(device_path.join("model_name")));
-            let label = product_name
-                .or(pci_name)
+
+            // Priority: lspci Subsystem model (specific board, e.g. "Radeon RX 9070 XT"),
+            // then lspci device name, then kernel product_name (chip family).
+            let subsystem_model = pci_entry
+                .and_then(|entry| entry.subsystem.as_deref())
+                .and_then(subsystem_model);
+            let pci_name = pci_entry.map(|entry| entry.name.clone());
+
+            let label = subsystem_model
+                .or_else(|| {
+                    pci_name.as_deref().map(|name| {
+                        name.replace(
+                            Regex::new(
+                                r"(?i)^(?:Advanced Micro Devices, Inc\. \[AMD/ATI\]|Inc\. \[AMD/ATI\]|NVIDIA Corporation|Intel Corporation)\s+",
+                            )
+                            .unwrap()
+                            .as_str(),
+                            "",
+                        )
+                        .trim()
+                        .to_string()
+                    })
+                })
+                .or_else(|| {
+                    product_name.as_deref().map(|name| {
+                        name.replace(
+                            Regex::new(r"(?i)^Navi\s+48\b.*\b9070\s*XT\b.*$")
+                                .unwrap()
+                                .as_str(),
+                            "Radeon RX 9070 XT",
+                        )
+                    })
+                })
                 .unwrap_or_else(|| {
                     pci_address
                         .as_ref()
                         .map(|address| format!("{vendor_name} GPU ({address})"))
                         .unwrap_or_else(|| format!("{vendor_name} GPU {index}"))
-                })
-                .replace(
-                    Regex::new(r"(?i)^Navi\s+48\b.*\b9070\s*XT\b.*$")
-                        .unwrap()
-                        .as_str(),
-                    "Radeon RX 9070 XT",
-                );
+                });
             let usage = read_text(device_path.join("gpu_busy_percent"))
                 .and_then(|value| value.parse::<f64>().ok())
                 .filter(|value| (0.0..=100.0).contains(value));

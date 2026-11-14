@@ -2,6 +2,7 @@ import React from "react";
 import { Memory } from "react-bootstrap-icons";
 import { MetricBar } from "../components/MetricBar";
 import { GpuInfo } from "../types";
+import { formatGpuLabel } from "../utils";
 import { useDisplaySystemMetrics, useSystemMetrics } from "../store";
 import { useLayoutSegment } from "./layout-segment.context";
 
@@ -60,7 +61,11 @@ export function useGpuMemoryMetrics(): {
 
 export function GpuMemoryWidget(): React.JSX.Element {
   const { gpu, gpuId, usage, displayText, capacityText } = useGpuMemoryMetrics();
-  const label = gpu?.label ?? (gpuId ? "GPU unavailable" : "Select a GPU");
+  const label = gpu
+    ? formatGpuLabel(gpu.label)
+    : gpuId
+      ? "GPU unavailable"
+      : "Select a GPU";
 
   return (
     <div className="gpu-memory-widget">
@@ -74,7 +79,7 @@ export function GpuMemoryWidget(): React.JSX.Element {
         <span className="gpu-memory-percent tabular-nums">{displayText}</span>
       </div>
       <MetricBar
-        ariaLabel={`${gpu?.label ?? "GPU"} memory usage`}
+        ariaLabel={`${formatGpuLabel(gpu?.label) ?? "GPU"} memory usage`}
         unavailableText="Usage unavailable"
         trackClassName="gpu-memory-track"
         fillClassName="gpu-memory-fill"

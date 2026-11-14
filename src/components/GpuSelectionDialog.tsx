@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { XLg } from "react-bootstrap-icons";
+import { formatGpuLabel } from "../utils";
 import { GpuInfo } from "../types";
 
 interface Props {
@@ -75,7 +76,7 @@ export function GpuSelectionDialog({
                 onClick={() => onSelect(gpu)}
               >
                 <span className="fw-medium text-body text-truncate">
-                  {gpu.label}
+                  {formatGpuLabel(gpu.label)}
                 </span>
                 <span className="small text-body-secondary tabular-nums">
                   {gpu.usage === null ? "Usage unavailable" : `${gpu.usage}%`}
