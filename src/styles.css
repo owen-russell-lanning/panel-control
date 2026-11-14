@@ -1481,15 +1481,13 @@ body {
 .disk-usage-heading,
 .gpu-memory-heading {
   display: flex;
+  width: 100%;
   min-width: 0;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  gap: 0;
 }
 
-.layout-grid-segment.disk-usage-bar-segment .disk-usage-heading {
-  padding-right: 28px;
-}
 
 .layout-grid-segment.gpu-memory-bar-segment .gpu-memory-heading {
   padding-right: 28px;
@@ -1824,7 +1822,7 @@ body {
 
 .disk-usage-capacity,
 .gpu-memory-capacity {
-  align-self: flex-end;
+  align-self: flex-start;
   color: var(--bs-secondary-color);
   font-size: 0.7rem;
 }
