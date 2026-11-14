@@ -7,6 +7,8 @@ pub struct CpuInfo {
     #[serde(rename = "speedMHz")]
     pub speed_mhz: f64,
     pub core_usage: Vec<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hostname: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -135,6 +137,7 @@ mod tests {
             usage: 10.0,
             speed_mhz: 4200.0,
             core_usage: vec![10.0],
+            hostname: None,
         })
         .expect("serializable CPU info");
         assert_eq!(value["speedMHz"], 4200.0);

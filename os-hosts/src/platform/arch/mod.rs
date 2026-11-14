@@ -363,10 +363,12 @@ impl OsBackend for ArchBackend {
         } else {
             speeds.iter().sum::<f64>() / speeds.len() as f64
         };
+        let hostname = read_text("/proc/sys/kernel/hostname");
         Ok(CpuInfo {
             usage,
             speed_mhz,
             core_usage,
+            hostname,
         })
     }
 

@@ -20,6 +20,7 @@ const readSystemMetrics = (state: RootState): SystemMetrics => ({
   memoryUsedBytes: state.system.memoryUsedBytes,
   memoryTotalBytes: state.system.memoryTotalBytes,
   diskUsages: state.system.diskUsages,
+  hostname: state.system.hostname,
 });
 
 export function useSystemMetrics(): SystemMetrics {
@@ -38,6 +39,7 @@ export function useSystemMetrics(): SystemMetrics {
   const memoryUsedBytes = useAppSelector((state) => state.system.memoryUsedBytes);
   const memoryTotalBytes = useAppSelector((state) => state.system.memoryTotalBytes);
   const diskUsages = useAppSelector((state) => state.system.diskUsages);
+  const hostname = useAppSelector((state) => state.system.hostname);
   return preview ?? {
     cpuUsage,
     cpuSpeedMHz,
@@ -49,6 +51,7 @@ export function useSystemMetrics(): SystemMetrics {
     memoryUsedBytes,
     memoryTotalBytes,
     diskUsages,
+    hostname,
   };
 }
 

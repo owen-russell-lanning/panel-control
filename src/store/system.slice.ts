@@ -12,6 +12,7 @@ interface SystemState {
   memoryUsedBytes: number;
   memoryTotalBytes: number;
   diskUsages: DiskInfo[];
+  hostname?: string;
 }
 
 const initialState: SystemState = {
@@ -25,6 +26,7 @@ const initialState: SystemState = {
   memoryUsedBytes: 0,
   memoryTotalBytes: 0,
   diskUsages: [],
+  hostname: undefined,
 };
 
 export const systemSlice = createSlice({
@@ -42,6 +44,7 @@ export const systemSlice = createSlice({
       state.memoryUsedBytes = action.payload.memoryUsedBytes;
       state.memoryTotalBytes = action.payload.memoryTotalBytes;
       state.diskUsages = action.payload.diskUsages;
+      state.hostname = action.payload.hostname;
     },
   },
 });

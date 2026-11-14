@@ -12,4 +12,5 @@ export interface SystemMetrics {
   memoryUsedBytes: number;
   memoryTotalBytes: number;
   diskUsages: DiskInfo[];
+  hostname?: string;
 }

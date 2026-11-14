@@ -45,6 +45,7 @@ export class SystemMetricsService {
       memoryUsedBytes: memoryInfo.usedBytes,
       memoryTotalBytes: memoryInfo.totalBytes,
       diskUsages: this.diskUsages,
+      hostname: cpuInfo.hostname,
     };
   }
 

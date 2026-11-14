@@ -53,6 +53,7 @@ export interface CpuInfo {
   usage: number;
   speedMHz: number;
   coreUsage: number[];
+  hostname?: string;
 }
 
 export interface MemoryInfo {
