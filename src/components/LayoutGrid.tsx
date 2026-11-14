@@ -121,6 +121,7 @@ const HEADERLESS_SEGMENT_TYPES = new Set<SegmentType>([
   SegmentType.DiscordCurrentCall,
   SegmentType.MasterVolume,
   SegmentType.VolumeMixer,
+  SegmentType.System,
 ]);
 
 const getSegmentCellWidth = (segment: LayoutSegment): number => {
