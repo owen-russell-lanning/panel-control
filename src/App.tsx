@@ -22,7 +22,11 @@ import { SideMenu } from "./components/SideMenu";
 import { DashboardPage, LayoutEditorPage, LayoutsPage, SettingsPage, StaticPageHost } from "./pages";
 import { AppMetrics, AppPage, CurrentGame, SystemMetrics, StaticPageId } from "./types";
 import { DEFAULT_HIGHLIGHT_COLOR, hexToRgbTriplet } from "./utils/color.util";
-import { MIN_SYSTEM_INFO_POLL_SECONDS, clampSegmentBackgroundOpacity } from "./utils/settings.util";
+import {
+  DEFAULT_SEGMENT_BACKGROUND_OPACITY,
+  MIN_SYSTEM_INFO_POLL_SECONDS,
+  clampSegmentBackgroundOpacity,
+} from "./utils/settings.util";
 
 export function App(): React.JSX.Element {
   const dispatch = useAppDispatch();
@@ -143,6 +147,14 @@ export function App(): React.JSX.Element {
     rootStyle.setProperty("--bs-primary-rgb", hexToRgbTriplet(color));
     rootStyle.setProperty("--theme-highlight-color", color);
   }, [highlightColor]);
+
+  useEffect(() => {
+    const opacity = (segmentBackgroundOpacity ?? DEFAULT_SEGMENT_BACKGROUND_OPACITY) / 100;
+    document.documentElement.style.setProperty(
+      "--segment-background-opacity",
+      String(opacity)
+    );
+  }, [segmentBackgroundOpacity]);
 
   useEffect(() => {
     if (!useDesktopBackground) {
