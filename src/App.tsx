@@ -190,10 +190,7 @@ export function App(): React.JSX.Element {
     let active = true;
     const unsubscribe = window.panel.system.onMetrics((metrics) => {
       latestMetricsRef.current = metrics;
-      if (!hasReceivedInitialMetricsRef.current) {
-        hasReceivedInitialMetricsRef.current = true;
-        dispatch(setSystemMetrics(metrics));
-      }
+      dispatch(setSystemMetrics(metrics));
     });
     void window.panel.system.getMetrics().then((metrics) => {
       if (active && !hasReceivedInitialMetricsRef.current) {
