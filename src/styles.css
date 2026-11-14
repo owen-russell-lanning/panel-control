@@ -1171,15 +1171,14 @@ body {
 }
 
 .gpu-summary-footer {
-  position: absolute;
-  width: 100vw;
-  height: 100vh;
-  left: 0;
+  width: 100%;
+  height: auto;
   display: grid;
   grid-template-columns: max-content 1fr;
   align-items: center;
   column-gap: 8px;
   row-gap: 6px;
+  margin-top: 8px;
 }
 
 .gpu-summary-footer .metric-summary-memory,
