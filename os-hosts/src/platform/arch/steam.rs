@@ -310,114 +310,101 @@ pub(super) fn get_steam_game_installs() -> Result<Vec<SteamGameInstall>, String>
 
     let library_path_regex = Regex::new(r#""path"\s+"((?:\\.|[^"])*)""#).unwrap();
     let manifest_filename_regex = Regex::new(r"(?i)^appmanifest_(\d+)\.acf$").unwrap();
-    let mut installs: BTreeMap<String, SteamGameInstall> = BTreeMap::new();
+    let mut installs: Vec<SteamGameInstall> = Vec::new();
+    let mut seen: BTreeSet<(String, String)> = BTreeSet::new();
 
     for user_id in &user_ids {
-        // Build this user's steam paths
-        let mut user_steam_paths: Vec<PathBuf> = Vec::new();
-        
-        // Check all possible steam locations relative to each home directory found
         let home_dirs = collect_home_directories();
         for base_home in &home_dirs {
-            user_steam_paths.push(base_home.join(".local/share/Steam"));
-            user_steam_paths.push(base_home.join(".steam/root"));
-            user_steam_paths.push(base_home.join(".steam/steam"));
-        }
+            let steam_paths = [
+                base_home.join(".local/share/Steam"),
+                base_home.join(".steam/root"),
+                base_home.join(".steam/steam"),
+            ];
+            for steam_path in steam_paths {
+                let Ok(_steamapps) = fs::read_dir(&steam_path.join("steamapps")) else {
+                    continue;
+                };
 
-        for steam_path in user_steam_paths.iter() {
-            // Read library folders to get library paths
-            let Ok(_steamapps) = fs::read_dir(&steam_path.join("steamapps")) else {
-                continue;
-            };
-
-            let mut libs: BTreeMap<PathBuf, ()> = BTreeMap::new();
-            if let Ok(contents) = fs::read_to_string(&steam_path.join("steamapps").join("libraryfolders.vdf")) {
-                for capture in library_path_regex.captures_iter(&contents) {
-                    if let Some(path) = capture.get(1).map(|s| decode_vdf_value(s.as_str())) {
-                        libs.insert(PathBuf::from(path), ());
+                let mut libs: BTreeMap<PathBuf, ()> = BTreeMap::new();
+                if let Ok(contents) =
+                    fs::read_to_string(&steam_path.join("steamapps").join("libraryfolders.vdf"))
+                {
+                    for capture in library_path_regex.captures_iter(&contents) {
+                        if let Some(path) =
+                            capture.get(1).map(|s| decode_vdf_value(s.as_str()))
+                        {
+                            libs.insert(PathBuf::from(path), ());
+                        }
                     }
                 }
-            }
 
-            // Also use the main steamapps directory directly
-            libs.insert(steam_path.join("steamapps"), ());
+                libs.insert(steam_path.join("steamapps"), ());
 
-            for library in libs.into_keys() {
-                let steam_apps = &library;
-                
-                // Process each manifest file in this library
-                if let Ok(steam_apps) = fs::read_dir(&steam_apps) {
-                    for entry in steam_apps.flatten() {
-                    let filename = entry.file_name().to_string_lossy().to_string();
-                    
-                    if !manifest_filename_regex.is_match(&filename) {
-                        continue;
-                    }
+                for library in libs.into_keys() {
+                    if let Ok(steam_apps) = fs::read_dir(&library) {
+                        for entry in steam_apps.flatten() {
+                            let filename = entry.file_name().to_string_lossy().to_string();
+                            if !manifest_filename_regex.is_match(&filename) {
+                                continue;
+                            }
 
-                    let Ok(contents) = fs::read_to_string(&entry.path()) else {
-                        continue;
-                    };
+                            let Ok(contents) = fs::read_to_string(&entry.path()) else {
+                                continue;
+                            };
 
-                    // Extract app_id from manifest or filename
-                    let app_id_str = get_vdf_value(&contents, "appid")
-                        .or_else(|| extract_app_id_from_filename(&filename))
-                        .unwrap_or_default();
+                            let app_id_str = get_vdf_value(&contents, "appid")
+                                .or_else(|| extract_app_id_from_filename(&filename))
+                                .unwrap_or_default();
+                            if app_id_str.is_empty() {
+                                continue;
+                            }
 
-                    if app_id_str.is_empty() {
-                        continue;
-                    }
+                            let name = get_vdf_value(&contents, "name").unwrap_or_default();
+                            let install_directory =
+                                get_vdf_value(&contents, "installdir").unwrap_or_default();
 
-                    let name = get_vdf_value(&contents, "name").unwrap_or_default();
-                    let install_directory = get_vdf_value(&contents, "installdir").unwrap_or_default();
+                            if is_steam_runtime(&name) {
+                                continue;
+                            }
 
-                    if is_steam_runtime(&name) {
-                        continue;
-                    }
+                            let Some(install_dir_name) =
+                                parse_install_directory_from_path(&install_directory)
+                            else {
+                                continue;
+                            };
 
-                    let Some(install_dir_name) = parse_install_directory_from_path(&install_directory) else {
-                        continue;
-                    };
+                            let install_path = library.join("common").join(&install_dir_name);
+                            if !install_path.is_dir() {
+                                continue;
+                            }
 
-                    let install_path = library.join("common").join(&install_dir_name);
+                            let has_userdata = steam_path.join("userdata").exists();
+                            if !has_userdata {
+                                continue;
+                            }
 
-                    let install_path_str = install_path.to_string_lossy().to_string();
+                            let resolved_path = match fs::canonicalize(&install_path) {
+                                Ok(path) => path,
+                                Err(_) => install_path,
+                            };
 
-                    if !install_path.is_dir() {
-                        continue;
-                    }
-
-                    // Check for userdata directories (which indicate the user owns this partition)
-                    let has_userdata = steam_path.join("userdata").exists();
-
-                    let resolved_path = match fs::canonicalize(&install_path) {
-                        Ok(path) => path,
-                        Err(_) => install_path,
-                    };
-
-                    // Only include if this user's Steam installation is being used (has proper userdata)
-                    if has_userdata && !app_id_str.is_empty() {
-                        installs.insert(app_id_str.clone(), SteamGameInstall {
-                            path: resolved_path.to_string_lossy().to_string(),
-                            app_id: app_id_str,
-                            name,
-                            steam_user_id: Some(user_id.clone()),
-                        });
+                            let key = (app_id_str.clone(), user_id.clone());
+                            if seen.insert(key) {
+                                installs.push(SteamGameInstall {
+                                    path: resolved_path.to_string_lossy().to_string(),
+                                    app_id: app_id_str,
+                                    name,
+                                    steam_user_id: Some(user_id.clone()),
+                                });
+                            }
+                        }
                     }
                 }
             }
         }
     }
-}
-
-    // Remove duplicates by keeping the first occurrence (which has proper user_id)
-    let mut result = Vec::new();
-    for (_, game) in &installs {
-        if !result.iter().any(|g: &SteamGameInstall| g.app_id == game.app_id) {
-            result.push(game.clone());
-        }
-    }
-
-    Ok(result)
+    Ok(installs)
 }
 
 fn collect_home_directories() -> Vec<PathBuf> {
@@ -463,7 +450,6 @@ pub(super) fn get_steam_user_ids() -> Vec<String> {
             if entry.file_type().map(|kind| kind.is_dir()).unwrap_or(false)
                 && !user_id.is_empty()
                 && user_id.bytes().all(|byte| byte.is_ascii_digit())
-                && entry.path().join("config/localconfig.vdf").is_file()
             {
                 user_ids.insert(user_id);
             }
