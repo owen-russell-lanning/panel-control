@@ -28,6 +28,7 @@ export * from "./go-to-layout.renderer";
 export * from "./cpu-usage.segment";
 export * from "./cpu-usage.widget";
 export * from "./cpu-usage-gauge.renderer";
+export * from "./cpu-usage-bar.renderer";
 export * from "./cpu-temperature.segment";
 export * from "./cpu-temperature.widget";
 export * from "./cpu-temperature-full-bar.renderer";

@@ -130,7 +130,7 @@ export function SegmentRendererDialog({
   return createPortal(
     <div className="dialog-backdrop" onClick={onClose}>
       <div
-        className="dialog-panel renderer-dialog p-4"
+        className="dialog-panel wide p-4"
         role="dialog"
         aria-modal="true"
         aria-label={`Choose renderer for ${definition.name}`}
