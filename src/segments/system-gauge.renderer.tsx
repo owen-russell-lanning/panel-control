@@ -1,11 +1,11 @@
 import React from "react";
-import { ThermometerHalf } from "react-bootstrap-icons";
+import { ThermometerHalf, Memory } from "react-bootstrap-icons";
 import { UsageGauge } from "../components/UsageGauge";
 import { MetricBar } from "../components/MetricBar";
 import { useDisplaySystemMetrics, useSystemMetrics } from "../store";
 
 export function SystemGaugeRenderer(): React.JSX.Element {
-  const { cpuUsage, cpuTemperatureC } = useSystemMetrics();
+  const { cpuUsage, cpuTemperatureC, memoryUsage } = useSystemMetrics();
   const {
     cpuUsage: displayCpuUsage,
     cpuSpeedMHz,
@@ -28,10 +28,13 @@ export function SystemGaugeRenderer(): React.JSX.Element {
       />
       <div className="cpu-gauge-temperature d-flex align-items-center gap-1">
         <ThermometerHalf size={12} aria-hidden="true" />
-        <span className="text-body-secondary small">
+        <span
+          className="text-body-secondary small text-end"
+          style={{ minWidth: "2.5rem" }}
+        >
           {displayTemperatureC === null
             ? "—"
-            : `${displayTemperatureC.toFixed(1)}°C`}
+            : `${Math.round(displayTemperatureC)}°C`}
         </span>
         <div className="flex-grow-1">
           <MetricBar
@@ -41,6 +44,25 @@ export function SystemGaugeRenderer(): React.JSX.Element {
             fillClassName="cpu-temperature-fill"
             value={cpuTemperatureC}
             unit="°C"
+          />
+        </div>
+      </div>
+      <div className="cpu-gauge-memory d-flex align-items-center gap-1">
+        <Memory size={12} aria-hidden="true" />
+        <span
+          className="text-body-secondary small text-end"
+          style={{ minWidth: "2.5rem" }}
+        >
+          {Math.round(memoryUsage)}%
+        </span>
+        <div className="flex-grow-1">
+          <MetricBar
+            ariaLabel="Memory usage"
+            unavailableText="Memory unavailable"
+            trackClassName="cpu-usage-track"
+            fillClassName="cpu-usage-fill"
+            value={memoryUsage}
+            unit="%"
           />
         </div>
       </div>
