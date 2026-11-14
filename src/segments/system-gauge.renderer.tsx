@@ -30,47 +30,43 @@ export function SystemGaugeRenderer(): React.JSX.Element {
             {speedGHz} GHz
           </span>
         }
+        footer={
+          <div className="gpu-summary-footer">
+            <div className="metric-summary-memory">
+              <div className="metric-summary-memory-label">
+                <Memory aria-hidden="true" />
+                <span>{Math.round(memoryUsage)}%</span>
+              </div>
+              <MetricBar
+                ariaLabel="Memory usage"
+                unavailableText="Memory unavailable"
+                trackClassName="metric-summary-memory-track"
+                fillClassName="metric-summary-memory-fill"
+                value={memoryUsage}
+                unit="%"
+              />
+            </div>
+            <div className="metric-summary-temperature">
+              <div className="metric-summary-temperature-label">
+                <ThermometerHalf aria-hidden="true" />
+                <span>
+                  {displayTemperatureC === null
+                    ? "—"
+                    : `${displayTemperatureC.toFixed(1)}°C`}
+                </span>
+              </div>
+              <MetricBar
+                ariaLabel="CPU temperature"
+                unavailableText="Temperature unavailable"
+                trackClassName="metric-summary-temperature-track"
+                fillClassName="metric-summary-temperature-fill"
+                value={cpuTemperatureC}
+                unit="°C"
+              />
+            </div>
+          </div>
+        }
       />
-      <div className="cpu-gauge-temperature d-flex align-items-center gap-1">
-        <ThermometerHalf size={12} aria-hidden="true" />
-        <span
-          className="text-body-secondary text-end"
-          style={{ minWidth: "1.5rem", fontSize: "0.7rem", marginLeft: "0.3rem" }}
-        >
-          {displayTemperatureC === null
-            ? "—"
-            : `${Math.round(displayTemperatureC)}C`}
-        </span>
-        <div className="flex-grow-1">
-          <MetricBar
-            ariaLabel="CPU temperature"
-            unavailableText="Temperature unavailable"
-            trackClassName="cpu-temperature-track"
-            fillClassName="cpu-temperature-fill"
-            value={cpuTemperatureC}
-            unit="°C"
-          />
-        </div>
-      </div>
-      <div className="cpu-gauge-memory d-flex align-items-center gap-1">
-        <Memory size={12} aria-hidden="true" />
-        <span
-          className="text-body-secondary text-end"
-          style={{ minWidth: "1.5rem", fontSize: "0.7rem", marginLeft: "0.3rem" }}
-        >
-          {Math.round(memoryUsage)}%
-        </span>
-        <div className="flex-grow-1">
-          <MetricBar
-            ariaLabel="Memory usage"
-            unavailableText="Memory unavailable"
-            trackClassName="cpu-usage-track"
-            fillClassName="cpu-usage-fill"
-            value={memoryUsage}
-            unit="%"
-          />
-        </div>
-      </div>
     </div>
   );
 }

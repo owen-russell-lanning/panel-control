@@ -26,19 +26,21 @@ export function CpuUsageGaugeRenderer(): React.JSX.Element {
           </span>
         }
       />
-      <div className="cpu-gauge-temperature d-flex align-items-center gap-1">
-        <ThermometerHalf size={12} aria-hidden="true" />
-        <span className="text-body-secondary small">
-          {displayTemperatureC === null
-            ? "—"
-            : `${displayTemperatureC.toFixed(1)}°C`}
-        </span>
-        <div className="flex-grow-1">
+      <div className="gpu-summary-footer">
+        <div className="metric-summary-temperature">
+          <div className="metric-summary-temperature-label">
+            <ThermometerHalf aria-hidden="true" />
+            <span>
+              {displayTemperatureC === null
+                ? "—"
+                : `${displayTemperatureC.toFixed(1)}°C`}
+            </span>
+          </div>
           <MetricBar
             ariaLabel="CPU temperature"
             unavailableText="Temperature unavailable"
-            trackClassName="cpu-temperature-track"
-            fillClassName="cpu-temperature-fill"
+            trackClassName="metric-summary-temperature-track"
+            fillClassName="metric-summary-temperature-fill"
             value={cpuTemperatureC}
             unit="°C"
           />
