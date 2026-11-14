@@ -16,21 +16,19 @@ export function CpuUsageGaugeRenderer(): React.JSX.Element {
 
   return (
     <div className="cpu-gauge-summary d-flex flex-column gap-2">
-      <div className="cpu-gauge-wrap">
-        <UsageGauge
-          className="cpu-gauge-chart"
-          value={cpuUsage}
-          displayValue={displayCpuUsage}
-          secondaryValue={
-            <span className="cpu-gauge-speed text-body">
-              {speedGHz} GHz
-            </span>
-          }
-        />
-      </div>
-      <div className="cpu-gauge-temperature d-flex align-items-center gap-2">
-        <ThermometerHalf aria-hidden="true" />
-        <span className="text-body-secondary">
+      <UsageGauge
+        className="cpu-gauge-chart"
+        value={cpuUsage}
+        displayValue={displayCpuUsage}
+        secondaryValue={
+          <span className="cpu-gauge-speed text-body-secondary small">
+            {speedGHz} GHz
+          </span>
+        }
+      />
+      <div className="cpu-gauge-temperature d-flex align-items-center gap-1">
+        <ThermometerHalf size={12} aria-hidden="true" />
+        <span className="text-body-secondary small">
           {displayTemperatureC === null
             ? "—"
             : `${displayTemperatureC.toFixed(1)}°C`}

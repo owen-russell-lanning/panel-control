@@ -91,16 +91,16 @@ export function UsageGauge({
     <div className={`usage-gauge ${className ?? ""}`}>
       <div className="usage-gauge-canvas-wrap">
         <canvas ref={canvasRef} />
-      </div>
-      <div className="usage-gauge-readings">
-        <span className="usage-gauge-value text-body">
-          {label}
-        </span>
-        {secondaryValue !== undefined && (
-          <span className="usage-gauge-secondary-value text-body-secondary">
-            {secondaryValue}
+        <div className="usage-gauge-readings">
+          <span className="usage-gauge-value text-body">
+            {label}
           </span>
-        )}
+          {secondaryValue !== undefined && (
+            <span className="usage-gauge-secondary-value text-body-secondary">
+              {secondaryValue}
+            </span>
+          )}
+        </div>
       </div>
       {footer}
     </div>
