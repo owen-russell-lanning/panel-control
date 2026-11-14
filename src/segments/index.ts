@@ -23,6 +23,8 @@ export * from "./master-volume-full-bar.renderer";
 export * from "./use-master-volume";
 export * from "./volume-mixer.segment";
 export * from "./volume-mixer.action";
+export * from "./system.segment";
+export * from "./system-gauge.renderer";
 export * from "./go-to-layout.segment";
 export * from "./go-to-layout.renderer";
 export * from "./cpu-usage.segment";
