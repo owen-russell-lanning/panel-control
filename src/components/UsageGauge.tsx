@@ -12,6 +12,7 @@ interface Props {
   secondaryValue?: React.ReactNode;
   footer?: React.ReactNode;
   className?: string;
+  icon?: React.ReactNode;
 }
 
 export function UsageGauge({
@@ -20,6 +21,7 @@ export function UsageGauge({
   secondaryValue,
   footer,
   className,
+  icon,
 }: Props): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const chartRef = useRef<Chart<"doughnut"> | undefined>(undefined);
@@ -91,10 +93,29 @@ export function UsageGauge({
     <div className={`usage-gauge ${className ?? ""}`}>
       <div className="usage-gauge-canvas-wrap">
         <canvas ref={canvasRef} />
-        <div className="usage-gauge-readings">
-          <span className="usage-gauge-value text-body">
-            {label}
-          </span>
+        <div
+          className="usage-gauge-readings"
+          style={
+            icon !== undefined
+              ? {
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: "0.25rem",
+                }
+              : {
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: "2px",
+                }
+          }
+        >
+          {icon !== undefined && (
+            <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
+              <span className="usage-gauge-icon">{icon}</span>
+              <span className="usage-gauge-value text-body">{label}</span>
+            </div>
+          )}
           {secondaryValue !== undefined && (
             <span className="usage-gauge-secondary-value text-body-secondary">
               {secondaryValue}

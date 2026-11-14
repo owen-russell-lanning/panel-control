@@ -1049,6 +1049,17 @@ body {
   flex: 0 0 auto;
 }
 
+.usage-gauge-icon {
+  font-size: 0.75rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.usage-gauge-icon svg {
+  width: auto;
+  height: auto;
+}
+
 .metric-summary-gauge {
   flex: 1 1 0;
   width: 100%;
