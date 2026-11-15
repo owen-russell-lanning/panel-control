@@ -710,6 +710,10 @@ impl OsBackend for ArchBackend {
                 unknown_ids.len()
             );
 
+            // Always apply cached names/avatars to installs so they display
+            // even when all IDs are already in cache.
+            apply_steam_names_to_installs(&mut installs, &self.steam_names_cache);
+
             if !unknown_ids.is_empty() {
                 tracing::info!(
                     "Looking up {} unknown Steam user ID(s) via Steam Web API",
@@ -728,24 +732,8 @@ impl OsBackend for ArchBackend {
                     save_steam_names_cache(&steam_user_cache_path(), &cache);
                 }
 
-                for install in &mut installs {
-                    if let Some(user_id) = &install.steam_user_id {
-                        if let Some(info) = self
-                            .steam_names_cache
-                            .lock()
-                            .unwrap()
-                            .get(user_id)
-                            .cloned()
-                        {
-                            if install.steam_user_name.is_none() {
-                                install.steam_user_name = Some(info.name);
-                            }
-                            if install.steam_user_avatar.is_none() {
-                                install.steam_user_avatar = info.avatar;
-                            }
-                        }
-                    }
-                }
+                // Re-apply cache after API lookup added new entries.
+                apply_steam_names_to_installs(&mut installs, &self.steam_names_cache);
             }
         } else {
             tracing::warn!("No Steam API key provided, skipping user name lookup");
@@ -849,6 +837,24 @@ impl OsBackend for ArchBackend {
 
     fn set_audio_application_volume(&self, id: &str, volume_percent: u32) -> Result<(), String> {
         set_audio_application_volume(id, volume_percent)
+    }
+}
+
+fn apply_steam_names_to_installs(
+    installs: &mut [SteamGameInstall],
+    cache: &Mutex<HashMap<String, SteamUserInfo>>,
+) {
+    for install in installs.iter_mut() {
+        if let Some(user_id) = &install.steam_user_id {
+            if let Some(info) = cache.lock().unwrap().get(user_id).cloned() {
+                if install.steam_user_name.is_none() {
+                    install.steam_user_name = Some(info.name);
+                }
+                if install.steam_user_avatar.is_none() {
+                    install.steam_user_avatar = info.avatar;
+                }
+            }
+        }
     }
 }
 

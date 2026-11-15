@@ -178,7 +178,7 @@ export function GameSettingsPage(): React.JSX.Element {
                 aria-expanded={steamProfileDropdownOpen}
                 onClick={() => setSteamProfileDropdownOpen(!steamProfileDropdownOpen)}
               >
-                <span className="d-flex align-items-center">
+                <span className="">
                   {steamUserAvatars.get(activeSteamUserId) && (
                     <img
                       src={steamUserAvatars.get(activeSteamUserId)}
@@ -198,7 +198,10 @@ export function GameSettingsPage(): React.JSX.Element {
                   <span className="ms-auto" />
                 </span>
               </button>
-              <div className={`dropdown-menu${steamProfileDropdownOpen ? " show" : ""}`}>
+              <div
+                className={`dropdown-menu w-auto${steamProfileDropdownOpen ? " show" : ""}`}
+                style={{ minWidth: "280px" }}
+              >
                 {steamUserIds.map((steamUserId) => (
                   <button
                     key={steamUserId}
