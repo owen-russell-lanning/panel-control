@@ -183,10 +183,18 @@ impl ArchBackend {
         let updated_options = if enabled {
             if current_options.starts_with(MANGOHUD_COMMAND) {
                 current_options.clone()
-            } else if trailing_options.is_empty() {
-                MANGOHUD_COMMAND.to_string()
             } else {
-                format!("{MANGOHUD_COMMAND} {trailing_options}")
+                let mut trailing = strip_mangohud_prefix(&current_options);
+                trailing = trailing
+                    .strip_prefix("%command%")
+                    .unwrap_or(&trailing)
+                    .trim_start()
+                    .to_string();
+                if trailing.is_empty() {
+                    MANGOHUD_COMMAND.to_string()
+                } else {
+                    format!("{MANGOHUD_COMMAND} {trailing}")
+                }
             }
         } else {
             strip_mangohud_prefix(&current_options)
