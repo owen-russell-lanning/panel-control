@@ -1,12 +1,13 @@
 use crate::backend::{self, OsBackend, SteamGame};
 use axum::{
-    extract::{DefaultBodyLimit, State},
+    extract::{DefaultBodyLimit, Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
     routing::{get, post, put},
     Json, Router,
 };
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::sync::Arc;
 
 struct HostState {
@@ -169,10 +170,14 @@ async fn get_running_steam_game(
 
 async fn get_steam_game_installs(
     State(state): State<Arc<HostState>>,
+    Query(params): Query<HashMap<String, String>>,
 ) -> Result<Json<Vec<backend::SteamGameInstall>>, ApiError> {
-    call_backend(state, |backend| backend.get_steam_game_installs())
-        .await
-        .map(Json)
+    let api_key = params.get("api_key").cloned();
+    call_backend(state, move |backend| {
+        backend.get_steam_game_installs(api_key.as_deref())
+    })
+    .await
+    .map(Json)
 }
 
 async fn get_games_with_monitoring_installed(

@@ -26,6 +26,10 @@ pub struct SteamGame {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steam_user_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub steam_user_name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub steam_user_avatar: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub icon_data_url: Option<String>,
 }
 
@@ -37,6 +41,10 @@ pub struct SteamGameInstall {
     pub name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steam_user_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub steam_user_name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub steam_user_avatar: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -108,7 +116,7 @@ pub trait OsBackend: Send + Sync + 'static {
     fn get_gpus(&self) -> Result<Vec<GpuInfo>, String>;
     fn get_fullscreen_app(&self) -> Result<Option<FullscreenApp>, String>;
     fn get_running_steam_game(&self) -> Result<Option<FullscreenApp>, String>;
-    fn get_steam_game_installs(&self) -> Result<Vec<SteamGameInstall>, String>;
+    fn get_steam_game_installs(&self, api_key: Option<&str>) -> Result<Vec<SteamGameInstall>, String>;
     fn get_games_with_monitoring_installed(
         &self,
         games: Vec<SteamGame>,
@@ -151,6 +159,8 @@ mod tests {
             app_id: "123".into(),
             name: "Example".into(),
             steam_user_id: None,
+            steam_user_name: None,
+            steam_user_avatar: None,
         })
         .expect("serializable Steam install");
         assert_eq!(value["appId"], "123");

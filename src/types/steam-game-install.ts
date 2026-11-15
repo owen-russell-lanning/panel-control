@@ -3,4 +3,6 @@ export interface SteamGameInstall {
   appId: string;
   name: string;
   steamUserId?: string;
+  steamUserName?: string;
+  steamUserAvatar?: string;
 }

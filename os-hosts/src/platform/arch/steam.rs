@@ -2,7 +2,7 @@ use super::{cpu::read_text, PANEL_CONTROL_OUTPUT_FOLDER};
 use crate::backend::SteamGameInstall;
 use regex::Regex;
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeMap, BTreeSet, HashMap},
     env, fs,
     path::{Path, PathBuf},
 };
@@ -313,91 +313,110 @@ pub(super) fn get_steam_game_installs() -> Result<Vec<SteamGameInstall>, String>
     let mut installs: Vec<SteamGameInstall> = Vec::new();
     let mut seen: BTreeSet<(String, String)> = BTreeSet::new();
 
-    for user_id in &user_ids {
-        let home_dirs = collect_home_directories();
-        for base_home in &home_dirs {
-            let steam_paths = [
-                base_home.join(".local/share/Steam"),
-                base_home.join(".steam/root"),
-                base_home.join(".steam/steam"),
-            ];
-            for steam_path in steam_paths {
-                let Ok(_steamapps) = fs::read_dir(&steam_path.join("steamapps")) else {
-                    continue;
-                };
+    let home_dirs = collect_home_directories();
+    let mut steam_paths: Vec<PathBuf> = Vec::new();
+    if let Some(path) = env::var_os("STEAM_DIR") {
+        steam_paths.push(PathBuf::from(path));
+    }
+    for base_home in &home_dirs {
+        steam_paths.push(base_home.join(".local/share/Steam"));
+        steam_paths.push(base_home.join(".steam/root"));
+        steam_paths.push(base_home.join(".steam/steam"));
+        steam_paths.push(
+            base_home.join(".var/app/com.valvesoftware.Steam/.local/share/Steam"),
+        );
+    }
 
-                let mut libs: BTreeMap<PathBuf, ()> = BTreeMap::new();
-                if let Ok(contents) =
-                    fs::read_to_string(&steam_path.join("steamapps").join("libraryfolders.vdf"))
-                {
-                    for capture in library_path_regex.captures_iter(&contents) {
-                        if let Some(path) =
-                            capture.get(1).map(|s| decode_vdf_value(s.as_str()))
-                        {
-                            libs.insert(PathBuf::from(path), ());
-                        }
+    // Cache of SteamID64 -> persona name lookups per Steam installation path
+    let mut user_names_cache:
+        HashMap<PathBuf, HashMap<String, super::SteamUserInfo>> = HashMap::new();
+
+    for user_id in &user_ids {
+        for steam_path in &steam_paths {
+            let Ok(_steamapps) = fs::read_dir(&steam_path.join("steamapps")) else {
+                continue;
+            };
+
+            let user_infos = user_names_cache
+                .entry(steam_path.clone())
+                .or_insert_with(|| read_steam_user_names(steam_path));
+            let user_info = user_infos.get(user_id).cloned();
+            let user_name = user_info.as_ref().map(|info| info.name.clone());
+            let user_avatar = user_info.as_ref().and_then(|info| info.avatar.clone());
+
+            let mut libs: BTreeMap<PathBuf, ()> = BTreeMap::new();
+            if let Ok(contents) =
+                fs::read_to_string(&steam_path.join("steamapps").join("libraryfolders.vdf"))
+            {
+                for capture in library_path_regex.captures_iter(&contents) {
+                    if let Some(path) =
+                        capture.get(1).map(|s| decode_vdf_value(s.as_str()))
+                    {
+                        libs.insert(PathBuf::from(path), ());
                     }
                 }
+            }
 
-                libs.insert(steam_path.join("steamapps"), ());
+            libs.insert(steam_path.join("steamapps"), ());
 
-                for library in libs.into_keys() {
-                    if let Ok(steam_apps) = fs::read_dir(&library) {
-                        for entry in steam_apps.flatten() {
-                            let filename = entry.file_name().to_string_lossy().to_string();
-                            if !manifest_filename_regex.is_match(&filename) {
-                                continue;
-                            }
+            for library in libs.into_keys() {
+                if let Ok(steam_apps) = fs::read_dir(&library) {
+                    for entry in steam_apps.flatten() {
+                        let filename = entry.file_name().to_string_lossy().to_string();
+                        if !manifest_filename_regex.is_match(&filename) {
+                            continue;
+                        }
 
-                            let Ok(contents) = fs::read_to_string(&entry.path()) else {
-                                continue;
-                            };
+                        let Ok(contents) = fs::read_to_string(&entry.path()) else {
+                            continue;
+                        };
 
-                            let app_id_str = get_vdf_value(&contents, "appid")
-                                .or_else(|| extract_app_id_from_filename(&filename))
-                                .unwrap_or_default();
-                            if app_id_str.is_empty() {
-                                continue;
-                            }
+                        let app_id_str = get_vdf_value(&contents, "appid")
+                            .or_else(|| extract_app_id_from_filename(&filename))
+                            .unwrap_or_default();
+                        if app_id_str.is_empty() {
+                            continue;
+                        }
 
-                            let name = get_vdf_value(&contents, "name").unwrap_or_default();
-                            let install_directory =
-                                get_vdf_value(&contents, "installdir").unwrap_or_default();
+                        let name = get_vdf_value(&contents, "name").unwrap_or_default();
+                        let install_directory =
+                            get_vdf_value(&contents, "installdir").unwrap_or_default();
 
-                            if is_steam_runtime(&name) {
-                                continue;
-                            }
+                        if is_steam_runtime(&name) {
+                            continue;
+                        }
 
-                            let Some(install_dir_name) =
-                                parse_install_directory_from_path(&install_directory)
-                            else {
-                                continue;
-                            };
+                        let Some(install_dir_name) =
+                            parse_install_directory_from_path(&install_directory)
+                        else {
+                            continue;
+                        };
 
-                            let install_path = library.join("common").join(&install_dir_name);
-                            if !install_path.is_dir() {
-                                continue;
-                            }
+                        let install_path = library.join("common").join(&install_dir_name);
+                        if !install_path.is_dir() {
+                            continue;
+                        }
 
-                            let has_userdata = steam_path.join("userdata").exists();
-                            if !has_userdata {
-                                continue;
-                            }
+                        let has_userdata = steam_path.join("userdata").exists();
+                        if !has_userdata {
+                            continue;
+                        }
 
-                            let resolved_path = match fs::canonicalize(&install_path) {
-                                Ok(path) => path,
-                                Err(_) => install_path,
-                            };
+                        let resolved_path = match fs::canonicalize(&install_path) {
+                            Ok(path) => path,
+                            Err(_) => install_path,
+                        };
 
-                            let key = (app_id_str.clone(), user_id.clone());
-                            if seen.insert(key) {
-                                installs.push(SteamGameInstall {
-                                    path: resolved_path.to_string_lossy().to_string(),
-                                    app_id: app_id_str,
-                                    name,
-                                    steam_user_id: Some(user_id.clone()),
-                                });
-                            }
+                        let key = (app_id_str.clone(), user_id.clone());
+                        if seen.insert(key) {
+                            installs.push(SteamGameInstall {
+                                path: resolved_path.to_string_lossy().to_string(),
+                                app_id: app_id_str,
+                                name,
+                                steam_user_id: Some(user_id.clone()),
+                                steam_user_name: user_name.clone(),
+                                steam_user_avatar: user_avatar.clone(),
+                            });
                         }
                     }
                 }
@@ -405,6 +424,76 @@ pub(super) fn get_steam_game_installs() -> Result<Vec<SteamGameInstall>, String>
         }
     }
     Ok(installs)
+}
+
+/// Reads Steam user persona names from `config/loginusers.vdf` for a given
+/// Steam installation path. Returns a mapping of 32-bit account ID (as a
+/// string) to persona name and avatar URL.
+fn read_steam_user_names(steam_path: &Path) -> HashMap<String, super::SteamUserInfo> {
+    const STEAMID64_OFFSET: i64 = 76561197960265728;
+
+    let path = steam_path.join("config").join("loginusers.vdf");
+    let contents = match fs::read_to_string(&path) {
+        Ok(contents) => contents,
+        Err(_) => return HashMap::new(),
+    };
+
+    let root = match parse_vdf(&contents) {
+        Ok(root) => root,
+        Err(_) => return HashMap::new(),
+    };
+
+    let mut users = HashMap::new();
+
+    let Some(loginusers) = root
+        .iter()
+        .find(|node| node.key.eq_ignore_ascii_case("loginusers"))
+    else {
+        return users;
+    };
+
+    // Steam stores users either under loginusers > users > <steamid64> or
+    // directly under loginusers > <steamid64>, depending on the client version.
+    let user_nodes: Vec<&VdfNode> = match loginusers
+        .children
+        .iter()
+        .find(|node| node.key.eq_ignore_ascii_case("users"))
+    {
+        Some(users) => users.children.iter().collect(),
+        None => loginusers.children.iter().collect(),
+    };
+
+    for user_node in &user_nodes {
+        let Ok(steam_id_64) = user_node.key.parse::<i64>() else {
+            continue;
+        };
+        let account_id = steam_id_64 - STEAMID64_OFFSET;
+        if account_id <= 0 {
+            continue;
+        }
+        let persona_name = user_node
+            .children
+            .iter()
+            .find(|node| node.key.eq_ignore_ascii_case("PersonaName"))
+            .and_then(|node| node.value.as_deref())
+            .unwrap_or("");
+        let avatar_url = user_node
+            .children
+            .iter()
+            .find(|node| node.key.eq_ignore_ascii_case("AvatarFull"))
+            .and_then(|node| node.value.as_deref());
+        if !persona_name.is_empty() {
+            users.insert(
+                account_id.to_string(),
+                super::SteamUserInfo {
+                    name: persona_name.to_string(),
+                    avatar: avatar_url.map(|s| s.to_string()),
+                },
+            );
+        }
+    }
+
+    users
 }
 
 fn collect_home_directories() -> Vec<PathBuf> {

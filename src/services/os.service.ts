@@ -24,7 +24,7 @@ export interface OsService {
   getGpus(): OsResult<GpuInfo[]>;
   getFullscreenApp(): OsResult<FullscreenApp | null>;
   getRunningSteamGame(): OsResult<FullscreenApp | null>;
-  getSteamGameInstalls(): OsResult<SteamGameInstall[]>;
+  getSteamGameInstalls(apiKey?: string): OsResult<SteamGameInstall[]>;
   getGamesWithMonitoringInstalled(games: SteamGame[]): OsResult<SteamGame[]>;
   getMonitoringHelperStatus(): OsResult<MonitoringHelperStatus>;
   setGameMonitoring(

@@ -3,6 +3,7 @@ use crate::backend::{
     MonitoringHelperStatus, MusicTrack, OsBackend, SteamGame, SteamGameInstall,
 };
 use regex::Regex;
+use reqwest::blocking::Client;
 use std::{
     collections::HashMap,
     env, fs,
@@ -64,14 +65,25 @@ fn find_steam_user_config_path(
         .ok_or_else(|| "Could not find a Steam user localconfig.vdf file".into())
 }
 
+/// Cached Steam user info read from loginusers.vdf or the Steam Web API.
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
+pub(super) struct SteamUserInfo {
+    pub name: String,
+    pub avatar: Option<String>,
+}
+
 pub struct ArchBackend {
     previous_cpu_times: Mutex<HashMap<String, CpuTimes>>,
+    steam_names_cache: Mutex<HashMap<String, SteamUserInfo>>,
 }
 
 impl ArchBackend {
     pub fn new() -> Self {
+        let cache_path = steam_user_cache_path();
+        let steam_names_cache = load_steam_names_cache(&cache_path);
         Self {
             previous_cpu_times: Mutex::new(read_cpu_times().unwrap_or_default()),
+            steam_names_cache: Mutex::new(steam_names_cache),
         }
     }
 
@@ -639,8 +651,107 @@ impl OsBackend for ArchBackend {
         Ok(None)
     }
 
-    fn get_steam_game_installs(&self) -> Result<Vec<SteamGameInstall>, String> {
-        get_steam_game_installs()
+    fn get_steam_game_installs(&self, api_key: Option<&str>) -> Result<Vec<SteamGameInstall>, String> {
+        let mut installs = get_steam_game_installs()?;
+
+        if let Some(api_key) = api_key {
+            let client = Client::new();
+
+            tracing::info!(
+                "Steam API key provided, looking up names for {} game installs",
+                installs.len()
+            );
+
+            // Seed cache with names/avatars already found from loginusers.vdf.
+            // Don't overwrite existing cache entries (which may have avatars
+            // from a previous Steam Web API lookup).
+            {
+                let mut cache = self.steam_names_cache.lock().unwrap();
+                for install in &installs {
+                    if let (Some(user_id), Some(name)) =
+                        (&install.steam_user_id, &install.steam_user_name)
+                    {
+                        cache
+                            .entry(user_id.clone())
+                            .or_insert_with(|| SteamUserInfo {
+                                name: name.clone(),
+                                avatar: install.steam_user_avatar.clone(),
+                            });
+                    }
+                }
+            }
+
+            let installs_with_id: Vec<&SteamGameInstall> = installs
+                .iter()
+                .filter(|install| install.steam_user_id.is_some())
+                .collect();
+            tracing::info!(
+                "{} of {} installs have a steam_user_id",
+                installs_with_id.len(),
+                installs.len()
+            );
+
+            let mut unknown_ids: Vec<String> = installs
+                .iter()
+                .filter_map(|install| install.steam_user_id.clone())
+                .filter(|id| {
+                    let cache = self.steam_names_cache.lock().unwrap();
+                    let cache_entry = cache.get(id);
+                    cache_entry
+                        .map(|info| info.name.is_empty() || info.avatar.is_none())
+                        .unwrap_or(true)
+                })
+                .collect();
+            unknown_ids.sort();
+            unknown_ids.dedup();
+
+            tracing::info!(
+                "{} unknown Steam user ID(s) to look up",
+                unknown_ids.len()
+            );
+
+            if !unknown_ids.is_empty() {
+                tracing::info!(
+                    "Looking up {} unknown Steam user ID(s) via Steam Web API",
+                    unknown_ids.len()
+                );
+                let fetched = fetch_steam_user_names(&client, api_key, &unknown_ids);
+                tracing::info!(
+                    "Steam Web API returned {} user name(s)",
+                    fetched.len()
+                );
+                {
+                    let mut cache = self.steam_names_cache.lock().unwrap();
+                    for (id, info) in &fetched {
+                        cache.insert(id.clone(), info.clone());
+                    }
+                    save_steam_names_cache(&steam_user_cache_path(), &cache);
+                }
+
+                for install in &mut installs {
+                    if let Some(user_id) = &install.steam_user_id {
+                        if let Some(info) = self
+                            .steam_names_cache
+                            .lock()
+                            .unwrap()
+                            .get(user_id)
+                            .cloned()
+                        {
+                            if install.steam_user_name.is_none() {
+                                install.steam_user_name = Some(info.name);
+                            }
+                            if install.steam_user_avatar.is_none() {
+                                install.steam_user_avatar = info.avatar;
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            tracing::warn!("No Steam API key provided, skipping user name lookup");
+        }
+
+        Ok(installs)
     }
 
     fn get_games_with_monitoring_installed(
@@ -739,6 +850,118 @@ impl OsBackend for ArchBackend {
     fn set_audio_application_volume(&self, id: &str, volume_percent: u32) -> Result<(), String> {
         set_audio_application_volume(id, volume_percent)
     }
+}
+
+fn steam_user_cache_path() -> PathBuf {
+    let home = env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/home"));
+    let dir = home.join(".local").join("share").join("panel-control");
+    let _ = fs::create_dir_all(&dir);
+    dir.join("steam-user-cache.json")
+}
+
+fn load_steam_names_cache(path: &Path) -> HashMap<String, SteamUserInfo> {
+    match fs::read_to_string(path) {
+        Ok(contents) => serde_json::from_str(&contents).unwrap_or_default(),
+        Err(_) => HashMap::new(),
+    }
+}
+
+fn save_steam_names_cache(path: &Path, cache: &HashMap<String, SteamUserInfo>) {
+    if let Ok(json) = serde_json::to_string_pretty(cache) {
+        let _ = fs::write(path, json);
+    }
+}
+
+const STEAMID64_OFFSET: i64 = 76561197960265728;
+const STEAM_API_BASE: &str = "https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/";
+
+fn fetch_steam_user_names(
+    client: &reqwest::blocking::Client,
+    api_key: &str,
+    account_ids: &[String],
+) -> HashMap<String, SteamUserInfo> {
+    if account_ids.is_empty() {
+        return HashMap::new();
+    }
+
+    let steam_ids: Vec<String> = account_ids
+        .iter()
+        .filter_map(|id| id.parse::<i64>().ok())
+        .filter(|&id| id > 0)
+        .map(|id| (id + STEAMID64_OFFSET).to_string())
+        .collect();
+
+    if steam_ids.is_empty() {
+        return HashMap::new();
+    }
+
+    tracing::info!(
+        "Looking up {} Steam user(s) via Steam Web API",
+        steam_ids.len()
+    );
+
+    let url = format!(
+        "{}?key={}&format=json&steamids={}",
+        STEAM_API_BASE,
+        api_key,
+        steam_ids.join(",")
+    );
+
+    let response = match client.get(url).timeout(std::time::Duration::from_secs(10)).send() {
+        Ok(response) => response,
+        Err(error) => {
+            tracing::warn!("Steam API request failed: {error}");
+            return HashMap::new();
+        }
+    };
+
+    let status = response.status();
+    if !status.is_success() {
+        tracing::warn!("Steam API returned status {status} for API key (length {})", api_key.len());
+        return HashMap::new();
+    }
+
+    let data: serde_json::Value = match response.json() {
+        Ok(data) => data,
+        Err(error) => {
+            tracing::warn!("Steam API response parse failed: {error}");
+            return HashMap::new();
+        }
+    };
+
+    let mut users = HashMap::new();
+    let players = data
+        .get("response")
+        .and_then(|r| r.get("players"))
+        .and_then(|p| p.as_array());
+    if let Some(players) = players {
+        for player in players {
+            let steamid = player
+                .get("steamid")
+                .and_then(|s| s.as_str())
+                .and_then(|s| s.parse::<i64>().ok());
+            let personaname = player
+                .get("personaname")
+                .and_then(|s| s.as_str());
+            let avatarfull = player
+                .get("avatarfull")
+                .and_then(|s| s.as_str());
+            if let (Some(steamid), Some(name)) = (steamid, personaname) {
+                let account_id = (steamid - STEAMID64_OFFSET).to_string();
+                if !name.is_empty() {
+                    users.insert(
+                        account_id,
+                        SteamUserInfo {
+                            name: name.to_string(),
+                            avatar: avatarfull.map(|s| s.to_string()),
+                        },
+                    );
+                }
+            }
+        }
+    }
+    tracing::info!("Found {} Steam user name(s) from API", users.len());
+    users
 }
 
 #[cfg(test)]

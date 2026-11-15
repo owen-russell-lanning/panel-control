@@ -18,8 +18,6 @@ import { OsService } from "./os.service";
 import { SettingsService } from "./settings.service";
 
 export class GameService {
-  private steamInstalls: SteamGameInstall[] | undefined;
-  private steamInstallsExpiresAt = 0;
   private readonly steamGameIcons = new Map<string, string | undefined>();
   private readonly steamGameBackgrounds = new Map<string, string | undefined>();
   private readonly steamGameBackgroundRequests = new Map<
@@ -143,10 +141,18 @@ export class GameService {
       settings.gameMonitoringEnabledAppIds ?? []
     );
     const games = (await this.getOperatingSystemSteamInstalls()).map(
-      ({ appId, name, steamUserId }) => ({
+      ({
         appId,
         name,
         steamUserId,
+        steamUserName,
+        steamUserAvatar,
+      }) => ({
+        appId,
+        name,
+        steamUserId,
+        steamUserName,
+        steamUserAvatar,
       })
     );
     const monitoredGames = new Set(
@@ -329,15 +335,9 @@ export class GameService {
   }
 
   private getOperatingSystemSteamInstalls(): Promise<SteamGameInstall[]> {
-    if (this.steamInstalls && Date.now() < this.steamInstallsExpiresAt) {
-      return Promise.resolve(this.steamInstalls);
-    }
-    return Promise.resolve(this.osService.getSteamGameInstalls()).then(
-      (installs) => {
-        this.steamInstalls = installs;
-        this.steamInstallsExpiresAt = Date.now() + 30_000;
-        return installs;
-      }
+    const settings = this.settingsService.getSettings();
+    return Promise.resolve(
+      this.osService.getSteamGameInstalls(settings.steamApiKey)
     );
   }
 

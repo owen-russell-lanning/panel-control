@@ -153,6 +153,23 @@ app.whenReady().then(async () => {
     }
   );
 
+  ipcMain.handle("steam:api-key:get", () => {
+    return getServices().settings.getSettings().steamApiKey ?? null;
+  });
+
+  ipcMain.handle("steam:api-key:set", (_event, apiKey: unknown) => {
+    if (apiKey !== null && apiKey !== undefined && typeof apiKey !== "string") {
+      throw new TypeError("Invalid Steam API key");
+    }
+    const services = getServices();
+    const previous = services.settings.getSettings();
+    services.settings.saveSettings({
+      ...previous,
+      steamApiKey: apiKey ?? undefined,
+    });
+    return services.settings.getSettings().steamApiKey ?? null;
+  });
+
   ipcMain.handle("display:list", () => {
     return getServices().display.getDisplays();
   });
@@ -421,7 +438,12 @@ app.whenReady().then(async () => {
   });
 
   ipcMain.handle("game:steam:list", () => {
-    return getServices().game.listInstalledSteamGames();
+    const services = getServices();
+    const apiKey = services.settings.getSettings().steamApiKey ?? null;
+    services.logger.info(
+      `Fetching Steam game installs ${apiKey ? "with API key" : "without API key"}`
+    );
+    return services.game.listInstalledSteamGames();
   });
 
   ipcMain.handle("game:monitoring-helper:get", () => {

@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { Controller } from "react-bootstrap-icons";
+import React, { useEffect, useRef, useState } from "react";
+import { Check, Controller } from "react-bootstrap-icons";
 import { InstalledSteamGame, MonitoringHelperStatus } from "../../types";
 
 export function GameSettingsPage(): React.JSX.Element {
@@ -13,6 +13,10 @@ export function GameSettingsPage(): React.JSX.Element {
     new Set()
   );
   const [error, setError] = useState<string | null>(null);
+  const [steamProfileDropdownOpen, setSteamProfileDropdownOpen] =
+    useState(false);
+
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -42,8 +46,17 @@ export function GameSettingsPage(): React.JSX.Element {
       }
     );
 
+    const handleClickOutside = (event: MouseEvent) => {
+      if (steamProfileDropdownOpen && dropdownRef.current) {
+        if (!dropdownRef.current.contains(event.target as Node)) {
+          setSteamProfileDropdownOpen(false);
+        }
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
     return () => {
       active = false;
+      document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
 
@@ -84,6 +97,16 @@ export function GameSettingsPage(): React.JSX.Element {
       games.flatMap((game) => (game.steamUserId ? [game.steamUserId] : []))
     )
   ).sort();
+  const steamUserNames = new Map(
+    games
+      .filter((game) => game.steamUserId && game.steamUserName)
+      .map((game) => [game.steamUserId!, game.steamUserName!])
+  );
+  const steamUserAvatars = new Map(
+    games
+      .filter((game) => game.steamUserId && game.steamUserAvatar)
+      .map((game) => [game.steamUserId!, game.steamUserAvatar!])
+  );
   const activeSteamUserId = steamUserIds.includes(selectedSteamUserId)
     ? selectedSteamUserId
     : (steamUserIds[0] ?? "");
@@ -145,24 +168,72 @@ export function GameSettingsPage(): React.JSX.Element {
       <section className="settings-panel game-monitoring-section p-3 px-4">
         {steamUserIds.length > 0 && (
           <div className="mb-3">
-            <label
-              className="form-label"
-              htmlFor="game-monitoring-steam-profile"
-            >
-              Steam profile
-            </label>
-            <select
-              id="game-monitoring-steam-profile"
-              className="form-select"
-              value={activeSteamUserId}
-              onChange={(event) => setSelectedSteamUserId(event.target.value)}
-            >
-              {steamUserIds.map((steamUserId) => (
-                <option key={steamUserId} value={steamUserId}>
-                  Steam user {steamUserId}
-                </option>
-              ))}
-            </select>
+            <label className="form-label">Steam profile</label>
+            <div className="dropdown" ref={dropdownRef}>
+              <button
+                type="button"
+                className={`btn dropdown-toggle w-100 text-start ${
+                  steamProfileDropdownOpen ? "show" : ""
+                }`}
+                aria-expanded={steamProfileDropdownOpen}
+                onClick={() => setSteamProfileDropdownOpen(!steamProfileDropdownOpen)}
+              >
+                <span className="d-flex align-items-center">
+                  {steamUserAvatars.get(activeSteamUserId) && (
+                    <img
+                      src={steamUserAvatars.get(activeSteamUserId)}
+                      alt=""
+                      className="me-2 rounded-circle border"
+                      width={28}
+                      height={28}
+                      style={{ objectFit: "cover" }}
+                    />
+                  )}
+                  <span className="d-none d-sm-inline">
+                    {steamUserNames.get(activeSteamUserId) ?? activeSteamUserId}
+                  </span>
+                  <span className="d-inline d-sm-none fw-light">
+                    {activeSteamUserId}
+                  </span>
+                  <span className="ms-auto" />
+                </span>
+              </button>
+              <div className={`dropdown-menu${steamProfileDropdownOpen ? " show" : ""}`}>
+                {steamUserIds.map((steamUserId) => (
+                  <button
+                    key={steamUserId}
+                    type="button"
+                    className={`dropdown-item d-flex align-items-center ${
+                      activeSteamUserId === steamUserId ? "active bg-primary text-white" : ""
+                    }`}
+                    onClick={() => {
+                      setSelectedSteamUserId(steamUserId);
+                      setSteamProfileDropdownOpen(false);
+                    }}
+                  >
+                    {steamUserAvatars.get(steamUserId) && (
+                      <img
+                        src={steamUserAvatars.get(steamUserId)}
+                        alt=""
+                        className="me-2 rounded-circle border"
+                        width={32}
+                        height={32}
+                        style={{ objectFit: "cover" }}
+                      />
+                    )}
+                    <div className="flex-grow-1">
+                      <div className="fw-medium">{steamUserNames.get(steamUserId) ?? steamUserId}</div>
+                      <div className="text-truncate small text-muted">
+                        {steamUserId}
+                      </div>
+                    </div>
+                    {activeSteamUserId === steamUserId && (
+                      <Check size={16} className="ms-auto" />
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         )}
         <h2 className="h6 mb-2">Installed Steam games</h2>
@@ -192,7 +263,7 @@ export function GameSettingsPage(): React.JSX.Element {
                   aria-checked={game.monitoringEnabled}
                   aria-label={`Monitoring for ${game.name}${
                     game.steamUserId
-                      ? ` for Steam user ${game.steamUserId}`
+                      ? ` for Steam user ${game.steamUserName ?? game.steamUserId}`
                       : ""
                   }`}
                   disabled={savingGameKeys.has(gameKey)}
@@ -225,9 +296,21 @@ export function GameSettingsPage(): React.JSX.Element {
                         {game.name}
                       </span>
                       <small className="text-body-secondary d-block mt-1">
-                        {game.steamUserId
-                          ? `Steam user ${game.steamUserId} · `
-                          : ""}
+                        {game.steamUserId ? (
+                          <span className="d-flex align-items-center">
+                            {game.steamUserAvatar && (
+                              <img
+                                src={game.steamUserAvatar}
+                                alt=""
+                                className="me-1 rounded-circle"
+                                width={16}
+                                height={16}
+                                style={{ objectFit: "cover" }}
+                              />
+                            )}
+                            `Steam user ${game.steamUserName ?? game.steamUserId} · `
+                          </span>
+                        ) : ""}
                         Steam App {game.appId}
                       </small>
                     </span>

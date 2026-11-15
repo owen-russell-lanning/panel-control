@@ -134,6 +134,12 @@ const api = {
     disconnect: (): Promise<void> =>
       ipcRenderer.invoke("discord-mic:disconnect"),
   },
+  steam: {
+    getApiKey: (): Promise<string | null> =>
+      ipcRenderer.invoke("steam:api-key:get"),
+    setApiKey: (apiKey: string | null): Promise<string | null> =>
+      ipcRenderer.invoke("steam:api-key:set", apiKey),
+  },
   poll: {
     setActiveSegmentTypes: (types: string[]): Promise<void> =>
       ipcRenderer.invoke("poll:active-segment-types", types),

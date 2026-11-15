@@ -10,6 +10,8 @@ export interface SteamGame {
   appId: string;
   name: string;
   steamUserId?: string;
+  steamUserName?: string;
+  steamUserAvatar?: string;
   iconDataUrl?: string;
 }
 
