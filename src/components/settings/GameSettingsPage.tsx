@@ -299,22 +299,7 @@ export function GameSettingsPage(): React.JSX.Element {
                         {game.name}
                       </span>
                       <small className="text-body-secondary d-block mt-1">
-                        {game.steamUserId ? (
-                          <span className="d-flex align-items-center">
-                            {game.steamUserAvatar && (
-                              <img
-                                src={game.steamUserAvatar}
-                                alt=""
-                                className="me-1 rounded-circle"
-                                width={16}
-                                height={16}
-                                style={{ objectFit: "cover" }}
-                              />
-                            )}
-                            `Steam user ${game.steamUserName ?? game.steamUserId} · `
-                          </span>
-                        ) : ""}
-                        Steam App {game.appId}
+                        App {game.appId}
                       </small>
                     </span>
                   </span>
