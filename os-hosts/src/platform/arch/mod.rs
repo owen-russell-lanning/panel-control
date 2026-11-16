@@ -383,17 +383,17 @@ impl OsBackend for ArchBackend {
         } else {
             speeds.iter().sum::<f64>() / speeds.len() as f64
         };
-        let hostname = read_text("/proc/sys/kernel/hostname");
+        let cpu_temperature_c = self.read_cpu_temperature_c();
         Ok(CpuInfo {
             usage,
             speed_mhz,
             core_usage,
-            hostname,
+            cpu_temperature_c,
         })
     }
 
-    fn get_cpu_temperature_c(&self) -> Result<Option<f64>, String> {
-        Ok(self.read_cpu_temperature_c())
+    fn get_hostname(&self) -> Result<Option<String>, String> {
+        Ok(read_text("/proc/sys/kernel/hostname"))
     }
 
     fn get_gpu_temperature_c(&self) -> Result<Option<f64>, String> {

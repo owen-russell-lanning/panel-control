@@ -8,7 +8,7 @@ pub struct CpuInfo {
     pub speed_mhz: f64,
     pub core_usage: Vec<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub hostname: Option<String>,
+    pub cpu_temperature_c: Option<f64>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -111,7 +111,7 @@ pub struct AudioApplication {
 
 pub trait OsBackend: Send + Sync + 'static {
     fn get_cpu_info(&self) -> Result<CpuInfo, String>;
-    fn get_cpu_temperature_c(&self) -> Result<Option<f64>, String>;
+    fn get_hostname(&self) -> Result<Option<String>, String>;
     fn get_gpu_temperature_c(&self) -> Result<Option<f64>, String>;
     fn get_gpus(&self) -> Result<Vec<GpuInfo>, String>;
     fn get_fullscreen_app(&self) -> Result<Option<FullscreenApp>, String>;
@@ -145,7 +145,7 @@ mod tests {
             usage: 10.0,
             speed_mhz: 4200.0,
             core_usage: vec![10.0],
-            hostname: None,
+            cpu_temperature_c: None,
         })
         .expect("serializable CPU info");
         assert_eq!(value["speedMHz"], 4200.0);

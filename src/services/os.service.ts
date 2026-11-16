@@ -1,6 +1,7 @@
 import * as winston from "winston";
 import {
   AudioApplication,
+  CpuInfo,
   DiskInfo,
   FullscreenApp,
   GpuInfo,
@@ -19,7 +20,7 @@ export type OsResult<T> = T | Promise<T>;
 export interface OsService {
   readonly isRemote: boolean;
   getCpuInfo(): OsResult<CpuInfo>;
-  getCpuTemperatureC(): OsResult<number | null>;
+  getHostname(): OsResult<string | undefined>;
   getGpuTemperatureC(): OsResult<number | null>;
   getGpus(): OsResult<GpuInfo[]>;
   getFullscreenApp(): OsResult<FullscreenApp | null>;
@@ -47,13 +48,6 @@ export interface OsService {
     id: string,
     volumePercent: number
   ): OsResult<void>;
-}
-
-export interface CpuInfo {
-  usage: number;
-  speedMHz: number;
-  coreUsage: number[];
-  hostname?: string;
 }
 
 export interface MemoryInfo {

@@ -3,6 +3,7 @@ export * from "./audio-application";
 export * from "./app-page";
 export * from "./application-settings";
 export * from "./display-info";
+export * from "./cpu-info";
 export * from "./disk-info";
 export * from "./gpu-info";
 export * from "./fullscreen-app";

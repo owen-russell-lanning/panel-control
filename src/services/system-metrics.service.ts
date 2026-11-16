@@ -16,26 +16,22 @@ export class SystemMetricsService {
   ) {}
 
   public async getSystemMetrics(): Promise<SystemMetrics> {
-    const [
-      cpuInfo,
-      memoryInfo,
-      cpuTemperatureC,
-      gpuTemperatureC,
-      gpuUsages,
-    ] = await Promise.all([
-      this.osService.getCpuInfo(),
-      this.osService.getMemoryInfo(),
-      this.osService.getCpuTemperatureC(),
-      this.osService.getGpuTemperatureC(),
-      this.osService.getGpus(),
-    ]);
+    const [cpuInfo, memoryInfo, gpuTemperatureC, gpuUsages, hostname] =
+      await Promise.all([
+        this.osService.getCpuInfo(),
+        this.osService.getMemoryInfo(),
+        this.osService.getGpuTemperatureC(),
+        this.osService.getGpus(),
+        this.osService.getHostname(),
+      ]);
     return {
       cpuUsage: Math.round(cpuInfo.usage * 10) / 10,
       cpuSpeedMHz: Math.round(cpuInfo.speedMHz * 10) / 10,
       cpuCoreUsages: cpuInfo.coreUsage.map((usage) =>
         Math.round(usage * 10) / 10
       ),
-      cpuTemperatureC,
+      cpuTemperatureC: cpuInfo.cpuTemperatureC ?? null,
+      hostname,
       gpuTemperatureC,
       gpuUsages,
       memoryUsage:
@@ -45,7 +41,6 @@ export class SystemMetricsService {
       memoryUsedBytes: memoryInfo.usedBytes,
       memoryTotalBytes: memoryInfo.totalBytes,
       diskUsages: this.diskUsages,
-      hostname: cpuInfo.hostname,
     };
   }
 

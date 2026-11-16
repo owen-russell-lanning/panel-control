@@ -1,6 +1,7 @@
 import * as winston from "winston";
 import {
   AudioApplication,
+  CpuInfo,
   DiskInfo,
   FullscreenApp,
   GpuInfo,
@@ -9,11 +10,13 @@ import {
   SteamGame,
   SteamGameInstall,
 } from "../types";
-import { CpuInfo, MemoryInfo, OsService } from "./os.service";
+import { MemoryInfo, OsService } from "./os.service";
+import { ArchOsService } from "./os-services/arch-os-service/arch-os.service";
 
 export class RemoteOsService implements OsService {
   public readonly isRemote: boolean;
   private readonly baseUrl: string;
+  private readonly archOsService: ArchOsService;
 
   constructor(
     baseUrl: string,
@@ -32,6 +35,7 @@ export class RemoteOsService implements OsService {
       );
     }
     this.baseUrl = parsedUrl.toString().replace(/\/$/, "");
+    this.archOsService = new ArchOsService(this.logger);
     const hostname = parsedUrl.hostname.replace(/^\[|\]$/g, "");
     this.isRemote = !(
       hostname === "localhost" ||
@@ -41,11 +45,11 @@ export class RemoteOsService implements OsService {
   }
 
   public getCpuInfo(): Promise<CpuInfo> {
-    return this.request("/v1/cpu");
+    return this.archOsService.getCpuInfo();
   }
 
-  public getCpuTemperatureC(): Promise<number | null> {
-    return this.request("/v1/cpu/temperature");
+  public getHostname(): Promise<string | undefined> {
+    return this.archOsService.getHostname();
   }
 
   public getGpuTemperatureC(): Promise<number | null> {

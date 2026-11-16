@@ -128,10 +128,10 @@ async fn get_cpu(State(state): State<Arc<HostState>>) -> Result<Json<backend::Cp
         .map(Json)
 }
 
-async fn get_cpu_temperature(
+async fn get_hostname(
     State(state): State<Arc<HostState>>,
-) -> Result<Json<Option<f64>>, ApiError> {
-    call_backend(state, |backend| backend.get_cpu_temperature_c())
+) -> Result<Json<Option<String>>, ApiError> {
+    call_backend(state, |backend| backend.get_hostname())
         .await
         .map(Json)
 }
@@ -301,7 +301,7 @@ pub fn router(backend: Arc<dyn OsBackend>) -> Router {
     let state = Arc::new(HostState { backend });
     let app = Router::new()
         .route("/v1/cpu", get(get_cpu))
-        .route("/v1/cpu/temperature", get(get_cpu_temperature))
+        .route("/v1/hostname", get(get_hostname))
         .route("/v1/gpu/temperature", get(get_gpu_temperature))
         .route("/v1/gpus", get(get_gpus))
         .route("/v1/fullscreen-app", get(get_fullscreen_app))
