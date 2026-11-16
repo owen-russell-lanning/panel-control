@@ -245,34 +245,19 @@ export class GameService {
   private async detectCurrentGame(
     includeFps: boolean
   ): Promise<CurrentGame | null> {
-    const app = await this.osService.getFullscreenApp();
-    if (app) {
+    const runningGame = await this.osService.getRunningGame();
+    if (runningGame?.steamAppId) {
       const steamGame = await this.findSteamGame(
-        app.executablePath,
-        app.steamAppId
+        runningGame.executablePath,
+        runningGame.steamAppId
       );
       if (steamGame) {
-        return this.createCurrentGame(app, steamGame, includeFps);
-      }
-    }
-
-    const runningSteamApp = await this.osService.getRunningSteamGame();
-    if (runningSteamApp?.steamAppId) {
-      const steamGame = await this.findSteamGame(
-        runningSteamApp.executablePath,
-        runningSteamApp.steamAppId
-      );
-      if (steamGame) {
-        return this.createCurrentGame(runningSteamApp, steamGame, includeFps);
+        return this.createCurrentGame(runningGame, steamGame, includeFps);
       }
     }
 
     this.fpsService.stop();
-    return (
-      (app
-        ? { app, steamGame: null, fps: null, frameTimeSamples: [] }
-        : null)
-    );
+    return null;
   }
 
   private async findSteamGame(

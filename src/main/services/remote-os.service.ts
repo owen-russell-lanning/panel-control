@@ -56,19 +56,12 @@ export class RemoteOsService implements OsService {
     return this.archOsService.getGpus();
   }
 
-  public getFullscreenApp(): Promise<FullscreenApp | null> {
-    return this.request("/v1/fullscreen-app");
+  public getRunningGame(): Promise<FullscreenApp | null> {
+    return this.archOsService.getRunningGame();
   }
 
-  public getRunningSteamGame(): Promise<FullscreenApp | null> {
-    return this.request("/v1/games/running");
-  }
-
-  public getSteamGameInstalls(apiKey?: string): Promise<SteamGameInstall[]> {
-    const route = apiKey
-      ? `/v1/games/installed?api_key=${encodeURIComponent(apiKey)}`
-      : "/v1/games/installed";
-    return this.request(route);
+  public getSteamGameInstalls(): Promise<SteamGameInstall[]> {
+    return this.archOsService.getSteamGameInstalls();
   }
 
   public getGamesWithMonitoringInstalled(

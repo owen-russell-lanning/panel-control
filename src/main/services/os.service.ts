@@ -22,8 +22,7 @@ export interface OsService {
   getCpuInfo(): OsResult<CpuInfo>;
   getHostname(): OsResult<string | undefined>;
   getGpus(): OsResult<GpuInfo[]>;
-  getFullscreenApp(): OsResult<FullscreenApp | null>;
-  getRunningSteamGame(): OsResult<FullscreenApp | null>;
+  getRunningGame(): OsResult<FullscreenApp | null>;
   getSteamGameInstalls(apiKey?: string): OsResult<SteamGameInstall[]>;
   getGamesWithMonitoringInstalled(games: SteamGame[]): OsResult<SteamGame[]>;
   getMonitoringHelperStatus(): OsResult<MonitoringHelperStatus>;
