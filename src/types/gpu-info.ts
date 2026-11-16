@@ -4,4 +4,10 @@ export interface GpuInfo {
   usage: number | null;
   memoryUsedBytes: number | null;
   memoryTotalBytes: number;
+  gpuTemperatureC?: number | null;
+}
+
+export interface LspciEntry {
+  name: string;
+  subsystem: string | null;
 }

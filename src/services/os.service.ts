@@ -21,7 +21,6 @@ export interface OsService {
   readonly isRemote: boolean;
   getCpuInfo(): OsResult<CpuInfo>;
   getHostname(): OsResult<string | undefined>;
-  getGpuTemperatureC(): OsResult<number | null>;
   getGpus(): OsResult<GpuInfo[]>;
   getFullscreenApp(): OsResult<FullscreenApp | null>;
   getRunningSteamGame(): OsResult<FullscreenApp | null>;

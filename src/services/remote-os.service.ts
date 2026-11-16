@@ -52,12 +52,8 @@ export class RemoteOsService implements OsService {
     return this.archOsService.getHostname();
   }
 
-  public getGpuTemperatureC(): Promise<number | null> {
-    return this.request("/v1/gpu/temperature");
-  }
-
   public getGpus(): Promise<GpuInfo[]> {
-    return this.request("/v1/gpus");
+    return this.archOsService.getGpus();
   }
 
   public getFullscreenApp(): Promise<FullscreenApp | null> {

@@ -73,6 +73,8 @@ pub struct GpuInfo {
     pub usage: Option<f64>,
     pub memory_used_bytes: Option<u64>,
     pub memory_total_bytes: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gpu_temperature_c: Option<f64>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -112,7 +114,6 @@ pub struct AudioApplication {
 pub trait OsBackend: Send + Sync + 'static {
     fn get_cpu_info(&self) -> Result<CpuInfo, String>;
     fn get_hostname(&self) -> Result<Option<String>, String>;
-    fn get_gpu_temperature_c(&self) -> Result<Option<f64>, String>;
     fn get_gpus(&self) -> Result<Vec<GpuInfo>, String>;
     fn get_fullscreen_app(&self) -> Result<Option<FullscreenApp>, String>;
     fn get_running_steam_game(&self) -> Result<Option<FullscreenApp>, String>;

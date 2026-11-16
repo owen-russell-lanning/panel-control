@@ -287,61 +287,20 @@ impl ArchBackend {
             .map(|value| (value * 10.0).round() / 10.0)
     }
 
-    fn read_gpu_temperature_c(&self) -> Option<f64> {
-        let mut temperatures = Vec::new();
-        if let Ok(cards) = fs::read_dir("/sys/class/drm") {
-            for card in cards.flatten() {
-                if !card.file_name().to_string_lossy().starts_with("card")
-                    || card.file_name().to_string_lossy().contains('-')
-                {
-                    continue;
-                }
-                let hwmon = card.path().join("device/hwmon");
-                if let Ok(sensors) = fs::read_dir(hwmon) {
-                    for sensor in sensors.flatten() {
-                        collect_sensor_temperatures(&sensor.path(), &mut temperatures);
-                    }
-                }
-            }
+}
+
+fn read_gpu_temperature_from_device_hwmon(device_path: &Path) -> Option<f64> {
+    let mut temperatures = Vec::new();
+    let hwmon_path = device_path.join("hwmon");
+    if let Ok(sensors) = fs::read_dir(&hwmon_path) {
+        for sensor in sensors.flatten() {
+            collect_sensor_temperatures(&sensor.path(), &mut temperatures);
         }
-        if let Ok(sensors) = fs::read_dir("/sys/class/hwmon") {
-            for sensor in sensors.flatten() {
-                let sensor_path = sensor.path();
-                let name = read_text(sensor_path.join("name")).unwrap_or_default();
-                if ["amdgpu", "nouveau", "nvidia", "i915", "xe", "radeon", "gpu"]
-                    .iter()
-                    .any(|prefix| name.to_lowercase().starts_with(prefix))
-                {
-                    collect_sensor_temperatures(&sensor_path, &mut temperatures);
-                }
-            }
-        }
-        if let Ok(zones) = fs::read_dir("/sys/class/thermal") {
-            for zone in zones.flatten() {
-                if !zone
-                    .file_name()
-                    .to_string_lossy()
-                    .starts_with("thermal_zone")
-                {
-                    continue;
-                }
-                let zone_path = zone.path();
-                if read_text(zone_path.join("type"))
-                    .unwrap_or_default()
-                    .to_lowercase()
-                    .contains("gpu")
-                {
-                    if let Some(value) = read_temperature(zone_path.join("temp")) {
-                        temperatures.push(value);
-                    }
-                }
-            }
-        }
-        temperatures
-            .into_iter()
-            .reduce(f64::max)
-            .map(|value| (value * 10.0).round() / 10.0)
     }
+    temperatures
+        .into_iter()
+        .reduce(f64::max)
+        .map(|value| (value * 10.0).round() / 10.0)
 }
 
 impl OsBackend for ArchBackend {
@@ -396,10 +355,6 @@ impl OsBackend for ArchBackend {
         Ok(read_text("/proc/sys/kernel/hostname"))
     }
 
-    fn get_gpu_temperature_c(&self) -> Result<Option<f64>, String> {
-        Ok(self.read_gpu_temperature_c())
-    }
-
     fn get_gpus(&self) -> Result<Vec<GpuInfo>, String> {
         let pci_entries = lspci_entries();
         let mut gpus = Vec::new();
@@ -440,8 +395,6 @@ impl OsBackend for ArchBackend {
             let product_name = read_text(device_path.join("product_name"))
                 .or_else(|| read_text(device_path.join("model_name")));
 
-            // Priority: lspci Subsystem model (specific board, e.g. "Radeon RX 9070 XT"),
-            // then lspci device name, then kernel product_name (chip family).
             let subsystem_model = pci_entry
                 .and_then(|entry| entry.subsystem.as_deref())
                 .and_then(subsystem_model);
@@ -486,6 +439,7 @@ impl OsBackend for ArchBackend {
                 .filter(|value| *value > 0);
             let memory_used = read_text(device_path.join("mem_info_vram_used"))
                 .and_then(|value| value.parse::<u64>().ok());
+            let gpu_temperature_c = read_gpu_temperature_from_device_hwmon(&device_path);
             gpus.push(GpuInfo {
                 id: card_name,
                 label,
@@ -495,6 +449,7 @@ impl OsBackend for ArchBackend {
                     _ => None,
                 },
                 memory_total_bytes: memory_total.unwrap_or(0),
+                gpu_temperature_c,
             });
         }
         gpus.sort_by(|left, right| left.label.cmp(&right.label));

@@ -45,30 +45,11 @@ impl OsBackend for WindowsBackend {
             .reduce(f64::max))
     }
 
-    fn get_gpu_temperature_c(&self) -> Result<Option<f64>, String> {
-        let output = match run_program(
-            "nvidia-smi",
-            &[
-                "--query-gpu=temperature.gpu",
-                "--format=csv,noheader,nounits",
-            ],
-            &[],
-        ) {
-            Ok(output) => output,
-            Err(_) => return Ok(None),
-        };
-        Ok(output
-            .lines()
-            .filter_map(|line| line.trim().parse::<f64>().ok())
-            .filter(|value| (0.0..=150.0).contains(value))
-            .reduce(f64::max))
-    }
-
     fn get_gpus(&self) -> Result<Vec<GpuInfo>, String> {
         let output = match run_program(
             "nvidia-smi",
             &[
-                "--query-gpu=index,name,utilization.gpu,memory.used,memory.total",
+                "--query-gpu=index,name,utilization.gpu,memory.used,memory.total,temperature.gpu",
                 "--format=csv,noheader,nounits",
             ],
             &[],
