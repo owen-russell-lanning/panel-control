@@ -7,7 +7,7 @@ import {
   extractAppIdFromFilename,
   parseInstallDirectoryFromPath,
 } from "../../../util/steam.util";
-import { VdfParser } from "../../../util/vdf-parser";
+import { VdfNode, VdfParser } from "../../../util/vdf-parser";
 
 const STEAM_APP_ID_PREFIXES = [
   "STEAM_COMPAT_APP_ID=",
@@ -28,6 +28,8 @@ const STEAM_PATH_SUFFIXES = [
 const PANEL_CONTROL_OUTPUT_FOLDER =
   "output_folder=$HOME/.local/share/panel-control/mangohud";
 const MANGO_HUD_CONFIG_REGEX = /^MANGOHUD_CONFIG=(\S+)\s+mangohud\s+%command%(?:\s+|$)/i;
+const MANGOHUD_COMMAND =
+  "MANGOHUD_CONFIG=alpha=0,background_alpha=0,read_cfg,autostart_log=1,log_interval=500,output_folder=$HOME/.local/share/panel-control/mangohud mangohud %command%";
 
 const vdfParser = new VdfParser();
 
@@ -245,6 +247,146 @@ export class ArchSteam {
     return null;
   }
 
+  public async setGameMonitoring(
+    game: SteamGame,
+    enabled: boolean
+  ): Promise<string | undefined> {
+    await this.ensureSteamIsNotRunning();
+
+    const data = await this.getGameLaunchOptionsData(game);
+    if (!data) {
+      throw new Error(`Unable to read Steam config for ${game.appId}`);
+    }
+
+    const currentOptions = data.optionsNode?.value ?? "";
+    const isEnabled = this.isGameMonitoringEnabledFromOptions(currentOptions);
+    const trailingOptions = this.stripMangohudPrefix(currentOptions);
+    const originalOptions = isEnabled ? trailingOptions : currentOptions;
+
+    let updatedOptions: string;
+    if (enabled) {
+      if (isEnabled) {
+        updatedOptions = currentOptions;
+      } else {
+        let trailing = trailingOptions.replace(/^%command%/, "").trimStart();
+        if (trailing.length === 0) {
+          updatedOptions = MANGOHUD_COMMAND;
+        } else {
+          updatedOptions = `${MANGOHUD_COMMAND} ${trailing}`;
+        }
+      }
+    } else {
+      updatedOptions = trailingOptions;
+    }
+
+    if (enabled) {
+      const home = process.env.HOME ?? "/home";
+      const logPath = `${home}/.local/share/panel-control/mangohud`;
+      try {
+        await fs.mkdir(logPath, { recursive: true });
+      } catch {
+        // ignore
+      }
+    }
+
+    let updatedContents: string;
+
+    if (
+      data.optionsNode &&
+      data.optionsNode.valueStart !== undefined &&
+      data.optionsNode.valueEnd !== undefined
+    ) {
+      updatedContents = vdfParser.replaceValue(
+        data.contents,
+        data.optionsNode,
+        updatedOptions
+      );
+    } else {
+      updatedContents = vdfParser.insertLaunchOptions(
+        data.contents,
+        data.root,
+        game.appId,
+        updatedOptions
+      );
+    }
+
+    const tempPath = `${data.configPath}.vdf.${process.pid}.tmp`;
+    await fs.writeFile(tempPath, updatedContents);
+    await fs.rename(tempPath, data.configPath);
+
+    return originalOptions.length > 0 ? originalOptions : undefined;
+  }
+
+  private async getGameLaunchOptionsData(game: SteamGame): Promise<{
+    contents: string;
+    root: VdfNode[];
+    optionsNode: VdfNode | undefined;
+    configPath: string;
+  } | null> {
+    const steamPaths = await this.getSteamPaths();
+    const configPath = await this.getSteamUserConfigPath(
+      steamPaths,
+      game.steamUserId
+    );
+    const contents = await readText(configPath);
+    if (!contents) return null;
+
+    const root = vdfParser.parse(contents);
+    const appPath = [
+      "UserLocalConfigStore",
+      "Software",
+      "Valve",
+      "Steam",
+      "apps",
+      game.appId,
+    ];
+    const appNode = vdfParser.findNode(root, appPath);
+    const optionsNode = appNode?.children?.find(
+      (child) => child.key.toLowerCase() === "launchoptions"
+    );
+    return { contents, root, optionsNode, configPath };
+  }
+
+  private async getGameLaunchOptions(game: SteamGame): Promise<string> {
+    const data = await this.getGameLaunchOptionsData(game);
+    return data?.optionsNode?.value ?? "";
+  }
+
+  private async ensureSteamIsNotRunning(): Promise<void> {
+    let entries: string[];
+    try {
+      entries = await fs.readdir("/proc");
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (!/^\d+$/.test(entry)) continue;
+      try {
+        const comm = await readText(`/proc/${entry}/comm`);
+        if (
+          comm &&
+          (comm.toLowerCase() === "steam" ||
+            comm.toLowerCase() === "steamwebhelper")
+        ) {
+          throw new Error(
+            "Fully quit Steam before changing per-game monitoring settings"
+          );
+        }
+      } catch {
+        // skip processes we can't read
+      }
+    }
+  }
+
+  private stripMangohudPrefix(options: string): string {
+    return options
+      .replace(
+        /^(?:MANGOHUD_CONFIG=\S+\s+)?mangohud\s+%command%(?:\s+|$)/i,
+        ""
+      )
+      .trimStart();
+  }
+
   public async readSteamAppId(
     processPath: string
   ): Promise<string | undefined> {
@@ -337,6 +479,18 @@ export class ArchSteam {
     return (
       parts.includes("autostart_log=1") &&
       parts.includes(PANEL_CONTROL_OUTPUT_FOLDER)
+    );
+  }
+
+  public async isGameMonitoringEnabled(game: SteamGame): Promise<boolean> {
+    const options = await this.getGameLaunchOptions(game);
+    return this.isGameMonitoringEnabledFromOptions(options);
+  }
+
+  public isGameMonitoringEnabledFromOptions(options: string): boolean {
+    return (
+      options.startsWith(MANGOHUD_COMMAND) ||
+      this.isPanelControlManagedCommand(options)
     );
   }
 

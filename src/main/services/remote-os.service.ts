@@ -71,19 +71,14 @@ export class RemoteOsService implements OsService {
   }
 
   public getMonitoringHelperStatus(): Promise<MonitoringHelperStatus> {
-    return this.request("/v1/monitoring-helper");
+    return this.archOsService.getMonitoringHelperStatus();
   }
 
   public async setGameMonitoring(
     game: SteamGame,
     enabled: boolean
   ): Promise<string | undefined> {
-    const originalOptions = await this.request<string | null>(
-      "/v1/game-monitoring",
-      "POST",
-      { game, enabled }
-    );
-    return originalOptions ?? undefined;
+    return this.archOsService.setGameMonitoring(game, enabled);
   }
 
   public getMemoryInfo(): Promise<MemoryInfo> {
