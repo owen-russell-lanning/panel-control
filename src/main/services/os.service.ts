@@ -5,6 +5,7 @@ import {
   DiskInfo,
   FullscreenApp,
   GpuInfo,
+  MemoryInfo,
   MonitoringHelperStatus,
   MusicTrack,
   SteamGame,
@@ -46,11 +47,6 @@ export interface OsService {
     id: string,
     volumePercent: number
   ): OsResult<void>;
-}
-
-export interface MemoryInfo {
-  usedBytes: number;
-  totalBytes: number;
 }
 
 export function createOsService(parentLogger: winston.Logger): OsService {

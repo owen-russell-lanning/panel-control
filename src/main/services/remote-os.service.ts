@@ -5,12 +5,13 @@ import {
   DiskInfo,
   FullscreenApp,
   GpuInfo,
+  MemoryInfo,
   MonitoringHelperStatus,
   MusicTrack,
   SteamGame,
   SteamGameInstall,
 } from "../../shared/types";
-import { MemoryInfo, OsService } from "./os.service";
+import { OsService } from "./os.service";
 import { ArchOsService } from "./os-services/arch-os-service/arch-os.service";
 
 export class RemoteOsService implements OsService {
@@ -82,7 +83,7 @@ export class RemoteOsService implements OsService {
   }
 
   public getMemoryInfo(): Promise<MemoryInfo> {
-    return this.request("/v1/memory");
+    return this.archOsService.getMemoryInfo();
   }
 
   public getProcessMemoryBytes(): Promise<number> {

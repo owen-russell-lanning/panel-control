@@ -6,6 +6,7 @@ export * from "./display-info";
 export * from "./cpu-info";
 export * from "./disk-info";
 export * from "./gpu-info";
+export * from "./memory-info";
 export * from "./fullscreen-app";
 export * from "./layout";
 export * from "./music-track";

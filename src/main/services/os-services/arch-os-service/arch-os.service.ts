@@ -1,24 +1,28 @@
 import type { CpuInfo } from "../../../../shared/types/cpu-info";
 import type { FullscreenApp, MonitoringHelperStatus, SteamGame } from "../../../../shared/types/fullscreen-app";
 import type { GpuInfo } from "../../../../shared/types/gpu-info";
+import type { MemoryInfo } from "../../../../shared/types/memory-info";
 import type { SteamGameInstall } from "../../../../shared/types/steam-game-install";
 import * as fs from "node:fs/promises";
 import * as winston from "winston";
 import { ArchCpu } from "./util/arch-cpu";
 import { ArchGame } from "./util/games/arch-game";
 import { ArchGpu } from "./util/arch-gpu";
+import { ArchMemory } from "./util/arch-memory";
 
 export class ArchOsService {
   public readonly logger: winston.Logger;
   private readonly cpu: ArchCpu;
   private readonly gpu: ArchGpu;
   private readonly game: ArchGame;
+  private readonly memory: ArchMemory;
 
   public constructor(logger?: winston.Logger) {
     this.logger = logger ?? winston.createLogger();
     this.cpu = new ArchCpu();
     this.gpu = new ArchGpu();
     this.game = new ArchGame();
+    this.memory = new ArchMemory();
   }
 
   public async getCpuInfo(): Promise<CpuInfo> {
@@ -38,6 +42,10 @@ export class ArchOsService {
     } catch {
       return undefined;
     }
+  }
+
+  public async getMemoryInfo(): Promise<MemoryInfo> {
+    return this.memory.getMemoryInfo();
   }
 
   public async getRunningGame(): Promise<FullscreenApp | null> {
