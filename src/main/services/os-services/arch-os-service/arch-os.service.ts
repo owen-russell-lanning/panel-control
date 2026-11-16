@@ -9,6 +9,7 @@ import { ArchCpu } from "./util/arch-cpu";
 import { ArchGame } from "./util/games/arch-game";
 import { ArchGpu } from "./util/arch-gpu";
 import { ArchMemory } from "./util/arch-memory";
+import { ArchThisApp } from "./util/arch-this-app";
 
 export class ArchOsService {
   public readonly logger: winston.Logger;
@@ -16,6 +17,7 @@ export class ArchOsService {
   private readonly gpu: ArchGpu;
   private readonly game: ArchGame;
   private readonly memory: ArchMemory;
+  private readonly thisApp: ArchThisApp;
 
   public constructor(logger?: winston.Logger) {
     this.logger = logger ?? winston.createLogger();
@@ -23,6 +25,7 @@ export class ArchOsService {
     this.gpu = new ArchGpu();
     this.game = new ArchGame();
     this.memory = new ArchMemory();
+    this.thisApp = new ArchThisApp();
   }
 
   public async getCpuInfo(): Promise<CpuInfo> {
@@ -46,6 +49,10 @@ export class ArchOsService {
 
   public async getMemoryInfo(): Promise<MemoryInfo> {
     return this.memory.getMemoryInfo();
+  }
+
+  public async getProcessMemoryBytes(): Promise<number> {
+    return this.thisApp.getProcessMemoryBytes();
   }
 
   public async getRunningGame(): Promise<FullscreenApp | null> {
