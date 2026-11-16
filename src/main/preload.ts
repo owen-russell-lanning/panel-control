@@ -1,0 +1,160 @@
+import { contextBridge, ipcRenderer } from "electron";
+import {
+  ApplicationSettings,
+  AppMetrics,
+  AudioApplication,
+  CurrentGame,
+  DiskInfo,
+  DisplayInfo,
+  GpuInfo,
+  InstalledSteamGame,
+  Layout,
+  MonitoringHelperStatus,
+  MusicTrack,
+  SteamGame,
+  SystemMetrics,
+} from "../shared/types";
+
+const api = {
+  platform: process.platform,
+  log: (level: string, ...args: unknown[]): void => {
+    void ipcRenderer.invoke("log", level, ...args);
+  },
+  versions: {
+    electron: process.versions.electron,
+    node: process.versions.node,
+    chrome: process.versions.chrome,
+  },
+  settings: {
+    get: (): Promise<ApplicationSettings> => ipcRenderer.invoke("settings:get"),
+    save: (settings: ApplicationSettings): Promise<ApplicationSettings> =>
+      ipcRenderer.invoke("settings:save", settings),
+  },
+  display: {
+    list: (): Promise<DisplayInfo[]> => ipcRenderer.invoke("display:list"),
+  },
+  window: {
+    collapse: (): Promise<void> => ipcRenderer.invoke("window:collapse"),
+  },
+  desktopBackground: {
+    get: (): Promise<string | null> =>
+      ipcRenderer.invoke("desktop-background:get"),
+  },
+  system: {
+    getDisks: (): Promise<DiskInfo[]> => ipcRenderer.invoke("system:disks"),
+    getGpus: (): Promise<GpuInfo[]> => ipcRenderer.invoke("system:gpus"),
+    getMetrics: (): Promise<SystemMetrics> =>
+      ipcRenderer.invoke("system:metrics:get"),
+    getMasterVolume: (): Promise<number> =>
+      ipcRenderer.invoke("system:volume:get"),
+    setMasterVolume: (volumePercent: number): Promise<number> =>
+      ipcRenderer.invoke("system:volume:set", volumePercent),
+    getAudioApplications: (): Promise<AudioApplication[]> =>
+      ipcRenderer.invoke("system:audio-applications:get"),
+    setAudioApplicationVolume: (
+      id: string,
+      volumePercent: number
+    ): Promise<void> =>
+      ipcRenderer.invoke(
+        "system:audio-application-volume:set",
+        id,
+        volumePercent
+      ),
+    onMetrics: (callback: (metrics: SystemMetrics) => void): (() => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, metrics: SystemMetrics) =>
+        callback(metrics);
+      ipcRenderer.on("system:metrics", listener);
+      return () => ipcRenderer.removeListener("system:metrics", listener);
+    },
+  },
+  app: {
+    getMetrics: (): Promise<AppMetrics> =>
+      ipcRenderer.invoke("app:metrics:get"),
+    onMetrics: (callback: (metrics: AppMetrics) => void): (() => void) => {
+      const listener = (
+        _event: Electron.IpcRendererEvent,
+        metrics: AppMetrics
+      ) => callback(metrics);
+      ipcRenderer.on("app:metrics", listener);
+      return () => ipcRenderer.removeListener("app:metrics", listener);
+    },
+  },
+  game: {
+    listSteamGames: (): Promise<InstalledSteamGame[]> =>
+      ipcRenderer.invoke("game:steam:list"),
+    getMonitoringHelperStatus: (): Promise<MonitoringHelperStatus> =>
+      ipcRenderer.invoke("game:monitoring-helper:get"),
+    setMonitoringEnabled: (
+      game: SteamGame,
+      enabled: boolean
+    ): Promise<InstalledSteamGame[]> =>
+      ipcRenderer.invoke("game:monitoring-enabled:set", game, enabled),
+    getCurrent: (): Promise<CurrentGame | null> =>
+      ipcRenderer.invoke("game:current:get"),
+    getBackgroundArtwork: (appId: string): Promise<string | undefined> =>
+      ipcRenderer.invoke("game:background-artwork:get", appId),
+    onCurrent: (callback: (game: CurrentGame | null) => void): (() => void) => {
+      const listener = (
+        _event: Electron.IpcRendererEvent,
+        game: CurrentGame | null
+      ) => callback(game);
+      ipcRenderer.on("game:current", listener);
+      return () => ipcRenderer.removeListener("game:current", listener);
+    },
+  },
+  music: {
+    getCurrent: (): Promise<MusicTrack | null> =>
+      ipcRenderer.invoke("music:current:get"),
+    sendCommand: (
+      command: "playPause" | "next" | "previous",
+      player?: string
+    ): Promise<void> => ipcRenderer.invoke("music:command", command, player),
+    onCurrent: (callback: (track: MusicTrack | null) => void): (() => void) => {
+      const listener = (
+        _event: Electron.IpcRendererEvent,
+        track: MusicTrack | null
+      ) => callback(track);
+      ipcRenderer.on("music:current", listener);
+      return () => ipcRenderer.removeListener("music:current", listener);
+    },
+  },
+  discordMic: {
+    getState: (): Promise<{ muted: boolean; deafened: boolean } | undefined> =>
+      ipcRenderer.invoke("discord-mic:state:get"),
+    getStatus: (): Promise<boolean> =>
+      ipcRenderer.invoke("discord-mic:status:get"),
+    getCurrentCall: (): Promise<
+      { channelName: string; participantCount?: number } | null | undefined
+    > => ipcRenderer.invoke("discord-mic:call:get"),
+    openAuthorizationDialog: (): Promise<void> =>
+      ipcRenderer.invoke("discord-mic:auth-window:open"),
+    toggle: (): Promise<boolean> => ipcRenderer.invoke("discord-mic:toggle"),
+    toggleDeafen: (): Promise<boolean> =>
+      ipcRenderer.invoke("discord-mic:deafen:toggle"),
+    disconnect: (): Promise<void> =>
+      ipcRenderer.invoke("discord-mic:disconnect"),
+  },
+  steam: {
+    getApiKey: (): Promise<string | null> =>
+      ipcRenderer.invoke("steam:api-key:get"),
+    setApiKey: (apiKey: string | null): Promise<string | null> =>
+      ipcRenderer.invoke("steam:api-key:set", apiKey),
+  },
+  poll: {
+    setActiveSegmentTypes: (types: string[]): Promise<void> =>
+      ipcRenderer.invoke("poll:active-segment-types", types),
+  },
+  layout: {
+    list: (): Promise<Layout[]> => ipcRenderer.invoke("layout:list"),
+    get: (id: string): Promise<Layout | undefined> =>
+      ipcRenderer.invoke("layout:get", id),
+    save: (layout: Layout): Promise<Layout> =>
+      ipcRenderer.invoke("layout:save", layout),
+    delete: (id: string): Promise<void> =>
+      ipcRenderer.invoke("layout:delete", id),
+  },
+};
+
+export type PanelApi = typeof api;
+
+contextBridge.exposeInMainWorld("panel", api);

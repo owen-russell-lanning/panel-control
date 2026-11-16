@@ -71,13 +71,24 @@ The Windows Rust host reports CPU/memory, fixed disks, Steam games, fullscreen a
 ## Project structure
 
 ```
-index.html        App window entry page
+index.html            App window entry page
 src/
-  main.ts         Electron main process
-  preload.ts      Preload script (exposes a small, typed API)
-  renderer.ts     Renderer entry point
-  global.d.ts     Type declarations for the preload API
-tsconfig.json     TypeScript configuration
+  main/               Electron main process & backend services
+    main.ts           Electron main entry point
+    preload.ts        Preload script (exposes typed API to renderer)
+    services/         Main process backend services (system, games, audio, etc.)
+  renderer/           React UI layer
+    renderer.tsx      Renderer bundle entry point
+    App.tsx           Root UI component
+    components/       Reusable UI components & dialogs
+    pages/            Top-level view pages
+    segments/         Dashboard segment definitions & widgets
+    store/            Redux Toolkit state slices & hooks
+  shared/             Shared modules used by both main & renderer
+    types/            TypeScript data models & interfaces
+    constants/        Application constants
+    utils/            Shared utility helpers
+tsconfig.json         TypeScript configuration
 ```
 
 ## Security defaults

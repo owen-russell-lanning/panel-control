@@ -10,7 +10,7 @@ const distDir = path.join(root, "dist");
 const srcDir = path.join(root, "src");
 
 const rendererOnlyPattern =
-  /^src\/(App\.tsx|renderer\.tsx|global\.d\.ts|styles\.css|components\/|pages\/|segments\/|store\/)/;
+  /^src\/renderer\//;
 
 let electron;
 let restarting = false;
@@ -71,8 +71,8 @@ function waitForMainBuild(attempts = 200) {
   return new Promise((resolve, reject) => {
     const check = () => {
       if (
-        existsSync(path.join(distDir, "main.js")) &&
-        existsSync(path.join(distDir, "preload.js"))
+        existsSync(path.join(distDir, "main", "main.js")) &&
+        existsSync(path.join(distDir, "main", "preload.js"))
       ) {
         resolve();
       } else if (attempts-- <= 0) {
@@ -89,7 +89,7 @@ process.on("SIGINT", () => shutdown());
 process.on("SIGTERM", () => shutdown());
 
 const context = await esbuild.context({
-  entryPoints: ["src/renderer.tsx"],
+  entryPoints: ["src/renderer/renderer.tsx"],
   bundle: true,
   outfile: "dist/renderer.bundle.js",
   platform: "browser",

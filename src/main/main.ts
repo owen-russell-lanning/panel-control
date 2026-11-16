@@ -1,0 +1,513 @@
+import { app, BrowserWindow, ipcMain, Menu, nativeImage, Tray } from "electron";
+import { watch } from "fs";
+import * as path from "path";
+import { ApplicationSettings, Layout, SteamGame } from "../shared/types";
+import { Services } from "./services";
+
+let services: Services | undefined;
+let tray: Tray | undefined;
+let mainWindow: BrowserWindow | undefined;
+let discordAuthWindow: BrowserWindow | undefined;
+let discordAuthWindowCompletion: Promise<void> | undefined;
+let resolveDiscordAuthWindowCompletion: (() => void) | undefined;
+
+const hasSingleInstanceLock = app.requestSingleInstanceLock();
+if (!hasSingleInstanceLock) {
+  app.quit();
+}
+
+app.on("second-instance", () => {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    return;
+  }
+  if (mainWindow.isMinimized()) {
+    mainWindow.restore();
+  }
+  mainWindow.show();
+});
+
+if (process.env.PANEL_DEV === "1") {
+  let reloadTimer: NodeJS.Timeout | undefined;
+  watch(path.join(__dirname, ".."), (_event, filename) => {
+    if (!filename?.startsWith("renderer.bundle.")) {
+      return;
+    }
+    clearTimeout(reloadTimer);
+    reloadTimer = setTimeout(() => {
+      for (const win of BrowserWindow.getAllWindows()) {
+        if (!win.isDestroyed()) {
+          win.webContents.reload();
+        }
+      }
+    }, 100);
+  });
+}
+
+export function getServices(): Services {
+  if (!services) {
+    throw new Error("Services have not been initialized yet");
+  }
+  return services;
+}
+
+function isSteamGame(value: unknown): value is SteamGame {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "appId" in value &&
+    typeof value.appId === "string" &&
+    /^\d+$/.test(value.appId) &&
+    "name" in value &&
+    typeof value.name === "string" &&
+    (!("steamUserId" in value) ||
+      value.steamUserId === undefined ||
+      (typeof value.steamUserId === "string" &&
+        /^\d+$/.test(value.steamUserId)))
+  );
+}
+
+function createWindow(): BrowserWindow {
+  const win = new BrowserWindow({
+    width: 1024,
+    height: 720,
+    show: false,
+    frame: false,
+    autoHideMenuBar: true,
+    focusable: true,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+
+  win.setMenu(null);
+
+  const devToolsEnabled = process.env.PANEL_DEV === "1" || process.argv.includes("--dev-tools");
+  win.once("ready-to-show", () => win.show());
+  if (devToolsEnabled) {
+    win.webContents.once("did-finish-load", () => {
+      win.webContents.openDevTools({ mode: "detach" });
+    });
+  }
+
+  void win.loadFile(path.join(__dirname, "..", "..", "index.html"));
+  return win;
+}
+
+function createTray(window: BrowserWindow): Tray {
+  const iconSvg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22"><rect x="1" y="1" width="20" height="20" rx="4" fill="#3584e4"/><path d="M5 6h12v2H5zm0 4h12v2H5zm0 4h8v2H5z" fill="#fff"/></svg>';
+  const icon = nativeImage.createFromDataURL(
+    `data:image/svg+xml;base64,${Buffer.from(iconSvg).toString("base64")}`
+  );
+  const appTray = new Tray(icon);
+  appTray.setToolTip("Panel Control");
+  appTray.setContextMenu(
+    Menu.buildFromTemplate([
+      {
+        label: "Show Panel Control",
+        click: () => window.show(),
+      },
+      { type: "separator" },
+      {
+        label: "Quit",
+        click: () => app.quit(),
+      },
+    ])
+  );
+  appTray.on("click", () => window.show());
+  return appTray;
+}
+
+app.whenReady().then(async () => {
+  ipcMain.handle("settings:get", () => {
+    return getServices().settings.getSettings();
+  });
+
+  ipcMain.handle(
+    "settings:save",
+    (event, settings: ApplicationSettings) => {
+      const services = getServices();
+      const previous = services.settings.getSettings();
+      services.settings.saveSettings({
+        ...settings,
+        gameMonitoringEnabledAppIds: previous.gameMonitoringEnabledAppIds,
+        gameLaunchOptionsBackups: previous.gameLaunchOptionsBackups,
+      });
+
+      if (
+        settings.displayId !== undefined &&
+        settings.displayId !== previous.displayId
+      ) {
+        const win = BrowserWindow.fromWebContents(event.sender);
+        services.display.switchToDisplay(settings.displayId, win ?? undefined);
+      }
+
+      if (settings.systemInfoPollSeconds !== previous.systemInfoPollSeconds) {
+        services.pollRegistry.reload();
+      }
+
+      return services.settings.getSettings();
+    }
+  );
+
+  ipcMain.handle("steam:api-key:get", () => {
+    return getServices().settings.getSettings().steamApiKey ?? null;
+  });
+
+  ipcMain.handle("steam:api-key:set", (_event, apiKey: unknown) => {
+    if (apiKey !== null && apiKey !== undefined && typeof apiKey !== "string") {
+      throw new TypeError("Invalid Steam API key");
+    }
+    const services = getServices();
+    const previous = services.settings.getSettings();
+    services.settings.saveSettings({
+      ...previous,
+      steamApiKey: apiKey ?? undefined,
+    });
+    return services.settings.getSettings().steamApiKey ?? null;
+  });
+
+  ipcMain.handle("display:list", () => {
+    return getServices().display.getDisplays();
+  });
+
+  ipcMain.handle("window:collapse", (event) => {
+    const senderWindow = BrowserWindow.fromWebContents(event.sender);
+    if (!senderWindow) {
+      return;
+    }
+    senderWindow.hide();
+  });
+
+  ipcMain.handle("discord-mic:auth-window:open", async (event) => {
+    const parent = BrowserWindow.fromWebContents(event.sender);
+    if (!parent || parent.isDestroyed()) {
+      throw new Error("Unable to open Discord authorization dialog");
+    }
+    if (discordAuthWindow && !discordAuthWindow.isDestroyed()) {
+      discordAuthWindow.focus();
+      await discordAuthWindowCompletion;
+      return;
+    }
+
+    const authWindow = new BrowserWindow({
+      width: 460,
+      height: 420,
+      parent,
+      modal: true,
+      show: false,
+      focusable: true,
+      resizable: false,
+      minimizable: false,
+      maximizable: false,
+      autoHideMenuBar: true,
+      title: "Connect Discord",
+      webPreferences: {
+        preload: path.join(__dirname, "discord-auth-preload.js"),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+      },
+    });
+    discordAuthWindow = authWindow;
+    discordAuthWindowCompletion = new Promise<void>((resolve) => {
+      resolveDiscordAuthWindowCompletion = resolve;
+    });
+    authWindow.setMenu(null);
+    authWindow.once("ready-to-show", () => authWindow.show());
+    authWindow.on("closed", () => {
+      if (discordAuthWindow === authWindow) {
+        discordAuthWindow = undefined;
+        discordAuthWindowCompletion = undefined;
+      }
+      resolveDiscordAuthWindowCompletion?.();
+      resolveDiscordAuthWindowCompletion = undefined;
+    });
+    const authPage = `<!doctype html>
+      <html lang="en">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Connect Discord</title>
+        <style>
+          :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+          body { margin: 0; padding: 28px; background: #0e0e12; color: #e6edf3; }
+          h1 { margin: 0 0 16px; font-size: 1.35rem; }
+          p { color: #aab3bd; line-height: 1.5; }
+          label { display: block; margin: 20px 0 8px; }
+          input { box-sizing: border-box; width: 100%; padding: 12px; border: 1px solid #444; border-radius: 6px; background: #17171c; color: inherit; font: inherit; user-select: text; }
+          .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+          button { padding: 10px 16px; border: 0; border-radius: 6px; color: inherit; font: inherit; cursor: pointer; }
+          button[type=submit] { background: #3584e4; }
+          button[type=button] { background: #303038; }
+          button:disabled { opacity: .6; cursor: wait; }
+          #error { color: #ff7b72; }
+        </style>
+      </head>
+      <body>
+        <h1>Connect Discord</h1>
+        <p>Enter your Discord application client secret. It is stored encrypted on this device and used only for Discord authorization.</p>
+        <p>If your app is not approved for RPC, add your Discord account as a tester in the Developer Portal.</p>
+        <p>In the Developer Portal, add this OAuth2 redirect URL exactly: <code>http://127.0.0.1</code></p>
+        <form id="form">
+          <label for="secret">Application client secret</label>
+          <input id="secret" type="password" autocomplete="off" required autofocus>
+          <p id="error" role="alert"></p>
+          <div class="actions">
+            <button type="button" id="cancel">Cancel</button>
+            <button type="submit" id="submit">Authorize</button>
+          </div>
+        </form>
+        <script>
+          const form = document.getElementById("form");
+          const input = document.getElementById("secret");
+          const submit = document.getElementById("submit");
+          const error = document.getElementById("error");
+          document.getElementById("cancel").addEventListener("click", () => window.discordAuth.close());
+          form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            submit.disabled = true;
+            submit.textContent = "Waiting for Discord...";
+            error.textContent = "";
+            try {
+              await window.discordAuth.authorize(input.value);
+              window.discordAuth.close();
+            } catch (reason) {
+              error.textContent = reason instanceof Error ? reason.message : String(reason);
+              submit.disabled = false;
+              submit.textContent = "Retry";
+            }
+          });
+          window.addEventListener("DOMContentLoaded", () => input.focus());
+        </script>
+      </body>
+      </html>`;
+    try {
+      await authWindow.loadURL(
+        `data:text/html;charset=utf-8,${encodeURIComponent(authPage)}`
+      );
+    } catch (error) {
+      if (!authWindow.isDestroyed()) {
+        authWindow.close();
+      }
+      throw error;
+    }
+    await discordAuthWindowCompletion;
+  });
+
+  ipcMain.handle("desktop-background:get", () => {
+    return getServices().desktopBackground.getDataUrl();
+  });
+
+  ipcMain.handle("system:disks", () => {
+    return getServices().systemMetrics.getDiskUsages();
+  });
+
+  ipcMain.handle("system:gpus", () => {
+    return getServices().systemMetrics.getGpus();
+  });
+
+  ipcMain.handle("system:metrics:get", () => {
+    return getServices().systemMetrics.getSystemMetrics();
+  });
+
+  ipcMain.handle("system:volume:get", () => {
+    return getServices().os.getMasterVolume();
+  });
+
+  ipcMain.handle("system:volume:set", (_event, volumePercent: unknown) => {
+    if (
+      typeof volumePercent !== "number" ||
+      !Number.isFinite(volumePercent) ||
+      volumePercent < 0 ||
+      volumePercent > 100
+    ) {
+      throw new TypeError("Volume must be between 0 and 100");
+    }
+    return getServices().os.setMasterVolume(volumePercent);
+  });
+
+  ipcMain.handle("system:audio-applications:get", () => {
+    return getServices().os.getAudioApplications();
+  });
+
+  ipcMain.handle(
+    "system:audio-application-volume:set",
+    (_event, id: unknown, volumePercent: unknown) => {
+      if (
+        typeof id !== "string" ||
+        !/^(?:pid:\d+|sinks:\d+(?:,\d+)*)$/.test(id) ||
+        typeof volumePercent !== "number" ||
+        !Number.isFinite(volumePercent) ||
+        volumePercent < 0 ||
+        volumePercent > 100
+      ) {
+        throw new TypeError("Invalid application volume request");
+      }
+      getServices().os.setAudioApplicationVolume(id, volumePercent);
+    }
+  );
+
+  ipcMain.handle("app:metrics:get", () => {
+    return getServices().selfMetrics.getSelfMetrics();
+  });
+
+  ipcMain.handle("game:current:get", () => {
+    return getServices().game.getCurrentGame();
+  });
+
+  ipcMain.handle("game:background-artwork:get", (_event, appId: unknown) => {
+    if (typeof appId !== "string" || !/^\d+$/.test(appId)) {
+      throw new TypeError("Invalid game AppID");
+    }
+    return getServices().game.getGameBackgroundArtwork(appId);
+  });
+
+  ipcMain.handle("music:current:get", () => {
+    return getServices().music.getCurrentTrack();
+  });
+
+  ipcMain.handle(
+    "music:command",
+    (_event, command: "playPause" | "next" | "previous", player?: string) => {
+      getServices().music.sendCommand(command, player);
+    }
+  );
+
+  ipcMain.handle("log", (_event, level: string, ...args: unknown[]) => {
+    const timestamp = new Date().toISOString();
+    const prefix = `[PanelControl ${timestamp}]`;
+    if (level === "error") {
+      console.error(prefix, ...args);
+    } else if (level === "warn") {
+      console.warn(prefix, ...args);
+    } else {
+      console.log(prefix, ...args);
+    }
+  });
+
+  ipcMain.handle("discord-mic:state:get", () => {
+    return getServices().discordMic.getVoiceState();
+  });
+
+  ipcMain.handle("discord-mic:status:get", () => {
+    return getServices().discordMic.getIntegrationStatus();
+  });
+
+  ipcMain.handle("discord-mic:call:get", () => {
+    return getServices().discordMic.getCurrentCall();
+  });
+
+  ipcMain.handle("discord-mic:authorize", (event, clientSecret: unknown) => {
+    if (
+      !discordAuthWindow ||
+      discordAuthWindow.isDestroyed() ||
+      event.sender !== discordAuthWindow.webContents
+    ) {
+      throw new Error("Discord authorization must use the native dialog");
+    }
+    if (typeof clientSecret !== "string" || clientSecret.length > 256) {
+      throw new TypeError("Invalid Discord application client secret");
+    }
+    return getServices().discordMic.authorize(clientSecret);
+  });
+
+  ipcMain.on("discord-mic:auth-window:close", (event) => {
+    if (
+      discordAuthWindow &&
+      !discordAuthWindow.isDestroyed() &&
+      event.sender === discordAuthWindow.webContents
+    ) {
+      discordAuthWindow.close();
+    }
+  });
+
+  ipcMain.handle("discord-mic:disconnect", () => {
+    getServices().discordMic.disconnect();
+  });
+
+  ipcMain.handle("discord-mic:toggle", () => {
+    return getServices().discordMic.toggleMicrophone();
+  });
+
+  ipcMain.handle("discord-mic:deafen:toggle", () => {
+    return getServices().discordMic.toggleDeafen();
+  });
+
+  ipcMain.handle("game:steam:list", () => {
+    const services = getServices();
+    const apiKey = services.settings.getSettings().steamApiKey ?? null;
+    services.logger.info(
+      `Fetching Steam game installs ${apiKey ? "with API key" : "without API key"}`
+    );
+    return services.game.listInstalledSteamGames();
+  });
+
+  ipcMain.handle("game:monitoring-helper:get", () => {
+    return getServices().os.getMonitoringHelperStatus();
+  });
+
+  ipcMain.handle(
+    "game:monitoring-enabled:set",
+    (_event, game: unknown, enabled: unknown) => {
+      if (!isSteamGame(game) || typeof enabled !== "boolean") {
+        throw new TypeError("Invalid game monitoring setting");
+      }
+      return getServices().game.setGameMonitoringEnabled(game, enabled);
+    }
+  );
+
+  ipcMain.handle("poll:active-segment-types", (_event, types: string[]) => {
+    getServices().pollRegistry.setSegmentNeeds(types);
+  });
+
+  ipcMain.handle("layout:list", () => {
+    return getServices().layouts.getLayouts();
+  });
+
+  ipcMain.handle("layout:get", (_event, id: string) => {
+    return getServices().layouts.getLayout(id);
+  });
+
+  ipcMain.handle("layout:save", (_event, layout: Layout) => {
+    return getServices().layouts.saveLayout(layout);
+  });
+
+  ipcMain.handle("layout:delete", (_event, id: string) => {
+    getServices().layouts.deleteLayout(id);
+  });
+
+  const window = createWindow();
+  mainWindow = window;
+  if (process.platform === "linux") {
+    tray = createTray(window);
+  }
+  services = new Services();
+  window.on("hide", () => services?.pollRegistry.setPaused(true));
+  window.on("minimize", () => services?.pollRegistry.setPaused(true));
+  window.on("show", () => services?.pollRegistry.setPaused(false));
+  window.on("restore", () => services?.pollRegistry.setPaused(false));
+  await services.init();
+
+  app.on("activate", () => {
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createWindow();
+    }
+  });
+});
+
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") {
+    app.quit();
+  }
+});
+
+app.on("before-quit", () => {
+  tray?.destroy();
+  tray = undefined;
+  services?.game.stop();
+  services?.discordMic.stop();
+});
