@@ -1,7 +1,13 @@
 import type { FullscreenApp } from "../../../../../../shared/types/fullscreen-app";
+import type { SteamGame } from "../../../../../../shared/types/fullscreen-app";
 import type { SteamGameInstall } from "../../../../../../shared/types/steam-game-install";
 import * as fs from "node:fs/promises";
 import { readText } from "../../../../../../shared/utils/fs.util";
+import {
+  extractAppIdFromFilename,
+  parseInstallDirectoryFromPath,
+} from "../../../util/steam.util";
+import { VdfParser } from "../../../util/vdf-parser";
 
 const STEAM_APP_ID_PREFIXES = [
   "STEAM_COMPAT_APP_ID=",
@@ -18,6 +24,12 @@ const STEAM_PATH_SUFFIXES = [
   ".steam/steam",
   ".var/app/com.valvesoftware.Steam/.local/share/Steam",
 ];
+
+const PANEL_CONTROL_OUTPUT_FOLDER =
+  "output_folder=$HOME/.local/share/panel-control/mangohud";
+const MANGO_HUD_CONFIG_REGEX = /^MANGOHUD_CONFIG=(\S+)\s+mangohud\s+%command%(?:\s+|$)/i;
+
+const vdfParser = new VdfParser();
 
 export class ArchSteam {
   public async getSteamGameInstalls(): Promise<SteamGameInstall[]> {
@@ -46,7 +58,7 @@ export class ArchSteam {
           for (const match of libraryFoldersText.matchAll(
             LIBRARY_PATH_REGEX
           )) {
-            libraryFolders.push(this.decodeVdfValue(match[1]));
+            libraryFolders.push(vdfParser.decodeValue(match[1]));
           }
         }
         libraryFolders.push(steamApps);
@@ -65,7 +77,7 @@ export class ArchSteam {
 
             const appIdStr =
               this.getVdfValue(contents, "appid") ??
-              this.extractAppIdFromFilename(filename);
+              extractAppIdFromFilename(filename);
             if (!appIdStr) continue;
 
             const name = this.getVdfValue(contents, "name") ?? "";
@@ -74,7 +86,7 @@ export class ArchSteam {
             if (this.isSteamRuntime(name)) continue;
 
             const installDirName =
-              this.parseInstallDirectoryFromPath(installDirectory);
+              parseInstallDirectoryFromPath(installDirectory);
             if (!installDirName) continue;
 
             const installPath = `${library}/common/${installDirName}`;
@@ -118,6 +130,41 @@ export class ArchSteam {
     }
 
     return installs;
+  }
+
+  public async getGamesWithMonitoringInstalled(
+    games: SteamGame[]
+  ): Promise<SteamGame[]> {
+    const steamPaths = await this.getSteamPaths();
+    const monitored: SteamGame[] = [];
+
+    for (const game of games) {
+      try {
+        const configPath = await this.getSteamUserConfigPath(
+          steamPaths,
+          game.steamUserId
+        );
+        const contents = await readText(configPath);
+        if (!contents) continue;
+        const root = vdfParser.parse(contents);
+        const launchOptions = vdfParser.findValue(root, [
+          "UserLocalConfigStore",
+          "Software",
+          "Valve",
+          "Steam",
+          "apps",
+          game.appId,
+          "LaunchOptions",
+        ]);
+        if (launchOptions && this.isPanelControlManagedCommand(launchOptions)) {
+          monitored.push(game);
+        }
+      } catch {
+        // skip games we can't inspect
+      }
+    }
+
+    return monitored;
   }
 
   public async getRunningGame(): Promise<FullscreenApp | null> {
@@ -218,6 +265,52 @@ export class ArchSteam {
     return undefined;
   }
 
+  public async getSteamPaths(): Promise<string[]> {
+    const home = process.env.HOME ?? "/home";
+    const steamPaths: string[] = [];
+    if (process.env.STEAM_DIR) {
+      steamPaths.push(process.env.STEAM_DIR);
+    }
+    for (const suffix of STEAM_PATH_SUFFIXES) {
+      steamPaths.push(`${home}/${suffix}`);
+    }
+    return steamPaths;
+  }
+
+  public async getSteamUserConfigPath(
+    steamPaths: string[],
+    steamUserId?: string
+  ): Promise<string> {
+    const candidates: { mtime: number; path: string }[] = [];
+
+    for (const steamPath of steamPaths) {
+      const userDataPath = `${steamPath}/userdata`;
+      let entries: string[];
+      try {
+        entries = await fs.readdir(userDataPath);
+      } catch {
+        continue;
+      }
+      for (const userId of entries) {
+        if (!/^\d+$/.test(userId)) continue;
+        if (steamUserId !== undefined && userId !== steamUserId) continue;
+        const configPath = `${userDataPath}/${userId}/config/localconfig.vdf`;
+        try {
+          const stat = await fs.stat(configPath);
+          candidates.push({ mtime: stat.mtimeMs, path: configPath });
+        } catch {
+          // skip missing config
+        }
+      }
+    }
+
+    candidates.sort((a, b) => b.mtime - a.mtime);
+    if (candidates.length === 0) {
+      throw new Error("Could not find a Steam user localconfig.vdf file");
+    }
+    return candidates[0].path;
+  }
+
   private async getSteamUserIds(steamPaths: string[]): Promise<string[]> {
     const userIds = new Set<string>();
     for (const steamPath of steamPaths) {
@@ -236,6 +329,17 @@ export class ArchSteam {
     return Array.from(userIds);
   }
 
+  private isPanelControlManagedCommand(options: string): boolean {
+    const match = MANGO_HUD_CONFIG_REGEX.exec(options);
+    if (!match) return false;
+    const config = match[1];
+    const parts = config.split(",");
+    return (
+      parts.includes("autostart_log=1") &&
+      parts.includes(PANEL_CONTROL_OUTPUT_FOLDER)
+    );
+  }
+
   private getVdfValue(contents: string, key: string): string | undefined {
     const regex = new RegExp(
       `"${key}"\\s+"((?:\\\\.|[^"])*)*"`,
@@ -243,26 +347,7 @@ export class ArchSteam {
     );
     const match = regex.exec(contents);
     if (!match) return undefined;
-    return this.decodeVdfValue(match[1]);
-  }
-
-  private decodeVdfValue(value: string): string {
-    return value.replace(/\\"/g, '"').replace(/\\\\/g, "\\");
-  }
-
-  private extractAppIdFromFilename(filename: string): string | undefined {
-    const match = /^appmanifest_(\d+)\.acf$/i.exec(filename);
-    return match ? match[1] : undefined;
-  }
-
-  private parseInstallDirectoryFromPath(
-    installDirectory: string
-  ): string | undefined {
-    const parts = installDirectory.split("/");
-    if (parts.length === 2 && parts[1].startsWith("SteamAppId_")) {
-      return parts[1];
-    }
-    return installDirectory || undefined;
+    return vdfParser.decodeValue(match[1]);
   }
 
   private isSteamRuntime(name: string): boolean {

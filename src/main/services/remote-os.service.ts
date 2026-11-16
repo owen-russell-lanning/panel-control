@@ -67,7 +67,7 @@ export class RemoteOsService implements OsService {
   public getGamesWithMonitoringInstalled(
     games: SteamGame[]
   ): Promise<SteamGame[]> {
-    return this.request("/v1/games/monitoring-installed", "POST", { games });
+    return this.archOsService.getGamesWithMonitoringInstalled(games);
   }
 
   public getMonitoringHelperStatus(): Promise<MonitoringHelperStatus> {

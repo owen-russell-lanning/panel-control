@@ -1,5 +1,5 @@
 import type { CpuInfo } from "../../../../shared/types/cpu-info";
-import type { FullscreenApp } from "../../../../shared/types/fullscreen-app";
+import type { FullscreenApp, SteamGame } from "../../../../shared/types/fullscreen-app";
 import type { GpuInfo } from "../../../../shared/types/gpu-info";
 import type { SteamGameInstall } from "../../../../shared/types/steam-game-install";
 import * as fs from "node:fs/promises";
@@ -46,5 +46,11 @@ export class ArchOsService {
 
   public async getSteamGameInstalls(): Promise<SteamGameInstall[]> {
     return this.game.getSteamGameInstalls();
+  }
+
+  public async getGamesWithMonitoringInstalled(
+    games: SteamGame[]
+  ): Promise<SteamGame[]> {
+    return this.game.getGamesWithMonitoringInstalled(games);
   }
 }
