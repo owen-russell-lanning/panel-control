@@ -100,7 +100,7 @@ function NowPlayingControls({
     if (command === "playPause") {
       dispatch(togglePlaybackStatusOptimistic());
     }
-    void window.panel?.music.sendCommand(command);
+    void window.panel?.music.sendCommand(command, track?.player);
   };
 
   const player = track?.player && (
