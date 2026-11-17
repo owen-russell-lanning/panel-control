@@ -39,7 +39,6 @@ export function DiskUsageWidget(): React.JSX.Element {
   const { disk, displayDisk, diskId, usage, displayText } =
     useDiskUsageMetrics();
   const isNetworkDisk = disk?.id.startsWith("network:") ?? false;
-
   return (
     <div className="disk-usage-widget">
       <div className="disk-usage-heading">

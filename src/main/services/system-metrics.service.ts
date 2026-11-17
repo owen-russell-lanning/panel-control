@@ -52,6 +52,7 @@ export class SystemMetricsService {
   public async getDiskUsages(): Promise<DiskInfo[]> {
     try {
       this.diskUsages = await this.osService.getDisks();
+
       this.hasLoadedDiskUsages = true;
     } catch (error) {
       this.logger.warn(`Failed to refresh disk usages: ${error}`);

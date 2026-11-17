@@ -91,7 +91,7 @@ export class RemoteOsService implements OsService {
   }
 
   public getDisks(): Promise<DiskInfo[]> {
-    return this.request("/v1/disks");
+    return this.archOsService.getDisks();
   }
 
   public getCurrentMusicTrack(): Promise<MusicTrack | null> {
