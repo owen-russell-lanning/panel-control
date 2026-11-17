@@ -468,7 +468,7 @@ export function DashboardPage(): React.JSX.Element {
 
   const dispatchGoBack = (): void => {
     const currentTrack = trackRef.current;
-    if (currentTrack?.playbackStatus === "Playing" && currentTrack.artUrl) {
+    if (currentTrack?.artUrl) {
       const sourceImage = document.querySelector<HTMLImageElement>(
         ".now-playing-controls-artwork-background [data-music-artwork-target]"
       );

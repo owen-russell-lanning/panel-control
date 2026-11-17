@@ -61,7 +61,7 @@ export function GoToLayoutCurrentStatusRenderer(): React.JSX.Element {
         if (isEditing || !segment || !layout) {
           return;
         }
-        if (!game && track?.playbackStatus === "Playing" && track.artUrl) {
+        if (!game && track?.artUrl) {
           const sourceImage = event.currentTarget.querySelector<HTMLImageElement>(
             "[data-music-artwork-source]"
           );
@@ -90,7 +90,7 @@ export function GoToLayoutCurrentStatusRenderer(): React.JSX.Element {
         <img
           className="layout-now-playing-art"
           src={artworkUrl}
-          data-music-artwork-source={!game && track?.playbackStatus === "Playing" ? "" : undefined}
+          data-music-artwork-source={!game ? "" : undefined}
           alt=""
           aria-hidden="true"
           onError={() => setFailedArtworkUrl(artworkUrl ?? null)}

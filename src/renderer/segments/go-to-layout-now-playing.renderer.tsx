@@ -44,7 +44,7 @@ export function GoToLayoutNowPlayingRenderer(): React.JSX.Element {
         if (isEditing || !segment || !layout) {
           return;
         }
-        if (track?.playbackStatus === "Playing" && artworkUrl) {
+        if (artworkUrl) {
           const sourceImage = event.currentTarget.querySelector<HTMLImageElement>(
             "[data-music-artwork-source]"
           );

@@ -46,7 +46,7 @@ export function GoToLayoutCurrentGameRenderer(): React.JSX.Element {
         if (isEditing || !segment || !layout) {
           return;
         }
-        if (track?.playbackStatus === "Playing" && track.artUrl) {
+        if (track?.artUrl) {
           const sourceImage = document.querySelector<HTMLImageElement>(
             ".now-playing-controls-artwork-background [data-music-artwork-target]"
           );
