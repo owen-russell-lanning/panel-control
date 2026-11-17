@@ -14,8 +14,6 @@ export function VolumeMixerPage(): React.JSX.Element {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string>();
   const adjustingIds = useRef(new Set<string>());
-  const pendingVolumes = useRef(new Map<string, number>());
-  const debounceTimers = useRef(new Map<string, number>());
 
   useEffect(() => {
     if (!window.panel) {
@@ -54,9 +52,6 @@ export function VolumeMixerPage(): React.JSX.Element {
     return () => {
       active = false;
       window.clearInterval(interval);
-      for (const timer of debounceTimers.current.values()) {
-        window.clearTimeout(timer);
-      }
     };
   }, []);
 
@@ -79,41 +74,16 @@ export function VolumeMixerPage(): React.JSX.Element {
     application: AudioApplication,
     volumePercent: number
   ) => {
-    pendingVolumes.current.set(application.id, volumePercent);
     setApplications((current) =>
       current.map((item) =>
         item.id === application.id ? { ...item, volume: volumePercent } : item
       )
     );
-    const previousTimer = debounceTimers.current.get(application.id);
-    if (previousTimer !== undefined) {
-      window.clearTimeout(previousTimer);
-    }
-    debounceTimers.current.set(
-      application.id,
-      window.setTimeout(() => {
-        const pending = pendingVolumes.current.get(application.id);
-        if (pending !== undefined) {
-          void applyApplicationVolume(application.id, pending);
-          pendingVolumes.current.delete(application.id);
-        }
-        debounceTimers.current.delete(application.id);
-      }, 120)
-    );
+    void applyApplicationVolume(application.id, volumePercent);
   };
 
   const finishApplicationAdjustment = (applicationId: string) => {
     adjustingIds.current.delete(applicationId);
-    const timer = debounceTimers.current.get(applicationId);
-    if (timer !== undefined) {
-      window.clearTimeout(timer);
-      debounceTimers.current.delete(applicationId);
-    }
-    const pending = pendingVolumes.current.get(applicationId);
-    if (pending !== undefined) {
-      pendingVolumes.current.delete(applicationId);
-      void applyApplicationVolume(applicationId, pending);
-    }
   };
 
   return (

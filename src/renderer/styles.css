@@ -2581,9 +2581,10 @@ body {
 
 .volume-mixer-channel-fill {
   position: absolute;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   left: 0;
+  bottom: 0;
   background: var(--theme-highlight-color, var(--bs-primary, #0d6efd));
   transition: height 120ms ease;
 }

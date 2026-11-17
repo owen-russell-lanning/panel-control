@@ -17,7 +17,6 @@ export function useMasterVolume(): {
   const activeWrites = useRef(0);
   const writeQueue = useRef(Promise.resolve());
   const pendingValue = useRef<number | undefined>(undefined);
-  const debounceTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     if (!window.panel) {
@@ -50,7 +49,6 @@ export function useMasterVolume(): {
     return () => {
       active = false;
       window.clearInterval(interval);
-      window.clearTimeout(debounceTimer.current);
       // StrictMode replays effects; leaving this set would make the replayed
       // effect skip its initial fetch and wait for the 2s interval.
       if (activeWrites.current === 0) {
@@ -91,24 +89,14 @@ export function useMasterVolume(): {
     pendingValue.current = value;
     setVolume(value);
     setErrorMessage(undefined);
-    window.clearTimeout(debounceTimer.current);
-    debounceTimer.current = window.setTimeout(() => {
-      if (pendingValue.current !== undefined) {
-        void applyVolume(pendingValue.current, false);
-        pendingValue.current = undefined;
-      }
-    }, 140);
+    void applyVolume(value, false);
   };
 
   const commitPendingValue = () => {
-    if (pendingValue.current === undefined) {
-      isAdjusting.current = false;
-      return;
+    if (pendingValue.current !== undefined) {
+      pendingValue.current = undefined;
     }
-    window.clearTimeout(debounceTimer.current);
-    const value = pendingValue.current;
-    pendingValue.current = undefined;
-    void applyVolume(value, true);
+    isAdjusting.current = false;
   };
 
   return {
