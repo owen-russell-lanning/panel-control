@@ -10,9 +10,10 @@ export class SelfMetricsService {
   ) {}
 
   public async getSelfMetrics(): Promise<AppMetrics> {
+    const metrics = app.getAppMetrics();
     let cpuUsage = 0;
     let memoryBytes = 0;
-    for (const processMetric of app.getAppMetrics()) {
+    for (const processMetric of metrics) {
       cpuUsage += processMetric.cpu.percentCPUUsage;
       memoryBytes += processMetric.memory.workingSetSize * 1024;
     }
