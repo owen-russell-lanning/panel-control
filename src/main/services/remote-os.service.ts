@@ -107,11 +107,11 @@ export class RemoteOsService implements OsService {
   }
 
   public getMasterVolume(): Promise<number> {
-    return this.request("/v1/volume/master");
+    return this.archOsService.getMasterVolume();
   }
 
   public setMasterVolume(volumePercent: number): Promise<number> {
-    return this.request("/v1/volume/master", "PUT", { volumePercent });
+    return this.archOsService.setMasterVolume(volumePercent);
   }
 
   public getAudioApplications(): Promise<AudioApplication[]> {

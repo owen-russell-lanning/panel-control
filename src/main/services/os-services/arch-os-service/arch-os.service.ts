@@ -7,6 +7,7 @@ import type { MemoryInfo } from "../../../../shared/types/memory-info";
 import type { SteamGameInstall } from "../../../../shared/types/steam-game-install";
 import * as fs from "node:fs/promises";
 import * as winston from "winston";
+import { ArchAudio } from "./util/arch-audio";
 import { ArchCpu } from "./util/arch-cpu";
 import { ArchDisks } from "./util/arch-disks";
 import { ArchGame } from "./util/games/arch-game";
@@ -23,6 +24,7 @@ export class ArchOsService {
   private readonly game: ArchGame;
   private readonly memory: ArchMemory;
   private readonly music: ArchMusic;
+  private readonly audio: ArchAudio;
   private readonly thisApp: ArchThisApp;
 
   public constructor(logger?: winston.Logger) {
@@ -33,6 +35,7 @@ export class ArchOsService {
     this.game = new ArchGame();
     this.memory = new ArchMemory();
     this.music = new ArchMusic();
+    this.audio = new ArchAudio();
     this.thisApp = new ArchThisApp();
   }
 
@@ -101,5 +104,13 @@ export class ArchOsService {
     player?: string
   ): Promise<void> {
     return this.music.sendMusicCommand(command, player);
+  }
+
+  public async getMasterVolume(): Promise<number> {
+    return this.audio.getMasterVolume();
+  }
+
+  public async setMasterVolume(volumePercent: number): Promise<number> {
+    return this.audio.setMasterVolume(volumePercent);
   }
 }
