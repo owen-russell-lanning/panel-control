@@ -7,6 +7,7 @@ import {
   GpuInfo,
   MemoryInfo,
   MonitoringHelperStatus,
+  MusicCommand,
   MusicTrack,
   SteamGame,
   SteamGameInstall,
@@ -95,14 +96,14 @@ export class RemoteOsService implements OsService {
   }
 
   public getCurrentMusicTrack(): Promise<MusicTrack | null> {
-    return this.request("/v1/music/current");
+    return this.archOsService.getCurrentMusicTrack();
   }
 
   public sendMusicCommand(
-    command: "playPause" | "next" | "previous",
+    command: MusicCommand,
     player?: string
   ): Promise<void> {
-    return this.request("/v1/music/command", "POST", { command, player });
+    return this.archOsService.sendMusicCommand(command, player);
   }
 
   public getMasterVolume(): Promise<number> {

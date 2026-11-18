@@ -10,6 +10,7 @@ import {
   InstalledSteamGame,
   Layout,
   MonitoringHelperStatus,
+  MusicCommand,
   MusicTrack,
   SteamGame,
   SystemMetrics,
@@ -106,7 +107,7 @@ const api = {
     getCurrent: (): Promise<MusicTrack | null> =>
       ipcRenderer.invoke("music:current:get"),
     sendCommand: (
-      command: "playPause" | "next" | "previous",
+      command: MusicCommand,
       player?: string
     ): Promise<void> => ipcRenderer.invoke("music:command", command, player),
     onCurrent: (callback: (track: MusicTrack | null) => void): (() => void) => {

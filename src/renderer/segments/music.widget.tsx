@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { MusicNoteBeamed, PauseFill, PlayFill } from "react-bootstrap-icons";
 import { useAppSelector, useAppDispatch } from "../store/hooks";
-import type { MusicTrack } from "../../shared/types";
+import { MusicTrack, PlaybackStatus } from "../../shared/types";
 import { setCurrentTrack } from "../store";
 
 export function MusicWidget(): React.JSX.Element {
@@ -39,7 +39,9 @@ export function MusicWidget(): React.JSX.Element {
     );
   }
 
-  const isPlaying = localTrack?.playbackStatus === "Playing" || track?.playbackStatus === "Playing";
+  const isPlaying =
+    localTrack?.playbackStatus === PlaybackStatus.Playing ||
+    track?.playbackStatus === PlaybackStatus.Playing;
   const showCoverArt = Boolean((localTrack?.artUrl ?? track?.artUrl) && !hasImageError);
   const effectiveTrack = localTrack ?? track;
 

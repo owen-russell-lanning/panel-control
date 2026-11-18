@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain, Menu, nativeImage, Tray } from "electron";
 import { watch } from "fs";
 import * as path from "path";
-import { ApplicationSettings, Layout, SteamGame } from "../shared/types";
+import { ApplicationSettings, Layout, MusicCommand, SteamGame } from "../shared/types";
 import { Services } from "./services";
 
 let services: Services | undefined;
@@ -372,7 +372,7 @@ app.whenReady().then(async () => {
 
   ipcMain.handle(
     "music:command",
-    (_event, command: "playPause" | "next" | "previous", player?: string) => {
+    (_event, command: MusicCommand, player?: string) => {
       getServices().music.sendCommand(command, player);
     }
   );

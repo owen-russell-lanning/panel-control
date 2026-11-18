@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { PauseFill, PlayFill, SkipEndFill, SkipStartFill } from "react-bootstrap-icons";
 import { togglePlaybackStatusOptimistic, setCurrentTrack } from "../store";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { PlaybackStatus, MusicCommand } from "../../shared/types";
 
 export function MusicControlWidget(): React.JSX.Element {
   const dispatch = useAppDispatch();
@@ -23,14 +24,14 @@ export function MusicControlWidget(): React.JSX.Element {
       unsubscribe();
     };
   }, [dispatch]);
-  const isPlaying = track?.playbackStatus === "Playing";
+  const isPlaying = track?.playbackStatus === PlaybackStatus.Playing;
 
   const handleCommand = (
     event: React.MouseEvent,
-    command: "previous" | "playPause" | "next"
+    command: MusicCommand
   ) => {
     event.stopPropagation();
-    if (command === "playPause") {
+    if (command === MusicCommand.PlayPause) {
       dispatch(togglePlaybackStatusOptimistic());
     }
     void window.panel?.music.sendCommand(command, track?.player);
@@ -55,7 +56,7 @@ export function MusicControlWidget(): React.JSX.Element {
         className="music-control-button"
         aria-label="Previous Track"
         title="Previous Track"
-        onClick={(event) => handleCommand(event, "previous")}
+        onClick={(event) => handleCommand(event, MusicCommand.Previous)}
       >
         <SkipStartFill size={36} />
       </button>
@@ -64,7 +65,7 @@ export function MusicControlWidget(): React.JSX.Element {
         className="music-control-button music-control-play-pause"
         aria-label={isPlaying ? "Pause" : "Play"}
         title={isPlaying ? "Pause" : "Play"}
-        onClick={(event) => handleCommand(event, "playPause")}
+        onClick={(event) => handleCommand(event, MusicCommand.PlayPause)}
       >
         {isPlaying ? <PauseFill size={36} /> : <PlayFill size={36} />}
       </button>
@@ -73,7 +74,7 @@ export function MusicControlWidget(): React.JSX.Element {
         className="music-control-button"
         aria-label="Next Track"
         title="Next Track"
-        onClick={(event) => handleCommand(event, "next")}
+        onClick={(event) => handleCommand(event, MusicCommand.Next)}
       >
         <SkipEndFill size={36} />
       </button>

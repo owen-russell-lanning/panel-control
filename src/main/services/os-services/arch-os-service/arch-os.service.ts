@@ -1,4 +1,5 @@
 import type { CpuInfo } from "../../../../shared/types/cpu-info";
+import type { MusicCommand, MusicTrack } from "../../../../shared/types/music-track";
 import type { FullscreenApp, MonitoringHelperStatus, SteamGame } from "../../../../shared/types/fullscreen-app";
 import type { DiskInfo } from "../../../../shared/types/disk-info";
 import type { GpuInfo } from "../../../../shared/types/gpu-info";
@@ -11,6 +12,7 @@ import { ArchDisks } from "./util/arch-disks";
 import { ArchGame } from "./util/games/arch-game";
 import { ArchGpu } from "./util/arch-gpu";
 import { ArchMemory } from "./util/arch-memory";
+import { ArchMusic } from "./util/arch-music";
 import { ArchThisApp } from "./util/arch-this-app";
 
 export class ArchOsService {
@@ -20,6 +22,7 @@ export class ArchOsService {
   private readonly gpu: ArchGpu;
   private readonly game: ArchGame;
   private readonly memory: ArchMemory;
+  private readonly music: ArchMusic;
   private readonly thisApp: ArchThisApp;
 
   public constructor(logger?: winston.Logger) {
@@ -29,6 +32,7 @@ export class ArchOsService {
     this.gpu = new ArchGpu();
     this.game = new ArchGame();
     this.memory = new ArchMemory();
+    this.music = new ArchMusic();
     this.thisApp = new ArchThisApp();
   }
 
@@ -86,5 +90,16 @@ export class ArchOsService {
     enabled: boolean
   ): Promise<string | undefined> {
     return this.game.setGameMonitoring(game, enabled);
+  }
+
+  public async getCurrentMusicTrack(): Promise<MusicTrack | null> {
+    return this.music.getCurrentMusicTrack();
+  }
+
+  public async sendMusicCommand(
+    command: MusicCommand,
+    player?: string
+  ): Promise<void> {
+    return this.music.sendMusicCommand(command, player);
   }
 }

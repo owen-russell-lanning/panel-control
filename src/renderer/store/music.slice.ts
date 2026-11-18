@@ -1,5 +1,5 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { MusicTrack } from "../../shared/types";
+import { MusicTrack, PlaybackStatus } from "../../shared/types";
 
 interface MusicState {
   currentTrack: MusicTrack | null;
@@ -21,7 +21,9 @@ export const musicSlice = createSlice({
         return;
       }
       state.currentTrack.playbackStatus =
-        state.currentTrack.playbackStatus === "Playing" ? "Paused" : "Playing";
+        state.currentTrack.playbackStatus === PlaybackStatus.Playing
+          ? PlaybackStatus.Paused
+          : PlaybackStatus.Playing;
     },
   },
 });

@@ -8,6 +8,7 @@ import {
 } from "react-bootstrap-icons";
 import { togglePlaybackStatusOptimistic, setCurrentTrack } from "../store";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { PlaybackStatus, MusicCommand } from "../../shared/types";
 
 const formatTime = (seconds: number): string => {
   const minutes = Math.floor(seconds / 60);
@@ -54,7 +55,7 @@ function NowPlayingControls({
 
     widget.style.setProperty("--widget-height-factor", factor.toFixed(2));
   }, []);
-  const isPlaying = track?.playbackStatus === "Playing";
+  const isPlaying = track?.playbackStatus === PlaybackStatus.Playing;
   const hasArtwork = Boolean(
     track?.artUrl && track.artUrl !== failedArtworkUrl
   );
@@ -94,10 +95,10 @@ function NowPlayingControls({
 
   const handleCommand = (
     event: React.MouseEvent,
-    command: "previous" | "playPause" | "next"
+    command: MusicCommand
   ) => {
     event.stopPropagation();
-    if (command === "playPause") {
+    if (command === MusicCommand.PlayPause) {
       dispatch(togglePlaybackStatusOptimistic());
     }
     void window.panel?.music.sendCommand(command, track?.player);
@@ -131,7 +132,7 @@ function NowPlayingControls({
         className="now-playing-controls-button"
         aria-label="Previous Track"
         title="Previous Track"
-        onClick={(event) => handleCommand(event, "previous")}
+        onClick={(event) => handleCommand(event, MusicCommand.Previous)}
       >
         <SkipStartFill />
       </button>
@@ -140,7 +141,7 @@ function NowPlayingControls({
         className="now-playing-controls-button now-playing-controls-play-pause"
         aria-label={isPlaying ? "Pause" : "Play"}
         title={isPlaying ? "Pause" : "Play"}
-        onClick={(event) => handleCommand(event, "playPause")}
+        onClick={(event) => handleCommand(event, MusicCommand.PlayPause)}
       >
         {isPlaying ? <PauseFill /> : <PlayFill />}
       </button>
@@ -149,7 +150,7 @@ function NowPlayingControls({
         className="now-playing-controls-button"
         aria-label="Next Track"
         title="Next Track"
-        onClick={(event) => handleCommand(event, "next")}
+        onClick={(event) => handleCommand(event, MusicCommand.Next)}
       >
         <SkipEndFill />
       </button>

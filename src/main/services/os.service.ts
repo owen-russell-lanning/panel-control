@@ -7,6 +7,7 @@ import {
   GpuInfo,
   MemoryInfo,
   MonitoringHelperStatus,
+  MusicCommand,
   MusicTrack,
   SteamGame,
   SteamGameInstall,
@@ -37,7 +38,7 @@ export interface OsService {
   getDisks(): OsResult<DiskInfo[]>;
   getCurrentMusicTrack(): OsResult<MusicTrack | null>;
   sendMusicCommand(
-    command: "playPause" | "next" | "previous",
+    command: MusicCommand,
     player?: string
   ): OsResult<void>;
   getMasterVolume(): OsResult<number>;

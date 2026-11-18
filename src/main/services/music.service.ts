@@ -1,6 +1,6 @@
 import { BrowserWindow } from "electron";
 import * as winston from "winston";
-import { MusicTrack } from "../../shared/types";
+import { MusicCommand, MusicTrack } from "../../shared/types";
 import { OsService } from "./os.service";
 
 export class MusicService {
@@ -26,7 +26,7 @@ export class MusicService {
   }
 
   public async sendCommand(
-    command: "playPause" | "next" | "previous",
+    command: MusicCommand,
     player?: string
   ): Promise<void> {
     try {
