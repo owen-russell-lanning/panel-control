@@ -27,8 +27,10 @@ import {
   MIN_SYSTEM_INFO_POLL_SECONDS,
   clampSegmentBackgroundOpacity,
 } from "../shared/utils/settings.util";
+import { useWindowFocus } from "./hooks/use-window-focus";
 
 export function App(): React.JSX.Element {
+  useWindowFocus();
   const dispatch = useAppDispatch();
 
   const getHighlightColorFromImage = async (imageUrl: string): Promise<string> => {

@@ -276,7 +276,11 @@ export function LayoutEditorPage(): React.JSX.Element {
             aria-label="Layout name"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            autoFocus
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === "Escape") {
+                event.currentTarget.blur();
+              }
+            }}
           />
         }
       />

@@ -147,7 +147,13 @@ export function IntegrationsSettingsPage(): React.JSX.Element {
               onChange={(event) => setSteamApiKeyInput(event.target.value)}
               placeholder="Enter your Steam Web API key"
               disabled={isBusy}
-              autoFocus
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  void saveSteamApiKey();
+                } else if (event.key === "Escape") {
+                  void closeSteamDialog();
+                }
+              }}
             />
           </div>
           <div className="d-flex justify-content-end gap-2">

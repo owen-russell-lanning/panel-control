@@ -36,6 +36,8 @@ const api = {
   },
   window: {
     collapse: (): Promise<void> => ipcRenderer.invoke("window:collapse"),
+    setInputFocus: (focus: boolean): Promise<void> =>
+      ipcRenderer.invoke("window:set-focusable", focus),
   },
   desktopBackground: {
     get: (): Promise<string | null> =>

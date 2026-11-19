@@ -23,7 +23,7 @@ app.on("second-instance", () => {
   if (mainWindow.isMinimized()) {
     mainWindow.restore();
   }
-  mainWindow.show();
+  mainWindow.showInactive();
 });
 
 if (process.env.PANEL_DEV === "1") {
@@ -73,7 +73,9 @@ function createWindow(): BrowserWindow {
     show: false,
     frame: false,
     autoHideMenuBar: true,
-    focusable: true,
+    focusable: false,
+    type: process.platform === "linux" ? "dock" : undefined,
+    skipTaskbar: true,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -83,9 +85,12 @@ function createWindow(): BrowserWindow {
   });
 
   win.setMenu(null);
+  if (typeof win.setFocusable === "function") {
+    win.setFocusable(false);
+  }
 
   const devToolsEnabled = process.env.PANEL_DEV === "1" || process.argv.includes("--dev-tools");
-  win.once("ready-to-show", () => win.show());
+  win.once("ready-to-show", () => win.showInactive());
   if (devToolsEnabled) {
     win.webContents.once("did-finish-load", () => {
       win.webContents.openDevTools({ mode: "detach" });
@@ -108,7 +113,12 @@ function createTray(window: BrowserWindow): Tray {
     Menu.buildFromTemplate([
       {
         label: "Show Panel Control",
-        click: () => window.show(),
+        click: () => {
+          if (window.isMinimized()) {
+            window.restore();
+          }
+          window.showInactive();
+        },
       },
       { type: "separator" },
       {
@@ -117,7 +127,12 @@ function createTray(window: BrowserWindow): Tray {
       },
     ])
   );
-  appTray.on("click", () => window.show());
+  appTray.on("click", () => {
+    if (window.isMinimized()) {
+      window.restore();
+    }
+    window.showInactive();
+  });
   return appTray;
 }
 
@@ -172,6 +187,27 @@ app.whenReady().then(async () => {
 
   ipcMain.handle("display:list", () => {
     return getServices().display.getDisplays();
+  });
+
+  let isInputFocused = false;
+
+  ipcMain.handle("window:set-focusable", (event, focusable: unknown) => {
+    if (typeof focusable !== "boolean") {
+      throw new TypeError("focusable must be a boolean");
+    }
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (!win || win.isDestroyed()) {
+      return;
+    }
+    isInputFocused = focusable;
+    if (typeof win.setFocusable === "function") {
+      win.setFocusable(focusable);
+    }
+    if (focusable) {
+      win.focus();
+    } else if (win.isFocused()) {
+      win.blur();
+    }
   });
 
   ipcMain.handle("window:collapse", (event) => {
@@ -486,8 +522,31 @@ app.whenReady().then(async () => {
     tray = createTray(window);
   }
   services = new Services();
-  window.on("hide", () => services?.pollRegistry.setPaused(true));
-  window.on("minimize", () => services?.pollRegistry.setPaused(true));
+  window.on("focus", () => {
+    if (!isInputFocused) {
+      window.blur();
+    }
+  });
+  window.on("blur", () => {
+    isInputFocused = false;
+    if (typeof window.setFocusable === "function") {
+      window.setFocusable(false);
+    }
+  });
+  window.on("hide", () => {
+    isInputFocused = false;
+    if (typeof window.setFocusable === "function") {
+      window.setFocusable(false);
+    }
+    services?.pollRegistry.setPaused(true);
+  });
+  window.on("minimize", () => {
+    isInputFocused = false;
+    if (typeof window.setFocusable === "function") {
+      window.setFocusable(false);
+    }
+    services?.pollRegistry.setPaused(true);
+  });
   window.on("show", () => services?.pollRegistry.setPaused(false));
   window.on("restore", () => services?.pollRegistry.setPaused(false));
   await services.init();
