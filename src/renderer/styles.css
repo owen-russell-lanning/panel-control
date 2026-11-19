@@ -895,6 +895,36 @@ body {
   -webkit-backdrop-filter: none;
 }
 
+.layout-grid-segment.stretch-left,
+.layout-grid-segment.stretch-right,
+.layout-grid-segment.stretch-top,
+.layout-grid-segment.stretch-bottom {
+  border-radius: 0;
+}
+
+.layout-grid-segment.stretch-left .now-playing-controls-artwork-background,
+.layout-grid-segment.stretch-right .now-playing-controls-artwork-background,
+.layout-grid-segment.stretch-top .now-playing-controls-artwork-background,
+.layout-grid-segment.stretch-bottom .now-playing-controls-artwork-background {
+  border-radius: 0;
+}
+
+.layout-grid-segment.stretch-left {
+  margin-left: -12px;
+}
+
+.layout-grid-segment.stretch-right {
+  margin-right: -12px;
+}
+
+.layout-grid-segment.stretch-top {
+  margin-top: -12px;
+}
+
+.layout-grid-segment.stretch-bottom {
+  margin-bottom: -12px;
+}
+
 .layout-grid-segment.renderer-selectable {
   cursor: pointer;
 }

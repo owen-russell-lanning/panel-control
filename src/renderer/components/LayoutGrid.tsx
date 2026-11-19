@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState, useMemo } from "react";
 import { XLg } from "react-bootstrap-icons";
 import {
   LAYOUT_GRID_COLUMNS,
@@ -640,6 +640,60 @@ export function LayoutGrid({
     : undefined;
   const DraggingIcon = draggingDefinition?.icon;
 
+  const maxRow = useMemo(() => {
+    let max = 0;
+    for (const segment of displayedSegments) {
+      const cellHeight =
+        resizePreview?.segmentId === segment.id
+          ? resizePreview.cellHeight
+          : getSegmentCellHeight(segment);
+      const row = (segment.gridRow ?? 1) + cellHeight - 1;
+      if (row > max) max = row;
+    }
+    return max;
+  }, [displayedSegments, resizePreview]);
+
+  const getSegmentCellHeightMemo = (segment: LayoutSegment): number => {
+    return resizePreview?.segmentId === segment.id
+      ? resizePreview.cellHeight
+      : getSegmentCellHeight(segment);
+  };
+
+  const getSegmentCellWidthMemo = (segment: LayoutSegment): number => {
+    return resizePreview?.segmentId === segment.id
+      ? resizePreview.cellWidth
+      : getSegmentCellWidth(segment);
+  };
+
+  const shouldStretchToEdges = (segment: LayoutSegment): { left: boolean; right: boolean; top: boolean; bottom: boolean } => {
+    if (segment.type !== SegmentType.NowPlayingControls) {
+      return { left: false, right: false, top: false, bottom: false };
+    }
+    const cellHeight = getSegmentCellHeightMemo(segment);
+    const cellWidth = getSegmentCellWidthMemo(segment);
+    const gridRow = segment.gridRow ?? 1;
+    const gridColumn = segment.gridColumn ?? 1;
+    const endsAtRow = gridRow + cellHeight - 1;
+    const endsAtColumn = gridColumn + cellWidth - 1;
+
+    const isFullHeight = endsAtRow >= maxRow && gridRow === 1;
+    const isFullWidth = endsAtColumn >= LAYOUT_GRID_COLUMNS && gridColumn === 1;
+    const isLeftEdge = gridColumn === 1;
+    const isRightEdge = endsAtColumn >= LAYOUT_GRID_COLUMNS;
+    const isTopEdge = gridRow === 1;
+    const isBottomEdge = endsAtRow >= maxRow;
+
+    const stretchLeft = isFullHeight && isLeftEdge;
+    const stretchRight = isFullHeight && isRightEdge;
+
+    return {
+      left: stretchLeft,
+      right: stretchRight,
+      top: (stretchLeft || stretchRight) && isTopEdge,
+      bottom: (stretchLeft || stretchRight) && isBottomEdge,
+    };
+  };
+
   return (
     <div
       ref={gridRef}
@@ -696,6 +750,7 @@ export function LayoutGrid({
           renderer?.id === "full-bar" &&
           (isMetricSegment || segment.type === SegmentType.MasterVolume);
         const isRegularBar = isMetricSegment && !isFullBar;
+        const stretchEdges = shouldStretchToEdges(segment);
 
         return (
           <div
@@ -711,6 +766,10 @@ export function LayoutGrid({
               onMoveSegment ? "segment-draggable" : ""
             } ${canChangeRenderer ? "renderer-selectable" : ""} ${
               isDragging ? "dragging drag-placeholder" : ""
+            } ${stretchEdges.left ? "stretch-left" : ""} ${
+              stretchEdges.right ? "stretch-right" : ""
+            } ${stretchEdges.top ? "stretch-top" : ""} ${
+              stretchEdges.bottom ? "stretch-bottom" : ""
             }`}
             role={canChangeRenderer ? "group" : undefined}
             tabIndex={canChangeRenderer ? 0 : undefined}
