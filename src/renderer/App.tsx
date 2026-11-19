@@ -24,6 +24,7 @@ import { AppMetrics, AppPage, CurrentGame, SystemMetrics, StaticPageId } from ".
 import { DEFAULT_HIGHLIGHT_COLOR, hexToRgbTriplet } from "../shared/utils/color.util";
 import {
   DEFAULT_SEGMENT_BACKGROUND_OPACITY,
+  DEFAULT_SEGMENT_OUTLINE_THICKNESS,
   MIN_SYSTEM_INFO_POLL_SECONDS,
   clampSegmentBackgroundOpacity,
 } from "../shared/utils/settings.util";
@@ -110,6 +111,9 @@ export function App(): React.JSX.Element {
   const segmentBackgroundOpacity = useAppSelector(
     (state) => state.settings.settings.theme?.segmentBackgroundOpacity
   );
+  const segmentOutlineThickness = useAppSelector(
+    (state) => state.settings.settings.theme?.segmentOutlineThickness
+  );
   const loadingAppMode = useAppSelector(
     (state) => state.settings.settings.loadingAppMode
   );
@@ -157,6 +161,14 @@ export function App(): React.JSX.Element {
       String(opacity)
     );
   }, [segmentBackgroundOpacity]);
+
+  useEffect(() => {
+    const thickness = segmentOutlineThickness ?? DEFAULT_SEGMENT_OUTLINE_THICKNESS;
+    document.documentElement.style.setProperty(
+      "--segment-outline-thickness",
+      String(thickness)
+    );
+  }, [segmentOutlineThickness]);
 
   useEffect(() => {
     if (!useDesktopBackground) {

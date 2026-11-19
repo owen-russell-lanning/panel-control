@@ -4,9 +4,10 @@ import { useAppSelector } from "../../store/hooks";
 
 interface Props {
   opacity: number;
+  outlineThickness?: number;
 }
 
-export function SegmentBackgroundPreview({ opacity }: Props): React.JSX.Element {
+export function SegmentBackgroundPreview({ opacity, outlineThickness = 0 }: Props): React.JSX.Element {
   const useDesktopBackground = useAppSelector(
     (state) => state.settings.settings.theme?.useDesktopBackground
   );
@@ -34,6 +35,7 @@ export function SegmentBackgroundPreview({ opacity }: Props): React.JSX.Element 
           style={
             {
               "--segment-background-opacity": String(opacity / 100),
+              "--segment-outline-thickness": String(outlineThickness),
             } as React.CSSProperties
           }
         >

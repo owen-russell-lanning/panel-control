@@ -29,3 +29,19 @@ export const clampSegmentBackgroundOpacity = (value?: number): number => {
     Math.min(MAX_SEGMENT_BACKGROUND_OPACITY, opacity)
   );
 };
+
+export const MIN_SEGMENT_OUTLINE_THICKNESS = 0;
+
+export const MAX_SEGMENT_OUTLINE_THICKNESS = 10;
+
+export const DEFAULT_SEGMENT_OUTLINE_THICKNESS = 0;
+
+export const SEGMENT_OUTLINE_THICKNESS_STEP = 1;
+
+export const clampSegmentOutlineThickness = (value?: number): number => {
+  const thickness = Math.round(value ?? DEFAULT_SEGMENT_OUTLINE_THICKNESS);
+  return Math.max(
+    MIN_SEGMENT_OUTLINE_THICKNESS,
+    Math.min(MAX_SEGMENT_OUTLINE_THICKNESS, thickness)
+  );
+};

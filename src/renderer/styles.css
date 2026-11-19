@@ -292,7 +292,9 @@ body {
 .layout-grid-segment,
 .renderer-preview-tile {
   background-color: rgba(14, 14, 18, calc(0.8 * var(--segment-background-opacity, 1)));
-  border-color: rgba(255, 255, 255, calc(0.06 * var(--segment-background-opacity, 1)));
+  border-color: rgba(0, 0, 0, calc(0.5 * var(--segment-background-opacity, 1)));
+  border-width: var(--segment-outline-thickness, 0);
+  border-style: solid;
   backdrop-filter: blur(calc(12px * var(--segment-background-opacity, 1)));
   -webkit-backdrop-filter: blur(calc(12px * var(--segment-background-opacity, 1)));
 }

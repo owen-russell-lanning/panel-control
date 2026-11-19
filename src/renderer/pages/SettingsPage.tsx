@@ -8,14 +8,19 @@ import { PageHeader } from "../components/PageHeader";
 import { DEFAULT_HIGHLIGHT_COLOR } from "../../shared/utils/color.util";
 import {
   clampSegmentBackgroundOpacity,
+  clampSegmentOutlineThickness,
   clampSystemInfoPollSeconds,
   DEFAULT_SEGMENT_BACKGROUND_OPACITY,
+  DEFAULT_SEGMENT_OUTLINE_THICKNESS,
   DEFAULT_SYSTEM_INFO_POLL_SECONDS,
   MAX_SEGMENT_BACKGROUND_OPACITY,
+  MAX_SEGMENT_OUTLINE_THICKNESS,
   MAX_SYSTEM_INFO_POLL_SECONDS,
   MIN_SEGMENT_BACKGROUND_OPACITY,
+  MIN_SEGMENT_OUTLINE_THICKNESS,
   MIN_SYSTEM_INFO_POLL_SECONDS,
   SEGMENT_BACKGROUND_OPACITY_STEP,
+  SEGMENT_OUTLINE_THICKNESS_STEP,
   SYSTEM_INFO_POLL_STEP_SECONDS,
 } from "../../shared/utils/settings.util";
 
@@ -111,6 +116,34 @@ export function SettingsPage(): React.JSX.Element {
               );
             },
           },
+          {
+            id: "segment-outline-thickness",
+            label: "Segment outline thickness",
+            description: "Thickness of the dark outline around segments",
+            type: "slider",
+            value: clampSegmentOutlineThickness(
+              settings.theme?.segmentOutlineThickness
+            ),
+            min: MIN_SEGMENT_OUTLINE_THICKNESS,
+            max: MAX_SEGMENT_OUTLINE_THICKNESS,
+            step: SEGMENT_OUTLINE_THICKNESS_STEP,
+            defaultValue: DEFAULT_SEGMENT_OUTLINE_THICKNESS,
+            resetMessage: `Are you sure you want to reset the segment outline thickness to ${DEFAULT_SEGMENT_OUTLINE_THICKNESS}px?`,
+            formatValue: (value: number) => `${value}px`,
+            highlightThumb: true,
+            renderExample: (value: number) => (
+              <SegmentBackgroundPreview opacity={settings.theme?.segmentBackgroundOpacity ?? DEFAULT_SEGMENT_BACKGROUND_OPACITY} outlineThickness={value} />
+            ),
+            onChange: (value: number) => {
+              dispatch(
+                updateSettings({
+                  theme: {
+                    segmentOutlineThickness: clampSegmentOutlineThickness(value),
+                  },
+                })
+              );
+            },
+          },
         ],
       },
       {
@@ -185,6 +218,7 @@ export function SettingsPage(): React.JSX.Element {
     settings.theme?.highlightColor,
     settings.theme?.useDesktopBackground,
     settings.theme?.segmentBackgroundOpacity,
+    settings.theme?.segmentOutlineThickness,
     settings.displayId,
     displays,
     dispatch,
