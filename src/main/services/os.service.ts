@@ -18,7 +18,6 @@ import { ArchOsService } from "./os-services/arch-os-service/arch-os.service";
 export type OsResult<T> = T | Promise<T>;
 
 export interface OsService {
-  readonly isRemote: boolean;
   getCpuInfo(): OsResult<CpuInfo>;
   getHostname(): OsResult<string | undefined>;
   getGpus(): OsResult<GpuInfo[]>;

@@ -305,9 +305,7 @@ export class GameService {
     }
     const metrics =
       includeFps && fpsEnabled
-        ? this.osService.isRemote
-          ? { fps: null, frameTimeSamples: [] }
-          : this.fpsService.getMetrics(app, steamGame.name)
+        ? this.fpsService.getMetrics(app, steamGame.name)
         : { fps: null, frameTimeSamples: [] };
     return {
       app,

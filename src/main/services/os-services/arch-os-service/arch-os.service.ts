@@ -27,8 +27,6 @@ export class ArchOsService  implements OsService   {
   private readonly music: ArchMusic;
   private readonly audio: ArchAudio;
   private readonly thisApp: ArchThisApp;
-  public isRemote: boolean = false;
-
 
   public constructor(logger?: winston.Logger) {
     this.logger = logger ?? winston.createLogger();
