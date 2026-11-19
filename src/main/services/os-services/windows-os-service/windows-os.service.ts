@@ -1,0 +1,128 @@
+import type { CpuInfo } from "../../../../shared/types/cpu-info";
+import type { MusicCommand, MusicTrack } from "../../../../shared/types/music-track";
+import type { FullscreenApp, MonitoringHelperStatus, SteamGame } from "../../../../shared/types/fullscreen-app";
+import type { DiskInfo } from "../../../../shared/types/disk-info";
+import type { GpuInfo } from "../../../../shared/types/gpu-info";
+import type { MemoryInfo } from "../../../../shared/types/memory-info";
+import type { SteamGameInstall } from "../../../../shared/types/steam-game-install";
+import * as winston from "winston";
+import { WindowsAudio } from "./util/windows-audio";
+import { WindowsCpu } from "./util/windows-cpu";
+import { WindowsDisks } from "./util/windows-disks";
+import { WindowsGame } from "./util/games/windows-game";
+import { WindowsGpu } from "./util/windows-gpu";
+import { WindowsMemory } from "./util/windows-memory";
+import { WindowsMusic } from "./util/windows-music";
+import { WindowsThisApp } from "./util/windows-this-app";
+import { OsService } from "../../os.service";
+import { promisifyExecFile } from "../../../../shared/utils/process.util";
+
+export class WindowsOsService implements OsService {
+  public readonly logger: winston.Logger;
+  private readonly cpu: WindowsCpu;
+  private readonly disks: WindowsDisks;
+  private readonly gpu: WindowsGpu;
+  private readonly game: WindowsGame;
+  private readonly memory: WindowsMemory;
+  private readonly music: WindowsMusic;
+  private readonly audio: WindowsAudio;
+  private readonly thisApp: WindowsThisApp;
+
+  public constructor(logger?: winston.Logger) {
+    this.logger = logger ?? winston.createLogger();
+    this.cpu = new WindowsCpu();
+    this.disks = new WindowsDisks();
+    this.gpu = new WindowsGpu();
+    this.game = new WindowsGame();
+    this.memory = new WindowsMemory();
+    this.music = new WindowsMusic();
+    this.audio = new WindowsAudio();
+    this.thisApp = new WindowsThisApp();
+  }
+
+  public async getCpuInfo(): Promise<CpuInfo> {
+    return this.cpu.getCpuInfo();
+  }
+
+  public async getGpus(): Promise<GpuInfo[]> {
+    return this.gpu.getGpus();
+  }
+
+  public async getHostname(): Promise<string | undefined> {
+    try {
+      const { stdout } = await promisifyExecFile("hostname", []);
+      return stdout.trim() || undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  public async getMemoryInfo(): Promise<MemoryInfo> {
+    return this.memory.getMemoryInfo();
+  }
+
+  public async getDisks(): Promise<DiskInfo[]> {
+    return this.disks.getDisks();
+  }
+
+  public async getProcessMemoryBytes(): Promise<number> {
+    return this.thisApp.getProcessMemoryBytes();
+  }
+
+  public async getRunningGame(): Promise<FullscreenApp | null> {
+    return this.game.getRunningGame();
+  }
+
+  public async getSteamGameInstalls(): Promise<SteamGameInstall[]> {
+    return this.game.getSteamGameInstalls();
+  }
+
+  public async getGamesWithMonitoringInstalled(
+    games: SteamGame[]
+  ): Promise<SteamGame[]> {
+    return this.game.getGamesWithMonitoringInstalled(games);
+  }
+
+  public async getMonitoringHelperStatus(): Promise<MonitoringHelperStatus> {
+    return this.game.getMonitoringHelperStatus();
+  }
+
+  public async setGameMonitoring(
+    game: SteamGame,
+    enabled: boolean
+  ): Promise<string | undefined> {
+    return this.game.setGameMonitoring(game, enabled);
+  }
+
+  public async getCurrentMusicTrack(): Promise<MusicTrack | null> {
+    return this.music.getCurrentMusicTrack();
+  }
+
+  public async sendMusicCommand(
+    command: MusicCommand,
+    player?: string
+  ): Promise<void> {
+    return this.music.sendMusicCommand(command, player);
+  }
+
+  public async getMasterVolume(): Promise<number> {
+    return this.audio.getMasterVolume();
+  }
+
+  public async setMasterVolume(volumePercent: number): Promise<number> {
+    return this.audio.setMasterVolume(volumePercent);
+  }
+
+  public async getAudioApplications(): Promise<
+    { id: string; name: string; volume: number }[]
+  > {
+    return this.audio.getAudioApplications();
+  }
+
+  public async setAudioApplicationVolume(
+    id: string,
+    volumePercent: number
+  ): Promise<void> {
+    return this.audio.setAudioApplicationVolume(id, volumePercent);
+  }
+}

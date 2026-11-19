@@ -14,6 +14,7 @@ import {
 } from "../../shared/types";
 import { createChildLogger } from "../../shared/utils";
 import { ArchOsService } from "./os-services/arch-os-service/arch-os.service";
+import { WindowsOsService } from "./os-services/windows-os-service/windows-os.service";
 
 export type OsResult<T> = T | Promise<T>;
 
@@ -48,5 +49,8 @@ export interface OsService {
 }
 
 export function createOsService(parentLogger: winston.Logger): OsService {
+  if (process.platform === "win32") {
+    return new WindowsOsService(createChildLogger(parentLogger, WindowsOsService));
+  }
   return new ArchOsService(createChildLogger(parentLogger, ArchOsService));
 }
