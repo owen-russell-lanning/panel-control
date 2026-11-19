@@ -69,11 +69,9 @@ export function DiscordCurrentCallWidget(): React.JSX.Element {
             {currentCall?.channelName ??
               (isConfigured === false
                 ? "Connect Discord"
-                : isLoading
-                  ? "Checking Discord..."
-                  : errorMessage
-                  ? "Discord unavailable"
-                  : "Not in a call")}
+                : errorMessage
+                ? "Discord unavailable"
+                : "Not in a call")}
           </span>
           {participantLabel && (
             <span className="discord-current-call-participants">
