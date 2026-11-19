@@ -115,17 +115,14 @@ export class RemoteOsService implements OsService {
   }
 
   public getAudioApplications(): Promise<AudioApplication[]> {
-    return this.request("/v1/audio/applications");
+    return this.archOsService.getAudioApplications();
   }
 
   public setAudioApplicationVolume(
     id: string,
     volumePercent: number
   ): Promise<void> {
-    return this.request("/v1/audio/applications/volume", "PUT", {
-      id,
-      volumePercent,
-    });
+    return this.archOsService.setAudioApplicationVolume(id, volumePercent);
   }
 
   private async request<T>(

@@ -113,4 +113,17 @@ export class ArchOsService {
   public async setMasterVolume(volumePercent: number): Promise<number> {
     return this.audio.setMasterVolume(volumePercent);
   }
+
+  public async getAudioApplications(): Promise<
+    { id: string; name: string; volume: number }[]
+  > {
+    return this.audio.getAudioApplications();
+  }
+
+  public async setAudioApplicationVolume(
+    id: string,
+    volumePercent: number
+  ): Promise<void> {
+    return this.audio.setAudioApplicationVolume(id, volumePercent);
+  }
 }
