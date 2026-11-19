@@ -13,9 +13,7 @@ import {
   SteamGameInstall,
 } from "../../shared/types";
 import { createChildLogger } from "../../shared/utils";
-import { RemoteOsService } from "./remote-os.service";
-
-export const DEFAULT_OS_HOST_URL = "http://127.0.0.1:41837";
+import { ArchOsService } from "./os-services/arch-os-service/arch-os.service";
 
 export type OsResult<T> = T | Promise<T>;
 
@@ -51,10 +49,5 @@ export interface OsService {
 }
 
 export function createOsService(parentLogger: winston.Logger): OsService {
-  const configuredRemoteHostUrl =
-    process.env.PANEL_CONTROL_REMOTE_OS_URL?.trim();
-  return new RemoteOsService(
-    configuredRemoteHostUrl || DEFAULT_OS_HOST_URL,
-    createChildLogger(parentLogger, RemoteOsService)
-  );
+  return new ArchOsService(createChildLogger(parentLogger, ArchOsService));
 }

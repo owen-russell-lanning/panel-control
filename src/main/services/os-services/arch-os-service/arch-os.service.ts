@@ -15,8 +15,9 @@ import { ArchGpu } from "./util/arch-gpu";
 import { ArchMemory } from "./util/arch-memory";
 import { ArchMusic } from "./util/arch-music";
 import { ArchThisApp } from "./util/arch-this-app";
+import { OsService } from "../../os.service";
 
-export class ArchOsService {
+export class ArchOsService  implements OsService   {
   public readonly logger: winston.Logger;
   private readonly cpu: ArchCpu;
   private readonly disks: ArchDisks;
@@ -26,6 +27,8 @@ export class ArchOsService {
   private readonly music: ArchMusic;
   private readonly audio: ArchAudio;
   private readonly thisApp: ArchThisApp;
+  public isRemote: boolean = false;
+
 
   public constructor(logger?: winston.Logger) {
     this.logger = logger ?? winston.createLogger();
