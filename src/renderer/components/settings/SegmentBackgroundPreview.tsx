@@ -35,7 +35,7 @@ export function SegmentBackgroundPreview({ opacity, outlineThickness = 0 }: Prop
           style={
             {
               "--segment-background-opacity": String(opacity / 100),
-              "--segment-outline-thickness": String(outlineThickness),
+              "--segment-outline-thickness": `${outlineThickness}px`,
             } as React.CSSProperties
           }
         >

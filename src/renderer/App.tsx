@@ -166,7 +166,7 @@ export function App(): React.JSX.Element {
     const thickness = segmentOutlineThickness ?? DEFAULT_SEGMENT_OUTLINE_THICKNESS;
     document.documentElement.style.setProperty(
       "--segment-outline-thickness",
-      String(thickness)
+      `${thickness}px`
     );
   }, [segmentOutlineThickness]);
 
