@@ -247,15 +247,6 @@ function NowPlayingControls({
           onError={() => setFailedArtworkUrl(artworkUrl)}
         />
       )}
-      {hasProviderArtistImage && providerArtistImage && (
-        <img
-          className="now-playing-controls-provider-artist"
-          src={providerArtistImage}
-          alt=""
-          aria-hidden="true"
-          onError={() => setFailedArtworkUrl(providerArtistImage)}
-        />
-      )}
       <div
         className={
           artworkBackground ? "now-playing-controls-artwork-overlay" : undefined
@@ -292,21 +283,32 @@ function NowPlayingControls({
           >
             {track?.title ?? "No music playing"}
           </span>
-          {track && (
-            <span className="now-playing-controls-artist" title={track.artist}>
-              {track.artist}
-            </span>
-          )}
-          {track?.album && (
-            <span className="now-playing-controls-album" title={track.album}>
-              {track.album}
-            </span>
-          )}
           {!artworkBackground && player}
         </div>
       </div>
       {artworkBackground ? (
         <div className="now-playing-controls-artwork-footer">
+          {hasProviderArtistImage && providerArtistImage && (
+            <div className="now-playing-controls-artist-row">
+              <img
+                className="now-playing-controls-provider-artist"
+                src={providerArtistImage}
+                alt=""
+                aria-hidden="true"
+                onError={() => setFailedArtworkUrl(providerArtistImage)}
+              />
+              <div>
+                <span className="now-playing-controls-artist" title={track?.artist}>
+                  {track?.artist}
+                </span>
+                {track?.album && (
+                  <span className="now-playing-controls-album" title={track.album}>
+                    {track.album}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
           {player}
           {progress}
           {buttons}

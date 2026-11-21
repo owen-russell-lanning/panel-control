@@ -2194,15 +2194,14 @@ body {
 }
 
 .now-playing-controls-provider-artist {
-  position: absolute;
-  z-index: 3;
-  top: 12px;
-  right: 12px;
-  width: calc(40px * var(--widget-height-factor));
-  height: calc(40px * var(--widget-height-factor));
+  width: calc(24px * var(--widget-height-factor));
+  height: calc(24px * var(--widget-height-factor));
   border-radius: 50%;
   object-fit: cover;
-  pointer-events: none;
+  margin-right: 8px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+  border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
 .now-playing-controls-artwork-overlay {
@@ -2230,6 +2229,32 @@ body {
   padding: 0;
 }
 
+.now-playing-controls-artist-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.now-playing-controls-artist-row > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.now-playing-controls-artist-row .now-playing-controls-artist {
+  color: #ffffff;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.65);
+  font-size: calc(0.42rem * var(--widget-height-factor));
+  line-height: 1.2;
+}
+
+.now-playing-controls-artist-row .now-playing-controls-album {
+  color: rgba(255, 255, 255, 0.55);
+  text-shadow: none;
+  font-size: calc(0.2rem * var(--widget-height-factor));
+  line-height: 1.2;
+}
+
 .now-playing-controls-artwork-footer {
   display: flex;
   flex: 0 0 auto;
@@ -2248,16 +2273,17 @@ body {
   text-shadow: 0 1px 5px rgba(0, 0, 0, 0.65);
 }
 
-.now-playing-controls-artwork-background .now-playing-controls-artist,
+.now-playing-controls-artwork-background .now-playing-controls-artist {
+  color: #ffffff;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.65);
+  font-size: calc(0.42rem * var(--widget-height-factor));
+}
+
 .now-playing-controls-artwork-background .now-playing-controls-album,
 .now-playing-controls-artwork-background .now-playing-controls-player,
 .now-playing-controls-artwork-background .now-playing-controls-progress-times {
   color: rgba(255, 255, 255, 0.84);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
-}
-
-.now-playing-controls-artwork-background .now-playing-controls-artist {
-  font-size: calc(0.42rem * var(--widget-height-factor));
 }
 
 .now-playing-controls-artwork-background .now-playing-controls-album {
