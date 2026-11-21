@@ -38,6 +38,7 @@ function NowPlayingControls({
   const [activeProviderIcon, setActiveProviderIcon] = useState<React.ComponentType<any> | null>(null);
   const titleMeasurementRef = useRef<HTMLSpanElement>(null);
   const lastFetchedTrackRef = useRef<string | null>(null);
+  const widgetRef = useRef<HTMLDivElement>(null);
 
   const fetchProviderArtistImage = useCallback(async (providerId: string, artistName: string) => {
     if (!window.panel?.musicProviders?.getArtistImage) return;
@@ -112,15 +113,19 @@ function NowPlayingControls({
 
   // Base height mapping: 1.0x scale at 180px, clamped between 0.7x (126px) and 3x (540px)
   useLayoutEffect(() => {
-    const widget = document.querySelector(".now-playing-controls-widget") as HTMLDivElement;
+    const widget = widgetRef.current;
     if (!widget) return;
 
-    // Calculate height factor based on container height
-    const containerHeight = widget.getBoundingClientRect().height;
-    let factor = containerHeight / 180;
-    factor = Math.max(0.7, Math.min(3, factor)); // Clamp between 0.7x and 3x
+    const updateFactor = () => {
+      const containerHeight = widget.getBoundingClientRect().height;
+      let factor = containerHeight / 180;
+      factor = Math.max(0.7, Math.min(3, factor)); // Clamp between 0.7x and 3x
+      widget.style.setProperty("--widget-height-factor", factor.toFixed(2));
+    };
 
-    widget.style.setProperty("--widget-height-factor", factor.toFixed(2));
+    updateFactor();
+    window.addEventListener("resize", updateFactor);
+    return () => window.removeEventListener("resize", updateFactor);
   }, []);
   const isPlaying = track?.playbackStatus === PlaybackStatus.Playing;
   const hasProviderArtistImage = Boolean(providerArtistImage && !providerArtistImageLoading);
@@ -226,6 +231,7 @@ function NowPlayingControls({
 
   return (
     <div
+      ref={widgetRef}
       className={`now-playing-controls-widget ${[
         touchInputActive ? "music-controls-touch" : "",
         artworkBackground ? "now-playing-controls-artwork-background" : "",
