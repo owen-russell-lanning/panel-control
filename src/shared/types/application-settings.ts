@@ -18,4 +18,6 @@ export interface ApplicationSettings {
   gameFpsEnabledAppIds?: string[]
   gameLaunchOptionsBackups?: Record<string, string>
   steamApiKey?: string
+  spotifyClientId?: string
+  spotifyClientSecret?: string
 }

@@ -34,6 +34,7 @@ function isTextInputElement(element: unknown): element is HTMLElement {
 export function useWindowFocus(): void {
   useEffect(() => {
     let blurTimeout: ReturnType<typeof setTimeout> | undefined;
+    let windowBlurTimeout: ReturnType<typeof setTimeout> | undefined;
 
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target as Element | null;
@@ -43,6 +44,7 @@ export function useWindowFocus(): void {
 
       if (isTextInputElement(textInput)) {
         clearTimeout(blurTimeout);
+        clearTimeout(windowBlurTimeout);
         void window.panel?.window.setInputFocus(true);
         if (document.activeElement !== textInput) {
           (textInput as HTMLElement).focus();
@@ -55,6 +57,7 @@ export function useWindowFocus(): void {
     const handleFocusIn = (event: FocusEvent) => {
       if (isTextInputElement(event.target)) {
         clearTimeout(blurTimeout);
+        clearTimeout(windowBlurTimeout);
         void window.panel?.window.setInputFocus(true);
       }
     };
@@ -76,10 +79,13 @@ export function useWindowFocus(): void {
 
     const handleWindowBlur = () => {
       clearTimeout(blurTimeout);
-      void window.panel?.window.setInputFocus(false);
-      if (isTextInputElement(document.activeElement)) {
-        (document.activeElement as HTMLElement).blur();
-      }
+      clearTimeout(windowBlurTimeout);
+      windowBlurTimeout = setTimeout(() => {
+        void window.panel?.window.setInputFocus(false);
+        if (isTextInputElement(document.activeElement)) {
+          (document.activeElement as HTMLElement).blur();
+        }
+      }, 50);
     };
 
     document.addEventListener("pointerdown", handlePointerDown, true);
@@ -90,6 +96,7 @@ export function useWindowFocus(): void {
 
     return () => {
       clearTimeout(blurTimeout);
+      clearTimeout(windowBlurTimeout);
       document.removeEventListener("pointerdown", handlePointerDown, true);
       document.removeEventListener("focusin", handleFocusIn, true);
       document.removeEventListener("focusout", handleFocusOut, true);

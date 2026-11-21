@@ -10,6 +10,12 @@ let mainWindow: BrowserWindow | undefined;
 let discordAuthWindow: BrowserWindow | undefined;
 let discordAuthWindowCompletion: Promise<void> | undefined;
 let resolveDiscordAuthWindowCompletion: (() => void) | undefined;
+let steamDialogWindow: BrowserWindow | undefined;
+let steamDialogWindowCompletion: Promise<string | null> | undefined;
+let resolveSteamDialogWindowCompletion: ((value: string | null) => void) | undefined;
+let spotifyDialogWindow: BrowserWindow | undefined;
+let spotifyDialogWindowCompletion: Promise<{ clientId: string | null; clientSecret: string | null } | null> | undefined;
+let resolveSpotifyDialogWindowCompletion: ((value: { clientId: string | null; clientSecret: string | null } | null) => void) | undefined;
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
 if (!hasSingleInstanceLock) {
@@ -74,7 +80,6 @@ function createWindow(): BrowserWindow {
     frame: false,
     autoHideMenuBar: true,
     focusable: false,
-    type: process.platform === "linux" ? "dock" : undefined,
     skipTaskbar: true,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -85,9 +90,6 @@ function createWindow(): BrowserWindow {
   });
 
   win.setMenu(null);
-  if (typeof win.setFocusable === "function") {
-    win.setFocusable(false);
-  }
 
   const devToolsEnabled = process.env.PANEL_DEV === "1" || process.argv.includes("--dev-tools");
   win.once("ready-to-show", () => win.showInactive());
@@ -185,11 +187,46 @@ app.whenReady().then(async () => {
     return services.settings.getSettings().steamApiKey ?? null;
   });
 
+  ipcMain.handle("spotify:client-id:get", () => {
+    return getServices().settings.getSettings().spotifyClientId ?? null;
+  });
+
+  ipcMain.handle("spotify:client-id:set", (_event, clientId: unknown) => {
+    if (clientId !== null && clientId !== undefined && typeof clientId !== "string") {
+      throw new TypeError("Invalid Spotify Client ID");
+    }
+    const services = getServices();
+    const previous = services.settings.getSettings();
+    services.settings.saveSettings({
+      ...previous,
+      spotifyClientId: clientId ?? undefined,
+    });
+    return services.settings.getSettings().spotifyClientId ?? null;
+  });
+
+  ipcMain.handle("spotify:client-secret:get", () => {
+    return getServices().settings.getSettings().spotifyClientSecret ?? null;
+  });
+
+  ipcMain.handle("spotify:client-secret:set", (_event, clientSecret: unknown) => {
+    if (clientSecret !== null && clientSecret !== undefined && typeof clientSecret !== "string") {
+      throw new TypeError("Invalid Spotify Client Secret");
+    }
+    const services = getServices();
+    const previous = services.settings.getSettings();
+    services.settings.saveSettings({
+      ...previous,
+      spotifyClientSecret: clientSecret ?? undefined,
+    });
+    return services.settings.getSettings().spotifyClientSecret ?? null;
+  });
+
   ipcMain.handle("display:list", () => {
     return getServices().display.getDisplays();
   });
 
   let isInputFocused = false;
+  let suppressBlur = false;
 
   ipcMain.handle("window:set-focusable", (event, focusable: unknown) => {
     if (typeof focusable !== "boolean") {
@@ -204,7 +241,9 @@ app.whenReady().then(async () => {
       win.setFocusable(focusable);
     }
     if (focusable) {
+      suppressBlur = true;
       win.focus();
+      win.webContents.focus();
     } else if (win.isFocused()) {
       win.blur();
     }
@@ -332,6 +371,298 @@ app.whenReady().then(async () => {
       throw error;
     }
     await discordAuthWindowCompletion;
+  });
+
+  ipcMain.handle("steam:dialog:open", async (event) => {
+    const parent = BrowserWindow.fromWebContents(event.sender);
+    if (!parent || parent.isDestroyed()) {
+      throw new Error("Unable to open Steam dialog");
+    }
+    if (steamDialogWindow && !steamDialogWindow.isDestroyed()) {
+      steamDialogWindow.focus();
+      return steamDialogWindowCompletion;
+    }
+
+    const dialogWindow = new BrowserWindow({
+      width: 460,
+      height: 380,
+      parent,
+      modal: true,
+      show: false,
+      focusable: true,
+      resizable: false,
+      minimizable: false,
+      maximizable: false,
+      autoHideMenuBar: true,
+      title: "Enable Steam Integration",
+      webPreferences: {
+        preload: path.join(__dirname, "steam-dialog-preload.js"),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+      },
+    });
+    steamDialogWindow = dialogWindow;
+    steamDialogWindowCompletion = new Promise<string | null>((resolve) => {
+      resolveSteamDialogWindowCompletion = resolve;
+    });
+    dialogWindow.setMenu(null);
+    dialogWindow.once("ready-to-show", () => dialogWindow.show());
+    dialogWindow.on("closed", () => {
+      if (steamDialogWindow === dialogWindow) {
+        steamDialogWindow = undefined;
+        steamDialogWindowCompletion = undefined;
+      }
+      resolveSteamDialogWindowCompletion?.(null);
+      resolveSteamDialogWindowCompletion = undefined;
+    });
+      const dialogPage = `<!doctype html>
+        <html lang="en">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>Enable Steam Integration</title>
+          <style>
+            :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+            body { margin: 0; padding: 28px; background: #0e0e12; color: #e6edf3; }
+            h1 { margin: 0 0 16px; font-size: 1.35rem; }
+            p { color: #aab3bd; line-height: 1.5; }
+            label { display: block; margin: 20px 0 8px; }
+            input { box-sizing: border-box; width: 100%; padding: 12px; border: 1px solid #444; border-radius: 6px; background: #17171c; color: inherit; font: inherit; user-select: text; }
+            .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+            button { padding: 10px 16px; border: 0; border-radius: 6px; color: inherit; font: inherit; cursor: pointer; }
+            button[type=submit] { background: #3584e4; }
+            button[type=button] { background: #303038; }
+            button:disabled { opacity: .6; cursor: wait; }
+            a { color: #58a6ff; }
+          </style>
+        </head>
+        <body>
+          <h1>Enable Steam Integration</h1>
+          <p>Get a Steam Web API key at <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener noreferrer">steamcommunity.com/dev/apikey</a>. Once configured, Panel Control will look up Steam user names for game profiles instead of showing account IDs.</p>
+          <form id="form">
+            <label for="apiKey">Steam Web API key</label>
+            <input id="apiKey" type="password" autocomplete="off" placeholder="Enter your Steam Web API key" autofocus>
+            <div class="actions">
+              <button type="button" id="cancel">Cancel</button>
+              <button type="submit" id="submit" disabled>Enable</button>
+            </div>
+          </form>
+          <script>
+            const form = document.getElementById("form");
+            const input = document.getElementById("apiKey");
+            const submit = document.getElementById("submit");
+            document.getElementById("cancel").addEventListener("click", () => window.steamDialog.close());
+            input.addEventListener("input", () => { submit.disabled = !input.value.trim(); });
+            form.addEventListener("submit", async (event) => {
+              event.preventDefault();
+              submit.disabled = true;
+              submit.textContent = "Saving...";
+              try {
+                await window.steamDialog.save(input.value.trim() || null);
+                window.steamDialog.close();
+              } catch (error) {
+                submit.disabled = false;
+                submit.textContent = "Enable";
+              }
+            });
+            window.addEventListener("DOMContentLoaded", () => input.focus());
+          </script>
+        </body>
+        </html>`;
+      try {
+        await dialogWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(dialogPage)}`);
+      } catch (error) {
+        if (!dialogWindow.isDestroyed()) {
+          dialogWindow.close();
+        }
+        throw error;
+      }
+    return steamDialogWindowCompletion;
+  });
+
+  ipcMain.handle("spotify:dialog:open", async (event) => {
+    const parent = BrowserWindow.fromWebContents(event.sender);
+    if (!parent || parent.isDestroyed()) {
+      throw new Error("Unable to open Spotify dialog");
+    }
+    if (spotifyDialogWindow && !spotifyDialogWindow.isDestroyed()) {
+      spotifyDialogWindow.focus();
+      return spotifyDialogWindowCompletion;
+    }
+
+    const dialogWindow = new BrowserWindow({
+      width: 460,
+      height: 460,
+      parent,
+      modal: true,
+      show: false,
+      focusable: true,
+      resizable: false,
+      minimizable: false,
+      maximizable: false,
+      autoHideMenuBar: true,
+      title: "Enable Spotify Integration",
+      webPreferences: {
+        preload: path.join(__dirname, "spotify-dialog-preload.js"),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+      },
+    });
+    spotifyDialogWindow = dialogWindow;
+    spotifyDialogWindowCompletion = new Promise<{ clientId: string | null; clientSecret: string | null } | null>((resolve) => {
+      resolveSpotifyDialogWindowCompletion = resolve;
+    });
+    dialogWindow.setMenu(null);
+    dialogWindow.once("ready-to-show", () => dialogWindow.show());
+    dialogWindow.on("closed", () => {
+      if (spotifyDialogWindow === dialogWindow) {
+        spotifyDialogWindow = undefined;
+        spotifyDialogWindowCompletion = undefined;
+      }
+      resolveSpotifyDialogWindowCompletion?.(null);
+      resolveSpotifyDialogWindowCompletion = undefined;
+    });
+      const dialogPage = `<!doctype html>
+        <html lang="en">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>Enable Spotify Integration</title>
+          <style>
+            :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+            body { margin: 0; padding: 28px; background: #0e0e12; color: #e6edf3; }
+            h1 { margin: 0 0 16px; font-size: 1.35rem; }
+            p { color: #aab3bd; line-height: 1.5; }
+            label { display: block; margin: 20px 0 8px; }
+            input { box-sizing: border-box; width: 100%; padding: 12px; border: 1px solid #444; border-radius: 6px; background: #17171c; color: inherit; font: inherit; user-select: text; }
+            .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+            button { padding: 10px 16px; border: 0; border-radius: 6px; color: inherit; font: inherit; cursor: pointer; }
+            button[type=submit] { background: #3584e4; }
+            button[type=button] { background: #303038; }
+            button:disabled { opacity: .6; cursor: wait; }
+            a { color: #58a6ff; }
+          </style>
+        </head>
+        <body>
+          <h1>Enable Spotify Integration</h1>
+          <p>Create a Spotify application at <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">developer.spotify.com/dashboard</a>. When asked "Which API/SDKs are you planning to use?", select <strong>Web API</strong>. Add "http://127.0.0.1:8888/callback" as a Redirect URI in your app settings. Once configured, Panel Control will be able to access your Spotify playback.</p>
+          <form id="form">
+            <label for="clientId">Spotify Client ID</label>
+            <input id="clientId" type="text" autocomplete="off" placeholder="Enter your Spotify Client ID" autofocus>
+            <label for="clientSecret">Spotify Client Secret</label>
+            <input id="clientSecret" type="password" autocomplete="off" placeholder="Enter your Spotify Client Secret">
+            <div class="actions">
+              <button type="button" id="cancel">Cancel</button>
+              <button type="submit" id="submit" disabled>Enable</button>
+            </div>
+          </form>
+          <script>
+            const form = document.getElementById("form");
+            const clientIdInput = document.getElementById("clientId");
+            const clientSecretInput = document.getElementById("clientSecret");
+            const submit = document.getElementById("submit");
+            document.getElementById("cancel").addEventListener("click", () => window.spotifyDialog.close());
+            const checkValid = () => { submit.disabled = !clientIdInput.value.trim() || !clientSecretInput.value.trim(); };
+            clientIdInput.addEventListener("input", checkValid);
+            clientSecretInput.addEventListener("input", checkValid);
+            form.addEventListener("submit", async (event) => {
+              event.preventDefault();
+              submit.disabled = true;
+              submit.textContent = "Saving...";
+              try {
+                await window.spotifyDialog.save(clientIdInput.value.trim() || null, clientSecretInput.value.trim() || null);
+                window.spotifyDialog.close();
+              } catch (error) {
+                submit.disabled = true;
+                submit.textContent = "Enable";
+              }
+            });
+            window.addEventListener("DOMContentLoaded", () => clientIdInput.focus());
+          </script>
+        </body>
+        </html>`;
+      try {
+        await dialogWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(dialogPage)}`);
+      } catch (error) {
+        if (!dialogWindow.isDestroyed()) {
+          dialogWindow.close();
+        }
+        throw error;
+      }
+    return spotifyDialogWindowCompletion;
+  });
+
+  ipcMain.handle("steam:dialog:save", async (event, apiKey: unknown) => {
+    if (
+      steamDialogWindow &&
+      !steamDialogWindow.isDestroyed() &&
+      event.sender === steamDialogWindow.webContents
+    ) {
+      if (apiKey !== null && apiKey !== undefined && typeof apiKey !== "string") {
+        throw new TypeError("Invalid Steam API key");
+      }
+      const services = getServices();
+      const previous = services.settings.getSettings();
+      services.settings.saveSettings({
+        ...previous,
+        steamApiKey: apiKey ?? undefined,
+      });
+      const savedKey = services.settings.getSettings().steamApiKey ?? null;
+      resolveSteamDialogWindowCompletion?.(savedKey);
+      steamDialogWindow.close();
+      return savedKey;
+    }
+    throw new Error("Invalid dialog");
+  });
+
+  ipcMain.handle("spotify:dialog:save", async (event, clientId: unknown, clientSecret: unknown) => {
+    if (
+      spotifyDialogWindow &&
+      !spotifyDialogWindow.isDestroyed() &&
+      event.sender === spotifyDialogWindow.webContents
+    ) {
+      if (clientId !== null && clientId !== undefined && typeof clientId !== "string") {
+        throw new TypeError("Invalid Spotify Client ID");
+      }
+      if (clientSecret !== null && clientSecret !== undefined && typeof clientSecret !== "string") {
+        throw new TypeError("Invalid Spotify Client Secret");
+      }
+      const services = getServices();
+      const previous = services.settings.getSettings();
+      services.settings.saveSettings({
+        ...previous,
+        spotifyClientId: clientId ?? undefined,
+        spotifyClientSecret: clientSecret ?? undefined,
+      });
+      const savedClientId = services.settings.getSettings().spotifyClientId ?? null;
+      const savedClientSecret = services.settings.getSettings().spotifyClientSecret ?? null;
+      resolveSpotifyDialogWindowCompletion?.({ clientId: savedClientId, clientSecret: savedClientSecret });
+      spotifyDialogWindow.close();
+      return { clientId: savedClientId, clientSecret: savedClientSecret };
+    }
+    throw new Error("Invalid dialog");
+  });
+
+  ipcMain.on("steam:dialog:close", (event) => {
+    if (
+      steamDialogWindow &&
+      !steamDialogWindow.isDestroyed() &&
+      event.sender === steamDialogWindow.webContents
+    ) {
+      steamDialogWindow.close();
+    }
+  });
+
+  ipcMain.on("spotify:dialog:close", (event) => {
+    if (
+      spotifyDialogWindow &&
+      !spotifyDialogWindow.isDestroyed() &&
+      event.sender === spotifyDialogWindow.webContents
+    ) {
+      spotifyDialogWindow.close();
+    }
   });
 
   ipcMain.handle("desktop-background:get", () => {
@@ -523,11 +854,15 @@ app.whenReady().then(async () => {
   }
   services = new Services();
   window.on("focus", () => {
+    suppressBlur = false;
     if (!isInputFocused) {
       window.blur();
     }
   });
   window.on("blur", () => {
+    if (suppressBlur) {
+      return;
+    }
     isInputFocused = false;
     if (typeof window.setFocusable === "function") {
       window.setFocusable(false);

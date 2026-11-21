@@ -142,6 +142,30 @@ const api = {
       ipcRenderer.invoke("steam:api-key:get"),
     setApiKey: (apiKey: string | null): Promise<string | null> =>
       ipcRenderer.invoke("steam:api-key:set", apiKey),
+    openDialog: (): Promise<string | null> =>
+      ipcRenderer.invoke("steam:dialog:open"),
+  },
+  steamDialog: {
+    save: (apiKey: string | null): Promise<string | null> =>
+      ipcRenderer.invoke("steam:dialog:save", apiKey),
+    close: (): void => ipcRenderer.send("steam:dialog:close"),
+  },
+  spotify: {
+    getClientId: (): Promise<string | null> =>
+      ipcRenderer.invoke("spotify:client-id:get"),
+    setClientId: (clientId: string | null): Promise<string | null> =>
+      ipcRenderer.invoke("spotify:client-id:set", clientId),
+    getClientSecret: (): Promise<string | null> =>
+      ipcRenderer.invoke("spotify:client-secret:get"),
+    setClientSecret: (clientSecret: string | null): Promise<string | null> =>
+      ipcRenderer.invoke("spotify:client-secret:set", clientSecret),
+    openDialog: (): Promise<{ clientId: string | null; clientSecret: string | null } | null> =>
+      ipcRenderer.invoke("spotify:dialog:open"),
+  },
+  spotifyDialog: {
+    save: (clientId: string | null, clientSecret: string | null): Promise<{ clientId: string | null; clientSecret: string | null }> =>
+      ipcRenderer.invoke("spotify:dialog:save", clientId, clientSecret),
+    close: (): void => ipcRenderer.send("spotify:dialog:close"),
   },
   poll: {
     setActiveSegmentTypes: (types: string[]): Promise<void> =>
