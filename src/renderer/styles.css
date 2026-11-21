@@ -2267,11 +2267,7 @@ body {
   align-self: flex-start;
 }
 
-.now-playing-controls-artwork-background .now-playing-controls-title {
-  color: #ffffff;
-  font-size: calc(0.52rem * var(--widget-height-factor));
-  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.65);
-}
+
 
 .now-playing-controls-artwork-background .now-playing-controls-artist {
   color: #ffffff;
@@ -2371,7 +2367,6 @@ body {
 }
 
 .now-playing-controls-artist,
-.now-playing-controls-title,
 .now-playing-controls-album,
 .now-playing-controls-player {
   max-width: 100%;
@@ -2380,24 +2375,6 @@ body {
   white-space: nowrap;
 }
 
-.now-playing-controls-title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow-wrap: anywhere;
-  font-size: calc(0.52rem * var(--widget-height-factor));
-  font-weight: 600;
-  line-height: 1.25;
-  white-space: normal;
-}
-
-.now-playing-controls-title-measurement {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: block;
-  width: 100%;
-  height: auto;
   visibility: hidden;
   overflow: visible;
   pointer-events: none;
@@ -2407,14 +2384,6 @@ body {
   overflow-wrap: anywhere;
 }
 
-.now-playing-controls-title-overflowing {
-  font-size: calc(0.5rem * var(--widget-height-factor));
-}
-
-.now-playing-controls-artist {
-  color: var(--bs-body-color);
-  font-size: calc(0.42rem * var(--widget-height-factor));
-  opacity: 0.85;
 }
 
 .now-playing-controls-album {

@@ -268,7 +268,14 @@ function NowPlayingControls({
           </div>
         ) : null}
         <div className="now-playing-controls-details">
-          <span
+
+       
+          {!artworkBackground && player}
+        </div>
+      </div>
+      {artworkBackground ? (
+        <div className="now-playing-controls-artwork-footer">
+                    <span
             className={`now-playing-controls-title ${
               isTitleOverflowing ? "now-playing-controls-title-overflowing" : ""
             }`}
@@ -276,18 +283,6 @@ function NowPlayingControls({
           >
             {track?.title ?? "No music playing"}
           </span>
-          <span
-            ref={titleMeasurementRef}
-            className="now-playing-controls-title now-playing-controls-title-measurement"
-            aria-hidden="true"
-          >
-            {track?.title ?? "No music playing"}
-          </span>
-          {!artworkBackground && player}
-        </div>
-      </div>
-      {artworkBackground ? (
-        <div className="now-playing-controls-artwork-footer">
           {hasProviderArtistImage && providerArtistImage && (
             <div className="now-playing-controls-artist-row">
               <img
