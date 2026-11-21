@@ -2287,8 +2287,13 @@ body {
 }
 
 .now-playing-controls-artwork-background .now-playing-controls-album {
-  margin-bottom: calc(6px * var(--widget-height-factor));
-  font-size: calc(0.4rem * var(--widget-height-factor));
+  font-size: calc(0.3rem * var(--widget-height-factor));
+  color: rgba(255, 255, 255, 0.55);
+  text-shadow: none;
+}
+
+.now-playing-controls-artwork-background .now-playing-controls-album {
+  margin-bottom: 0;
 }
 
 .now-playing-controls-artwork-background .now-playing-controls-player {
