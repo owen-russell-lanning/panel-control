@@ -222,11 +222,11 @@ function NowPlayingControls({
   return (
     <div
       className={`now-playing-controls-widget ${[
-          touchInputActive ? "music-controls-touch" : "",
-          artworkBackground ? "now-playing-controls-artwork-background" : "",
-        ]
-          .filter(Boolean)
-          .join(" ")
+        touchInputActive ? "music-controls-touch" : "",
+        artworkBackground ? "now-playing-controls-artwork-background" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")
         }`}
       onPointerDown={(event) =>
         setTouchInputActive(event.pointerType === "touch")
@@ -269,7 +269,9 @@ function NowPlayingControls({
           ) : null}
           <div className="now-playing-controls-details">
             <div className="player-wrapper w-100 d-flex flex-row align-items-end justify-content-end">
-              <div className="glassy-chip">{player}</div></div>
+
+              <div className="glassy-chip">              <Spotify />{player}</div>
+            </div>
 
             {!artworkBackground && player}
           </div>
@@ -279,9 +281,7 @@ function NowPlayingControls({
             <span className="now-playing-controls-song-title" title={track?.title}>
               {track?.title ?? "No music playing"}
             </span>
-            <span className="now-playing-controls-provider-chip">
-              <Spotify />
-            </span>
+
             {hasProviderArtistImage && providerArtistImage && (
               <div className="now-playing-controls-artist-row">
                 <img
