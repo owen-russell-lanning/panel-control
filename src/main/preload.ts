@@ -169,7 +169,7 @@ const api = {
       ipcRenderer.invoke("music-provider:artist-image:get", providerId, artistName),
     isPlayer: (providerId: string, playerName: string | undefined): Promise<boolean> =>
       ipcRenderer.invoke("music-provider:is-player", providerId, playerName),
-    getConfiguredProviders: (): Promise<Array<{ id: string; displayName: string; configured: boolean }>> =>
+    getConfiguredProviders: (): Promise<Array<{ id: string; displayName: string; icon: string; configured: boolean }>> =>
       ipcRenderer.invoke("music-provider:configured"),
   },
   spotifyDialog: {

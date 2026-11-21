@@ -17,6 +17,11 @@ const formatTime = (seconds: number): string => {
   return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
 };
 
+const ICON_MAP: Record<string, React.ComponentType<any>> = {
+  Spotify,
+};
+
+
 function NowPlayingControls({
   artworkBackground = false,
 }: {
@@ -30,6 +35,7 @@ function NowPlayingControls({
   const [providerArtistImage, setProviderArtistImage] = useState<string | null>(null);
   const [providerArtistImageLoading, setProviderArtistImageLoading] = useState(false);
   const [activeProviderId, setActiveProviderId] = useState<string | null>(null);
+  const [activeProviderIcon, setActiveProviderIcon] = useState<React.ComponentType<any> | null>(null);
   const titleMeasurementRef = useRef<HTMLSpanElement>(null);
   const lastFetchedTrackRef = useRef<string | null>(null);
 
@@ -75,12 +81,11 @@ function NowPlayingControls({
       const providers = await panel.musicProviders.getConfiguredProviders?.() ?? [];
       for (const provider of providers) {
         if (cancelled) return;
-        if (provider.configured) {
-          const isPlayer = await checkProviderPlayer(provider.id, track.player);
-          if (isPlayer) {
-            setActiveProviderId(provider.id);
-            return;
-          }
+        const isPlayer = await checkProviderPlayer(provider.id, track.player);
+        if (isPlayer) {
+          setActiveProviderId(provider.id);
+          setActiveProviderIcon(ICON_MAP[provider.icon] || null);
+          return;
         }
       }
       if (!cancelled) setActiveProviderId(null);
@@ -270,7 +275,12 @@ function NowPlayingControls({
           <div className="now-playing-controls-details">
             <div className="player-wrapper w-100 d-flex flex-row align-items-end justify-content-end">
 
-              <div className="glassy-chip">              <Spotify />{player}</div>
+              <div className="glassy-chip">
+
+                {activeProviderIcon ? React.createElement(activeProviderIcon) : null}
+
+                {player}</div>
+
             </div>
 
             {!artworkBackground && player}
