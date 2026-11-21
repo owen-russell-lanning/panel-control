@@ -28,19 +28,12 @@ export class WindowsAudio {
         "-NoProfile",
         "-Command",
         `
-        Get-AudioDevice -List | Where-Object {$_.Type -eq 'Playback'} | ForEach-Object {
-          $device = $_
-          Get-Process | Where-Object {$_.MainWindowHandle -ne 0} | ForEach-Object {
-            try {
-              $session = (Get-AudioSession -ProcessId $_.Id -ErrorAction SilentlyContinue)
-              if ($session) {
-                [PSCustomObject]@{
-                  Id = $session.Id
-                  Name = $_.ProcessName
-                  Volume = [math]::Round($session.SimpleAudioVolume * 100)
-                }
-              }
-            } catch {}
+        Get-AudioSession -ErrorAction SilentlyContinue | Where-Object { $_.SimpleAudioVolume -ne $null } | ForEach-Object {
+          [PSCustomObject]@{
+            Id = $_.Id
+            ProcessId = $_.ProcessId
+            Name = if ($_.ProcessName) { $_.ProcessName } elseif ($_.DisplayName) { $_.DisplayName } else { "Unknown" }
+            Volume = [math]::Round($_.SimpleAudioVolume * 100)
           }
         } | ConvertTo-Json -Depth 3
         `,
@@ -48,7 +41,7 @@ export class WindowsAudio {
 
       if (!stdout.trim()) return [];
 
-      let sessions: Array<{ Id: number; Name: string; Volume: number }> = [];
+      let sessions: Array<{ Id: number; ProcessId: number; Name: string; Volume: number }> = [];
       try {
         sessions = JSON.parse(stdout);
         if (!Array.isArray(sessions)) sessions = [sessions];
@@ -63,7 +56,7 @@ export class WindowsAudio {
 
       for (const session of sessions) {
         if (!session.Id || !session.Name) continue;
-        const key = `process:${session.Id}:${session.Name}`;
+        const key = `process:${session.ProcessId}:${session.Name}`;
         const entry = apps.get(key) ?? {
           name: session.Name,
           ids: [],

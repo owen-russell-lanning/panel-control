@@ -28,11 +28,6 @@ export class ArchAudio {
       "sink-inputs",
     ]);
 
-    const idRegex = /^Sink Input #(\d+)/gm;
-    const nameRegex = /application\.name\s*=\s*("(?:\\.|[^"])*")/g;
-    const processRegex = /application\.process\.id\s*=\s*"?(\d+)"?/g;
-    const volumeRegex = /Volume:.*?(\d+(?:\.\d+)?)%/gs;
-
     const applications = new Map<
       string,
       { name: string; ids: number[]; volumes: number[] }
@@ -44,24 +39,62 @@ export class ArchAudio {
       .map((block) => `Sink Input #${block}`);
 
     for (const block of blocks) {
-      const idMatch = idRegex.exec(block);
+      const idMatch = /^Sink Input #(\d+)/m.exec(block);
       if (!idMatch) continue;
       const inputId = parseInt(idMatch[1], 10);
 
-      const nameMatch = nameRegex.exec(block);
-      if (!nameMatch) continue;
-      let name: string;
-      try {
-        name = JSON.parse(nameMatch[1]);
-      } catch {
-        name = nameMatch[1].replace(/^"|"$/g, "");
+      let name: string | undefined;
+
+      const nameMatch = /application\.name\s*=\s*("(?:\\.|[^"])*")/.exec(block);
+      if (nameMatch) {
+        try {
+          name = JSON.parse(nameMatch[1]);
+        } catch {
+          name = nameMatch[1].replace(/^"|"$/g, "");
+        }
       }
 
-      const volumeMatch = volumeRegex.exec(block);
-      if (!volumeMatch) continue;
-      const volume = parseFloat(volumeMatch[1]);
+      if (!name) {
+        const mediaNameMatch = /media\.name\s*=\s*("(?:\\.|[^"])*")/.exec(block);
+        if (mediaNameMatch) {
+          try {
+            name = JSON.parse(mediaNameMatch[1]);
+          } catch {
+            name = mediaNameMatch[1].replace(/^"|"$/g, "");
+          }
+        }
+      }
 
-      const processMatch = processRegex.exec(block);
+      if (!name) {
+        const binaryMatch = /application\.process\.binary\s*=\s*("(?:\\.|[^"])*")/.exec(block);
+        if (binaryMatch) {
+          try {
+            name = JSON.parse(binaryMatch[1]);
+          } catch {
+            name = binaryMatch[1].replace(/^"|"$/g, "");
+          }
+        }
+      }
+
+      if (!name) {
+        const nodeNameMatch = /node\.name\s*=\s*("(?:\\.|[^"])*")/.exec(block);
+        if (nodeNameMatch) {
+          try {
+            name = JSON.parse(nodeNameMatch[1]);
+          } catch {
+            name = nodeNameMatch[1].replace(/^"|"$/g, "");
+          }
+        }
+      }
+
+      if (!name) {
+        name = "Unknown";
+      }
+
+      const volumeMatch = /Volume:.*?(\d+(?:\.\d+)?)%/s.exec(block);
+      const volume = volumeMatch ? parseFloat(volumeMatch[1]) : 100;
+
+      const processMatch = /application\.process\.id\s*=\s*"?(\d+)"?/.exec(block);
       const processId = processMatch ? parseInt(processMatch[1], 10) : undefined;
 
       const key = processId
