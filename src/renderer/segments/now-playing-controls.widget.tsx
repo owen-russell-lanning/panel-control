@@ -65,12 +65,6 @@ function NowPlayingControls({
     void window.panel.music.getCurrent().then((currentTrack) => {
       dispatch(setCurrentTrack(currentTrack));
     });
-    const unsubscribe = window.panel.music.onCurrent((currentTrack) => {
-      dispatch(setCurrentTrack(currentTrack));
-    });
-    return () => {
-      unsubscribe();
-    };
   }, [dispatch]);
 
   useEffect(() => {
@@ -281,12 +275,12 @@ function NowPlayingControls({
           <div className="now-playing-controls-details">
             <div className="player-wrapper w-100 d-flex flex-row align-items-end justify-content-between">
               <div className="d-flex flex-row align-items-center gap-2">
-              <span className={`equalizer playing`} aria-hidden="true">
+              <span className={`equalizer ${isPlaying ? "playing" : "paused"}`} aria-hidden="true">
                 <i />
                 <i />
                 <i />
               </span>
-              <small>Now Playing</small>
+              <small>{isPlaying ? "Now Playing" : "Paused"}</small>
               </div>
             <div className="glassy-chip">
 

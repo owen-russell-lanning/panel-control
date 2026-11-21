@@ -29,6 +29,8 @@ import {
   MIN_SYSTEM_INFO_POLL_SECONDS,
   clampSegmentBackgroundOpacity,
 } from "../shared/utils/settings.util";
+import { startMusicListener } from "./store/music.listener";
+import { store } from "./store";
 import { useWindowFocus } from "./hooks/use-window-focus";
 
 export function App(): React.JSX.Element {
@@ -148,6 +150,11 @@ export function App(): React.JSX.Element {
 
   useEffect(() => {
     dispatch(loadSettings());
+  }, [dispatch]);
+
+  useEffect(() => {
+    const unsubscribe = startMusicListener(dispatch, store.getState);
+    return () => unsubscribe?.();
   }, [dispatch]);
 
   useEffect(() => {
