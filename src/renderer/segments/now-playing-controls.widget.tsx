@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState, useEffect } from "react";
+import React, { useLayoutEffect, useRef, useState, useEffect, useCallback } from "react";
 import {
   MusicNoteBeamed,
   PauseFill,
@@ -26,7 +26,29 @@ function NowPlayingControls({
   const [failedArtworkUrl, setFailedArtworkUrl] = useState<string | null>(null);
   const [isTitleOverflowing, setIsTitleOverflowing] = useState(false);
   const [touchInputActive, setTouchInputActive] = useState(false);
+  const [providerArtistImage, setProviderArtistImage] = useState<string | null>(null);
+  const [providerArtistImageLoading, setProviderArtistImageLoading] = useState(false);
+  const [activeProviderId, setActiveProviderId] = useState<string | null>(null);
   const titleMeasurementRef = useRef<HTMLSpanElement>(null);
+  const lastFetchedTrackRef = useRef<string | null>(null);
+
+  const fetchProviderArtistImage = useCallback(async (providerId: string, artistName: string) => {
+    if (!window.panel?.musicProviders?.getArtistImage) return;
+    setProviderArtistImageLoading(true);
+    try {
+      const imageUrl = await window.panel.musicProviders.getArtistImage(providerId, artistName);
+      setProviderArtistImage(imageUrl);
+    } catch {
+      setProviderArtistImage(null);
+    } finally {
+      setProviderArtistImageLoading(false);
+    }
+  }, []);
+
+  const checkProviderPlayer = useCallback(async (providerId: string, playerName: string | undefined) => {
+    if (!window.panel?.musicProviders?.isPlayer) return false;
+    return window.panel.musicProviders.isPlayer(providerId, playerName);
+  }, []);
 
   useEffect(() => {
     if (!window.panel?.music) {
@@ -43,6 +65,45 @@ function NowPlayingControls({
     };
   }, [dispatch]);
 
+  useEffect(() => {
+    if (!track?.player || !window.panel?.musicProviders?.isPlayer) return;
+    let cancelled = false;
+    (async () => {
+      const panel = window.panel;
+      if (!panel?.musicProviders?.getConfiguredProviders) return;
+      const providers = await panel.musicProviders.getConfiguredProviders?.() ?? [];
+      for (const provider of providers) {
+        if (cancelled) return;
+        if (provider.configured) {
+          const isPlayer = await checkProviderPlayer(provider.id, track.player);
+          if (isPlayer) {
+            setActiveProviderId(provider.id);
+            return;
+          }
+        }
+      }
+      if (!cancelled) setActiveProviderId(null);
+    })();
+    return () => { cancelled = true; };
+  }, [track?.player, checkProviderPlayer]);
+
+  useEffect(() => {
+    const artist = track?.artist;
+    const title = track?.title;
+    const trackKey = title && artist ? `${title}|${artist}` : null;
+
+    if (activeProviderId && trackKey && trackKey !== lastFetchedTrackRef.current) {
+      lastFetchedTrackRef.current = trackKey;
+      if (artist) {
+        setProviderArtistImage(null);
+        fetchProviderArtistImage(activeProviderId, artist);
+      }
+    } else if (!activeProviderId) {
+      lastFetchedTrackRef.current = null;
+      setProviderArtistImage(null);
+    }
+  }, [activeProviderId, track?.title, track?.artist, fetchProviderArtistImage]);
+
   // Base height mapping: 1.0x scale at 180px, clamped between 0.7x (126px) and 3x (540px)
   useLayoutEffect(() => {
     const widget = document.querySelector(".now-playing-controls-widget") as HTMLDivElement;
@@ -56,9 +117,9 @@ function NowPlayingControls({
     widget.style.setProperty("--widget-height-factor", factor.toFixed(2));
   }, []);
   const isPlaying = track?.playbackStatus === PlaybackStatus.Playing;
-  const hasArtwork = Boolean(
-    track?.artUrl && track.artUrl !== failedArtworkUrl
-  );
+  const hasProviderArtistImage = Boolean(providerArtistImage && !providerArtistImageLoading);
+  const artworkUrl = track?.artUrl;
+  const hasArtwork = Boolean(artworkUrl && artworkUrl !== failedArtworkUrl);
   const trackPosition = track?.positionSeconds;
   const trackLength = track?.lengthSeconds;
   const hasTrackProgress =
@@ -176,14 +237,23 @@ function NowPlayingControls({
         }
       }}
     >
-      {artworkBackground && hasArtwork && (
+      {artworkBackground && hasArtwork && artworkUrl && (
         <img
           className="now-playing-controls-background-art"
-          src={track?.artUrl}
-          data-music-artwork-target={track?.artUrl}
+          src={artworkUrl}
+          data-music-artwork-target={artworkUrl}
           alt=""
           aria-hidden="true"
-          onError={() => setFailedArtworkUrl(track?.artUrl ?? null)}
+          onError={() => setFailedArtworkUrl(artworkUrl)}
+        />
+      )}
+      {hasProviderArtistImage && providerArtistImage && (
+        <img
+          className="now-playing-controls-provider-artist"
+          src={providerArtistImage}
+          alt=""
+          aria-hidden="true"
+          onError={() => setFailedArtworkUrl(providerArtistImage)}
         />
       )}
       <div
@@ -192,14 +262,14 @@ function NowPlayingControls({
         }
       >
       <div className="now-playing-controls-track">
-        {!artworkBackground && hasArtwork ? (
+        {!artworkBackground && hasArtwork && artworkUrl ? (
           <img
             className="now-playing-controls-art"
-            src={track?.artUrl}
-            data-music-artwork-target={track?.artUrl}
+            src={artworkUrl}
+            data-music-artwork-target={artworkUrl}
             alt=""
             aria-hidden="true"
-            onError={() => setFailedArtworkUrl(track?.artUrl ?? null)}
+            onError={() => setFailedArtworkUrl(artworkUrl)}
           />
         ) : !artworkBackground ? (
           <div className="now-playing-controls-art-placeholder" aria-hidden="true">

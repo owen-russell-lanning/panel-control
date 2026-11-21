@@ -2193,6 +2193,18 @@ body {
   pointer-events: none;
 }
 
+.now-playing-controls-provider-artist {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  right: 12px;
+  width: calc(40px * var(--widget-height-factor));
+  height: calc(40px * var(--widget-height-factor));
+  border-radius: 50%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
 .now-playing-controls-artwork-overlay {
   position: relative;
   z-index: 2;
@@ -2909,6 +2921,17 @@ body {
   border-radius: 6px;
   overflow: hidden;
   flex-shrink: 0;
+}
+
+.music-widget-provider-artist {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+  pointer-events: none;
 }
 
 .music-widget-art-placeholder {

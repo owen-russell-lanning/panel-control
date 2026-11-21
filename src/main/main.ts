@@ -221,6 +221,54 @@ app.whenReady().then(async () => {
     return services.settings.getSettings().spotifyClientSecret ?? null;
   });
 
+  ipcMain.handle("spotify:artist-image:get", async (_event, artistName: unknown) => {
+    if (typeof artistName !== "string" || artistName.length > 256) {
+      throw new TypeError("Invalid artist name");
+    }
+    const services = getServices();
+    if (!services.spotify.isConfigured()) {
+      return null;
+    }
+    return services.spotify.getArtistImage(artistName);
+  });
+
+  ipcMain.handle("music-provider:artist-image:get", async (_event, providerId: unknown, artistName: unknown) => {
+    if (typeof providerId !== "string" || typeof artistName !== "string") {
+      throw new TypeError("Invalid arguments");
+    }
+    const services = getServices();
+    const provider = services.musicProviders?.get(providerId);
+    if (!provider || !provider.isConfigured()) {
+      return null;
+    }
+    return provider.getArtistImage(artistName);
+  });
+
+  ipcMain.handle("music-provider:is-player", async (_event, providerId: unknown, playerName: unknown) => {
+    if (typeof providerId !== "string") {
+      throw new TypeError("Invalid provider ID");
+    }
+    const services = getServices();
+    const provider = services.musicProviders?.get(providerId);
+    if (!provider) {
+      return false;
+    }
+    return provider.isPlayer(typeof playerName === "string" ? playerName : undefined);
+  });
+
+  ipcMain.handle("music-provider:configured", async () => {
+    const services = getServices();
+    const providers: Array<{ id: string; displayName: string; configured: boolean }> = [];
+    services.musicProviders?.forEach((provider) => {
+      providers.push({
+        id: provider.id,
+        displayName: provider.displayName,
+        configured: provider.isConfigured(),
+      });
+    });
+    return providers;
+  });
+
   ipcMain.handle("display:list", () => {
     return getServices().display.getDisplays();
   });

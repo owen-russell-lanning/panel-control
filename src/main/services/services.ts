@@ -10,11 +10,13 @@ import { DisplayService } from "./display.service";
 import { DiscordMicService } from "./discord-mic.service";
 import { GameService } from "./game.service";
 import { LayoutsService } from "./layouts.service";
+import { MusicProvider } from "./music-provider.interface";
 import { MusicService } from "./music.service";
 import { OsService, createOsService } from "./os.service";
 import { PollRegistry } from "./poll-registry.service";
 import { SelfMetricsService } from "./self-metrics.service";
 import { SettingsService } from "./settings.service";
+import { SpotifyService } from "./spotify.service";
 import { SystemMetricsService } from "./system-metrics.service";
 
 export class Services {
@@ -26,6 +28,8 @@ export class Services {
   public readonly os: OsService;
   public readonly game: GameService;
   public readonly music: MusicService;
+  public readonly spotify: MusicProvider;
+  public readonly musicProviders: Map<string, MusicProvider>;
   public readonly discordMic: DiscordMicService;
   public readonly systemMetrics: SystemMetricsService;
   public readonly selfMetrics: SelfMetricsService;
@@ -71,6 +75,14 @@ export class Services {
       this.os,
       this.createLogger(MusicService)
     );
+
+    this.spotify = new SpotifyService(
+      this,
+      this.createLogger(SpotifyService)
+    );
+
+    this.musicProviders = new Map<string, MusicProvider>();
+    this.musicProviders.set(this.spotify.id, this.spotify);
 
     this.discordMic = new DiscordMicService(
       this.createLogger(DiscordMicService)

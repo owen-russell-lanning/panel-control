@@ -161,6 +161,16 @@ const api = {
       ipcRenderer.invoke("spotify:client-secret:set", clientSecret),
     openDialog: (): Promise<{ clientId: string | null; clientSecret: string | null } | null> =>
       ipcRenderer.invoke("spotify:dialog:open"),
+    getArtistImage: (artistName: string): Promise<string | null> =>
+      ipcRenderer.invoke("spotify:artist-image:get", artistName),
+  },
+  musicProviders: {
+    getArtistImage: (providerId: string, artistName: string): Promise<string | null> =>
+      ipcRenderer.invoke("music-provider:artist-image:get", providerId, artistName),
+    isPlayer: (providerId: string, playerName: string | undefined): Promise<boolean> =>
+      ipcRenderer.invoke("music-provider:is-player", providerId, playerName),
+    getConfiguredProviders: (): Promise<Array<{ id: string; displayName: string; configured: boolean }>> =>
+      ipcRenderer.invoke("music-provider:configured"),
   },
   spotifyDialog: {
     save: (clientId: string | null, clientSecret: string | null): Promise<{ clientId: string | null; clientSecret: string | null }> =>

@@ -11,4 +11,6 @@ export * from "./self-metrics.service";
 export * from "./game.service";
 export * from "./game-fps.service";
 export * from "./music.service";
+export * from "./spotify.service";
+export * from "./music-provider.interface";
 export * from "./discord-mic.service";
