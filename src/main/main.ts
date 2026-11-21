@@ -258,9 +258,10 @@ app.whenReady().then(async () => {
 
   ipcMain.handle("music-provider:configured", async () => {
     const services = getServices();
-    const providers: Array<{ id: string; displayName: string; configured: boolean }> = [];
+    const providers: Array<{ id: string; displayName: string; icon: string; configured: boolean }> = [];
     services.musicProviders?.forEach((provider) => {
       providers.push({
+        icon: provider.icon,
         id: provider.id,
         displayName: provider.displayName,
         configured: provider.isConfigured(),

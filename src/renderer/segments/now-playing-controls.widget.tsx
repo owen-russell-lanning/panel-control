@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef, useState, useEffect, useCallback } from "react";
 import {
+  Spotify,
   MusicNoteBeamed,
   PauseFill,
   PlayFill,
@@ -275,12 +276,11 @@ function NowPlayingControls({
         </div>
         {artworkBackground ? (
           <div className="now-playing-controls-artwork-footer">
-            <span
-              className={`now-playing-controls-song-title ${isTitleOverflowing ? "now-playing-controls-title-overflowing" : ""
-                }`}
-              title={track?.title}
-            >
+            <span className="now-playing-controls-song-title" title={track?.title}>
               {track?.title ?? "No music playing"}
+            </span>
+            <span className="now-playing-controls-provider-chip">
+              <Spotify />
             </span>
             {hasProviderArtistImage && providerArtistImage && (
               <div className="now-playing-controls-artist-row">

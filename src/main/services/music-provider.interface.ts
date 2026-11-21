@@ -9,6 +9,7 @@ export interface MusicProvider {
   getCurrentTrack?(): Promise<MusicTrack | null>;
   sendCommand?(command: string, player?: string): Promise<void>;
   isPlayer(playerName: string | undefined): boolean;
+  icon: string;
 }
 
 export interface MusicProviderContext {

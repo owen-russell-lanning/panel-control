@@ -23,14 +23,15 @@ interface SpotifySearchResponse {
 export class SpotifyService implements MusicProvider {
   public readonly id = "spotify";
   public readonly displayName = "Spotify";
-
-  private accessToken: string | null = null;
-  private tokenExpiry: number = 0;
+  public readonly icon = 'Spotify';
 
   constructor(
     private readonly services: Services,
     private readonly logger: winston.Logger
   ) {}
+
+  private accessToken: string | null = null;
+  private tokenExpiry: number = 0;
 
   private async getClientCredentials(): Promise<{ clientId: string; clientSecret: string } | null> {
     const settings = this.services.settings.getSettings();
