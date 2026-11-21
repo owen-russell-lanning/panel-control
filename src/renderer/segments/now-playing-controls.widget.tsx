@@ -273,58 +273,63 @@ function NowPlayingControls({
             </div>
           ) : null}
           <div className="now-playing-controls-details">
-            <div className="player-wrapper w-100 d-flex flex-row align-items-end justify-content-end">
+            <div className="player-wrapper w-100 d-flex flex-row align-items-end justify-content-between">
+              <span className={`equalizer playing`} aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+              <span>Now Playing</span>
+            <div className="glassy-chip">
 
-              <div className="glassy-chip">
+              {activeProviderIcon ? React.createElement(activeProviderIcon) : null}
 
-                {activeProviderIcon ? React.createElement(activeProviderIcon) : null}
+              {player}</div>
 
-                {player}</div>
-
-            </div>
-
-            {!artworkBackground && player}
           </div>
+
+          {!artworkBackground && player}
         </div>
-        {artworkBackground ? (
-          <div className="now-playing-controls-artwork-footer">
-            <span className="now-playing-controls-song-title" title={track?.title}>
-              {track?.title ?? "No music playing"}
-            </span>
-
-            {hasProviderArtistImage && providerArtistImage && (
-              <div className="now-playing-controls-artist-row">
-                <img
-                  className="now-playing-controls-provider-artist"
-                  src={providerArtistImage}
-                  alt=""
-                  aria-hidden="true"
-                  onError={() => setFailedArtworkUrl(providerArtistImage)}
-                />
-                <div>
-                  <span className="now-playing-controls-artist" title={track?.artist}>
-                    {track?.artist}
-                  </span>
-                  {track?.album && (
-                    <span className="now-playing-controls-album" title={track.album}>
-                      {track.album}
-                    </span>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {progress}
-            {buttons}
-          </div>
-        ) : (
-          <>
-            {progress}
-            {buttons}
-          </>
-        )}
       </div>
+      {artworkBackground ? (
+        <div className="now-playing-controls-artwork-footer">
+          <span className="now-playing-controls-song-title" title={track?.title}>
+            {track?.title ?? "No music playing"}
+          </span>
+
+          {hasProviderArtistImage && providerArtistImage && (
+            <div className="now-playing-controls-artist-row">
+              <img
+                className="now-playing-controls-provider-artist"
+                src={providerArtistImage}
+                alt=""
+                aria-hidden="true"
+                onError={() => setFailedArtworkUrl(providerArtistImage)}
+              />
+              <div>
+                <span className="now-playing-controls-artist" title={track?.artist}>
+                  {track?.artist}
+                </span>
+                {track?.album && (
+                  <span className="now-playing-controls-album" title={track.album}>
+                    {track.album}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {progress}
+          {buttons}
+        </div>
+      ) : (
+        <>
+          {progress}
+          {buttons}
+        </>
+      )}
     </div>
+    </div >
   );
 }
 
