@@ -128,9 +128,9 @@ function NowPlayingControls({
     trackLength > 0;
   const progressPercent = hasTrackProgress
     ? Math.max(
-        0,
-        Math.min(100, ((trackPosition ?? 0) / (trackLength ?? 1)) * 100)
-      )
+      0,
+      Math.min(100, ((trackPosition ?? 0) / (trackLength ?? 1)) * 100)
+    )
     : 0;
 
   useLayoutEffect(() => {
@@ -145,7 +145,7 @@ function NowPlayingControls({
       );
       setIsTitleOverflowing(
         Number.isFinite(lineHeight) &&
-          titleMeasurement.scrollHeight > lineHeight * 2 + 1
+        titleMeasurement.scrollHeight > lineHeight * 2 + 1
       );
     };
     const observer = new ResizeObserver(updateOverflow);
@@ -220,14 +220,13 @@ function NowPlayingControls({
 
   return (
     <div
-      className={`now-playing-controls-widget ${
-        [
+      className={`now-playing-controls-widget ${[
           touchInputActive ? "music-controls-touch" : "",
           artworkBackground ? "now-playing-controls-artwork-background" : "",
         ]
           .filter(Boolean)
           .join(" ")
-      }`}
+        }`}
       onPointerDown={(event) =>
         setTouchInputActive(event.pointerType === "touch")
       }
@@ -252,68 +251,67 @@ function NowPlayingControls({
           artworkBackground ? "now-playing-controls-artwork-overlay" : undefined
         }
       >
-      <div className="now-playing-controls-track">
-        {!artworkBackground && hasArtwork && artworkUrl ? (
-          <img
-            className="now-playing-controls-art"
-            src={artworkUrl}
-            data-music-artwork-target={artworkUrl}
-            alt=""
-            aria-hidden="true"
-            onError={() => setFailedArtworkUrl(artworkUrl)}
-          />
-        ) : !artworkBackground ? (
-          <div className="now-playing-controls-art-placeholder" aria-hidden="true">
-            <MusicNoteBeamed />
-          </div>
-        ) : null}
-        <div className="now-playing-controls-details">
-
-       
-          {!artworkBackground && player}
-        </div>
-      </div>
-      {artworkBackground ? (
-        <div className="now-playing-controls-artwork-footer">
-                    <span
-            className={`now-playing-controls-song-title ${
-              isTitleOverflowing ? "now-playing-controls-title-overflowing" : ""
-            }`}
-            title={track?.title}
-          >
-            {track?.title ?? "No music playing"}
-          </span>
-          {hasProviderArtistImage && providerArtistImage && (
-            <div className="now-playing-controls-artist-row">
-              <img
-                className="now-playing-controls-provider-artist"
-                src={providerArtistImage}
-                alt=""
-                aria-hidden="true"
-                onError={() => setFailedArtworkUrl(providerArtistImage)}
-              />
-              <div>
-                <span className="now-playing-controls-artist" title={track?.artist}>
-                  {track?.artist}
-                </span>
-                {track?.album && (
-                  <span className="now-playing-controls-album" title={track.album}>
-                    {track.album}
-                  </span>
-                )}
-              </div>
+        <div className="now-playing-controls-track">
+          {!artworkBackground && hasArtwork && artworkUrl ? (
+            <img
+              className="now-playing-controls-art"
+              src={artworkUrl}
+              data-music-artwork-target={artworkUrl}
+              alt=""
+              aria-hidden="true"
+              onError={() => setFailedArtworkUrl(artworkUrl)}
+            />
+          ) : !artworkBackground ? (
+            <div className="now-playing-controls-art-placeholder" aria-hidden="true">
+              <MusicNoteBeamed />
             </div>
-          )}
-          {player}
-          {progress}
-          {buttons}
+          ) : null}
+          <div className="now-playing-controls-details">
+            <div className="w-100 d-flex flex-row align-items-end justify-content-end">{player}</div>
+
+            {!artworkBackground && player}
+          </div>
         </div>
-      ) : (
-        <>
-          {progress}
-          {buttons}
-        </>
-      )}
+        {artworkBackground ? (
+          <div className="now-playing-controls-artwork-footer">
+            <span
+              className={`now-playing-controls-song-title ${isTitleOverflowing ? "now-playing-controls-title-overflowing" : ""
+                }`}
+              title={track?.title}
+            >
+              {track?.title ?? "No music playing"}
+            </span>
+            {hasProviderArtistImage && providerArtistImage && (
+              <div className="now-playing-controls-artist-row">
+                <img
+                  className="now-playing-controls-provider-artist"
+                  src={providerArtistImage}
+                  alt=""
+                  aria-hidden="true"
+                  onError={() => setFailedArtworkUrl(providerArtistImage)}
+                />
+                <div>
+                  <span className="now-playing-controls-artist" title={track?.artist}>
+                    {track?.artist}
+                  </span>
+                  {track?.album && (
+                    <span className="now-playing-controls-album" title={track.album}>
+                      {track.album}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {progress}
+            {buttons}
+          </div>
+        ) : (
+          <>
+            {progress}
+            {buttons}
+          </>
+        )}
       </div>
     </div>
   );
