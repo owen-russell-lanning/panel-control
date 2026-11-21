@@ -2263,6 +2263,13 @@ body {
   gap: 8px;
 }
 
+.now-playing-controls-song-title {
+  font-size: calc(0.65rem * var(--widget-height-factor));
+  color: #ffffff;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.65);
+  font-weight: bold;
+}
+
 .now-playing-controls-artwork-footer .now-playing-controls-player {
   align-self: flex-start;
 }
@@ -2375,16 +2382,6 @@ body {
   white-space: nowrap;
 }
 
-  visibility: hidden;
-  overflow: visible;
-  pointer-events: none;
-  -webkit-line-clamp: unset;
-  white-space: normal;
-  text-overflow: clip;
-  overflow-wrap: anywhere;
-}
-
-}
 
 .now-playing-controls-album {
   max-width: 100%;

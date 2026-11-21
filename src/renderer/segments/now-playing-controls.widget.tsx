@@ -276,7 +276,7 @@ function NowPlayingControls({
       {artworkBackground ? (
         <div className="now-playing-controls-artwork-footer">
                     <span
-            className={`now-playing-controls-title ${
+            className={`now-playing-controls-song-title ${
               isTitleOverflowing ? "now-playing-controls-title-overflowing" : ""
             }`}
             title={track?.title}
