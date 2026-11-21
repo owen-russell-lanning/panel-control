@@ -10,6 +10,7 @@ import {
   clampSegmentBackgroundOpacity,
   clampSegmentOutlineThickness,
   clampSystemInfoPollSeconds,
+  DEFAULT_FONT_FAMILY,
   DEFAULT_SEGMENT_BACKGROUND_OPACITY,
   DEFAULT_SEGMENT_OUTLINE_THICKNESS,
   DEFAULT_SYSTEM_INFO_POLL_SECONDS,
@@ -76,6 +77,27 @@ export function SettingsPage(): React.JSX.Element {
             description: "Accent color used for highlights and active states",
             type: "color",
             value: settings.theme?.highlightColor ?? DEFAULT_HIGHLIGHT_COLOR,
+          },
+          {
+            id: "font-family",
+            label: "Font family",
+            description: "Font used throughout the application",
+            type: "select",
+            value: settings.theme?.fontFamily ?? DEFAULT_FONT_FAMILY,
+            options: [
+              { value: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif", label: "System Default" },
+              { value: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif", label: "Inter" },
+              { value: "'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif", label: "Roboto" },
+              { value: "'JetBrains Mono', 'Fira Code', 'Consolas', monospace", label: "JetBrains Mono" },
+              { value: "'Fira Code', 'Consolas', 'Monaco', monospace", label: "Fira Code" },
+              { value: "'Space Mono', 'Consolas', monospace", label: "Space Mono" },
+              { value: "'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", label: "IBM Plex Sans" },
+              { value: "'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", label: "DM Sans" },
+              { value: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", label: "Outfit" },
+            ],
+            onChange: (value: string) => {
+              dispatch(updateSettings({ theme: { fontFamily: value } }));
+            },
           },
           {
             id: "use-desktop-background",
@@ -216,6 +238,7 @@ export function SettingsPage(): React.JSX.Element {
     settings.startFullscreen,
     settings.systemInfoPollSeconds,
     settings.theme?.highlightColor,
+    settings.theme?.fontFamily,
     settings.theme?.useDesktopBackground,
     settings.theme?.segmentBackgroundOpacity,
     settings.theme?.segmentOutlineThickness,

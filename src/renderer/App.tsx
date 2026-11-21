@@ -25,6 +25,7 @@ import { DEFAULT_HIGHLIGHT_COLOR, hexToRgbTriplet } from "../shared/utils/color.
 import {
   DEFAULT_SEGMENT_BACKGROUND_OPACITY,
   DEFAULT_SEGMENT_OUTLINE_THICKNESS,
+  DEFAULT_FONT_FAMILY,
   MIN_SYSTEM_INFO_POLL_SECONDS,
   clampSegmentBackgroundOpacity,
 } from "../shared/utils/settings.util";
@@ -114,6 +115,9 @@ export function App(): React.JSX.Element {
   const segmentOutlineThickness = useAppSelector(
     (state) => state.settings.settings.theme?.segmentOutlineThickness
   );
+  const fontFamily = useAppSelector(
+    (state) => state.settings.settings.theme?.fontFamily
+  );
   const loadingAppMode = useAppSelector(
     (state) => state.settings.settings.loadingAppMode
   );
@@ -169,6 +173,11 @@ export function App(): React.JSX.Element {
       `${thickness}px`
     );
   }, [segmentOutlineThickness]);
+
+  useEffect(() => {
+    const font = fontFamily ?? DEFAULT_FONT_FAMILY;
+    document.documentElement.style.setProperty("--font-family", font);
+  }, [fontFamily]);
 
   useEffect(() => {
     if (!useDesktopBackground) {

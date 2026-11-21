@@ -2,6 +2,7 @@ import React from "react";
 import { SettingOption } from "../../../shared/types";
 import { SettingColorOptionView } from "./SettingColorOptionView";
 import { SettingDisplayOptionView } from "./SettingDisplayOptionView";
+import { SettingSelectOptionView } from "./SettingSelectOptionView";
 import { SettingSliderOptionView } from "./SettingSliderOptionView";
 import { SettingToggleOptionView } from "./SettingToggleOptionView";
 
@@ -19,5 +20,7 @@ export function SettingOptionView({ option }: Props): React.JSX.Element {
       return <SettingDisplayOptionView option={option} />;
     case "slider":
       return <SettingSliderOptionView option={option} />;
+    case "select":
+      return <SettingSelectOptionView option={option} />;
   }
 }

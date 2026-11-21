@@ -3,6 +3,7 @@ export interface ThemeSettings {
   useDesktopBackground?: boolean
   segmentBackgroundOpacity?: number
   segmentOutlineThickness?: number
+  fontFamily?: string
 }
 
 export interface ApplicationSettings {

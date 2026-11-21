@@ -45,3 +45,5 @@ export const clampSegmentOutlineThickness = (value?: number): number => {
     Math.min(MAX_SEGMENT_OUTLINE_THICKNESS, thickness)
   );
 };
+
+export const DEFAULT_FONT_FAMILY = "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
