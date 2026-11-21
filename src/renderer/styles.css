@@ -2272,6 +2272,7 @@ body {
 
 .now-playing-controls-artwork-footer .now-playing-controls-player {
   align-self: flex-start;
+
 }
 
 
@@ -2382,6 +2383,13 @@ body {
   white-space: nowrap;
 }
 
+.glassy-chip{
+  backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  outline: solid 1px rgba(255, 255, 255, 0.1);
+  padding: 4px 12px;
+}
 
 .now-playing-controls-album {
   max-width: 100%;

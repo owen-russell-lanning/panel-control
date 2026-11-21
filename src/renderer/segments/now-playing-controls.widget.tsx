@@ -267,7 +267,8 @@ function NowPlayingControls({
             </div>
           ) : null}
           <div className="now-playing-controls-details">
-            <div className="w-100 d-flex flex-row align-items-end justify-content-end">{player}</div>
+            <div className="player-wrapper w-100 d-flex flex-row align-items-end justify-content-end">
+              <div className="glassy-chip">{player}</div></div>
 
             {!artworkBackground && player}
           </div>
