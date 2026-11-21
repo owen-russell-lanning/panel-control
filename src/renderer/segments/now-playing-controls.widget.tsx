@@ -274,12 +274,14 @@ function NowPlayingControls({
           ) : null}
           <div className="now-playing-controls-details">
             <div className="player-wrapper w-100 d-flex flex-row align-items-end justify-content-between">
+              <div className="d-flex flex-row align-items-center gap-2">
               <span className={`equalizer playing`} aria-hidden="true">
                 <i />
                 <i />
                 <i />
               </span>
-              <span>Now Playing</span>
+              <small>Now Playing</small>
+              </div>
             <div className="glassy-chip">
 
               {activeProviderIcon ? React.createElement(activeProviderIcon) : null}

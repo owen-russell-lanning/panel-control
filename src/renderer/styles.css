@@ -3136,6 +3136,7 @@ body {
   height: 100%;
   animation: pulse 0.8s ease-in-out infinite alternate;
   transform-origin: bottom;
+  background: var(--theme-highlight-color);
 }
 
 .equalizer i:nth-child(2) {
