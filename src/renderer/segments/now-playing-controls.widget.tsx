@@ -305,7 +305,21 @@ function NowPlayingControls({
             {track?.title ?? "No music playing"}
           </span>
 
-          {hasProviderArtistImage && providerArtistImage && (
+          {providerArtistImageLoading ? (
+            <div className="now-playing-controls-artist-row">
+              <span className="now-playing-controls-provider-artist loading-spinner" aria-hidden="true" />
+              <div>
+                <span className="now-playing-controls-artist" title={track?.artist}>
+                  {track?.artist}
+                </span>
+                {track?.album && (
+                  <span className="now-playing-controls-album" title={track.album}>
+                    {track.album}
+                  </span>
+                )}
+              </div>
+            </div>
+          ) : hasProviderArtistImage && providerArtistImage ? (
             <div className="now-playing-controls-artist-row">
               <img
                 className="now-playing-controls-provider-artist"
@@ -325,7 +339,7 @@ function NowPlayingControls({
                 )}
               </div>
             </div>
-          )}
+          ) : null}
 
           {progress}
           {buttons}
