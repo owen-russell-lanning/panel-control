@@ -95,6 +95,7 @@ const context = await esbuild.context({
   platform: "browser",
   target: "es2022",
   sourcemap: true,
+  loader: { ".png": "dataurl" },
 });
 await context.watch();
 

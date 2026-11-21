@@ -6,4 +6,55 @@ declare global {
   }
 }
 
+declare module "*.png" {
+  const value: string;
+  export default value;
+}
+
+declare module "*.svg" {
+  const value: string;
+  export default value;
+}
+
+// Relative imports for assets
+declare module "./*.png" {
+  const value: string;
+  export default value;
+}
+
+declare module "./*.svg" {
+  const value: string;
+  export default value;
+}
+
+declare module "../*.png" {
+  const value: string;
+  export default value;
+}
+
+declare module "../*.svg" {
+  const value: string;
+  export default value;
+}
+
+declare module "../../*.png" {
+  const value: string;
+  export default value;
+}
+
+declare module "../../*.svg" {
+  const value: string;
+  export default value;
+}
+
+declare module "../../../*.png" {
+  const value: string;
+  export default value;
+}
+
+declare module "../../../*.svg" {
+  const value: string;
+  export default value;
+}
+
 export {};

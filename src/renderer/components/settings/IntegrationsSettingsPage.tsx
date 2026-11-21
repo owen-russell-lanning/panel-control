@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Discord, Spotify } from "react-bootstrap-icons";
 import { XLg } from "react-bootstrap-icons";
+import steamLogo from "../../assets/steam.png";
 
 export function IntegrationsSettingsPage(): React.JSX.Element {
   const [discordEnabled, setDiscordEnabled] = useState(false);
@@ -187,7 +188,7 @@ export function IntegrationsSettingsPage(): React.JSX.Element {
       <div className="integration-card">
         <div className="integration-card-details">
           <div className="integration-card-icon" aria-hidden="true">
-            <img src="src/assets/steam.png" alt="" width={22} height={22} />
+            <img src={steamLogo} alt="" width={22} height={22} />
           </div>
           <div className="min-w-0">
             <div className="fw-medium text-body">Steam</div>
