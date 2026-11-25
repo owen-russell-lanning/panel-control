@@ -1,5 +1,6 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { CurrentGame } from "../../shared/types";
+import { getGameIdentifier } from "../../shared/utils/game-identifier.util";
 
 interface GameState {
   currentGame: CurrentGame | null;
@@ -16,9 +17,8 @@ export const gameSlice = createSlice({
   initialState,
   reducers: {
     setCurrentGame: (state, action: PayloadAction<CurrentGame | null>) => {
-      const currentAppId =
-        state.currentGame?.steamGame?.appId;
-      const nextAppId = action.payload?.steamGame?.appId;
+      const currentAppId = getGameIdentifier(state.currentGame);
+      const nextAppId = getGameIdentifier(action.payload);
       if (currentAppId !== nextAppId) {
         state.currentGameBackgroundArtwork = undefined;
       }
@@ -30,9 +30,13 @@ export const gameSlice = createSlice({
     ) => {
       if (!action.payload) {
         state.currentGameBackgroundArtwork = undefined;
-      } else if (
-        state.currentGame?.steamGame?.appId === action.payload.appId
-      ) {
+        return;
+      }
+
+      const currentAppId = getGameIdentifier(state.currentGame);
+      console.log(currentAppId);
+      console.log(action.payload.appId);
+      if (currentAppId === action.payload.appId) {
         state.currentGameBackgroundArtwork = action.payload.artwork;
       }
     },

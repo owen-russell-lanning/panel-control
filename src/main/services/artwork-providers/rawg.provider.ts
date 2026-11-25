@@ -11,16 +11,19 @@ export class RawgProvider implements GameArtworkProvider {
     this.logger = logger ?? winston.createLogger();
   }
 
-  public canProvide(): boolean {
-    return true;
+  public canProvide(_gameName: string, _steamAppId?: string, rawgApiKey?: string): boolean {
+    return !!rawgApiKey;
   }
 
-  public async getArtwork(gameName: string): Promise<GameArtworkUrls> {
+  public async getArtwork(gameName: string, _steamAppId?: string, rawgApiKey?: string): Promise<GameArtworkUrls> {
     const urls: GameArtworkUrls = {};
+    if (!rawgApiKey) {
+      this.logger.debug("RAWG API key not configured");
+      return urls;
+    }
 
     try {
-      const apiKey = process.env.RAWG_API_KEY;
-      const url = `${RAWG_BASE_URL}/games?search=${encodeURIComponent(gameName)}${apiKey ? `&key=${apiKey}` : ""}`;
+      const url = `${RAWG_BASE_URL}/games?search=${encodeURIComponent(gameName)}&key=${rawgApiKey}`;
 
       const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
       if (!response.ok) {
@@ -44,6 +47,7 @@ export class RawgProvider implements GameArtworkProvider {
     } catch (error) {
       this.logger.debug(`RAWG lookup failed for ${gameName}: ${error}`);
     }
+
 
     return urls;
   }

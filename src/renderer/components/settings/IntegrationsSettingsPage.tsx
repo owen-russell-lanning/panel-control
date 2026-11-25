@@ -7,6 +7,7 @@ export function IntegrationsSettingsPage(): React.JSX.Element {
   const [discordEnabled, setDiscordEnabled] = useState(false);
   const [steamEnabled, setSteamEnabled] = useState(false);
   const [spotifyEnabled, setSpotifyEnabled] = useState(false);
+  const [rawgEnabled, setRawgEnabled] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isBusy, setIsBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string>();
@@ -18,8 +19,9 @@ export function IntegrationsSettingsPage(): React.JSX.Element {
       window.panel?.steam.getApiKey(),
       window.panel?.spotify.getClientId(),
       window.panel?.spotify.getClientSecret(),
+      window.panel?.rawg.getApiKey(),
     ]).then(
-      ([discordStatus, apiKey, clientId, clientSecret]) => {
+      ([discordStatus, apiKey, clientId, clientSecret, rawgApiKey]) => {
         if (active) {
           setDiscordEnabled(Boolean(discordStatus));
           setSteamEnabled(apiKey !== null && apiKey !== undefined);
@@ -29,6 +31,7 @@ export function IntegrationsSettingsPage(): React.JSX.Element {
             clientSecret !== null &&
             clientSecret !== undefined
           );
+          setRawgEnabled(rawgApiKey !== null && rawgApiKey !== undefined);
           setIsLoading(false);
         }
       },
@@ -132,6 +135,32 @@ export function IntegrationsSettingsPage(): React.JSX.Element {
         savedClientSecret !== null &&
         savedClientSecret !== undefined
       );
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : String(error));
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const openRawgDialog = async () => {
+    setIsBusy(true);
+    setErrorMessage(undefined);
+    try {
+      const savedKey = await window.panel?.rawg.openDialog();
+      setRawgEnabled(savedKey !== null && savedKey !== undefined && savedKey !== "");
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : String(error));
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const disableRawg = async () => {
+    setIsBusy(true);
+    setErrorMessage(undefined);
+    try {
+      await window.panel?.rawg.setApiKey(null);
+      setRawgEnabled(false);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : String(error));
     } finally {
@@ -266,6 +295,50 @@ export function IntegrationsSettingsPage(): React.JSX.Element {
               className="page-action-btn dialog-confirm-btn"
               disabled={isBusy || isLoading}
               onClick={() => void openSpotifyDialog()}
+            >
+              {isBusy ? "Connecting..." : "Enable"}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="integration-card">
+        <div className="integration-card-details">
+          <div className="integration-card-icon" aria-hidden="true">
+            <span style={{ fontSize: 22 }}>🎮</span>
+          </div>
+          <div className="min-w-0">
+            <div className="fw-medium text-body">RAWG</div>
+            <small className="text-body-secondary">
+              {isLoading
+                ? "Checking integration status..."
+                : rawgEnabled
+                  ? "RAWG API key configured. Non-Steam game artwork will be fetched."
+                  : "Add a RAWG API key to fetch artwork for non-Steam games like Minecraft."}
+            </small>
+          </div>
+        </div>
+        <div className="integration-status-actions">
+          {rawgEnabled && (
+            <span className="integration-status integration-status-enabled">
+              Enabled
+            </span>
+          )}
+          {rawgEnabled ? (
+            <button
+              type="button"
+              className="page-action-btn"
+              disabled={isBusy || isLoading}
+              onClick={() => void disableRawg()}
+            >
+              {isBusy ? "Disabling..." : "Disable"}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="page-action-btn dialog-confirm-btn"
+              disabled={isBusy || isLoading}
+              onClick={() => void openRawgDialog()}
             >
               {isBusy ? "Connecting..." : "Enable"}
             </button>

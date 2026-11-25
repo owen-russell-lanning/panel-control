@@ -22,6 +22,7 @@ import { SideMenu } from "./components/SideMenu";
 import { DashboardPage, LayoutEditorPage, LayoutsPage, SettingsPage, StaticPageHost } from "./pages";
 import { AppMetrics, AppPage, CurrentGame, SystemMetrics, StaticPageId } from "../shared/types";
 import { DEFAULT_HIGHLIGHT_COLOR, hexToRgbTriplet } from "../shared/utils/color.util";
+import { getGameIdentifier } from "../shared/utils/game-identifier.util";
 import {
   DEFAULT_SEGMENT_BACKGROUND_OPACITY,
   DEFAULT_SEGMENT_OUTLINE_THICKNESS,
@@ -372,7 +373,7 @@ export function App(): React.JSX.Element {
     let lastAppId: string | null = null;
 
     const unsubscribe = window.panel.game.onCurrent((game) => {
-      const appId = game?.steamGame?.appId;
+      const appId = getGameIdentifier(game);
       if (appId && appId !== lastAppId && loadingAppMode) {
         lastAppId = appId;
         void window.panel?.game.getBackgroundArtwork(appId).then((artwork) => {
@@ -386,7 +387,7 @@ export function App(): React.JSX.Element {
     });
 
     void window.panel.game.getCurrent().then((game) => {
-      const appId = game?.steamGame?.appId;
+      const appId = getGameIdentifier(game);
       if (active && appId && loadingAppMode) {
         lastAppId = appId;
         void window.panel?.game.getBackgroundArtwork(appId).then((artwork) => {

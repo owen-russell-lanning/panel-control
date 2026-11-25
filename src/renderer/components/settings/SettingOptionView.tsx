@@ -5,6 +5,7 @@ import { SettingDisplayOptionView } from "./SettingDisplayOptionView";
 import { SettingSelectOptionView } from "./SettingSelectOptionView";
 import { SettingSliderOptionView } from "./SettingSliderOptionView";
 import { SettingToggleOptionView } from "./SettingToggleOptionView";
+import { SettingButtonOptionView } from "./SettingButtonOptionView";
 
 interface Props {
   option: SettingOption;
@@ -22,5 +23,7 @@ export function SettingOptionView({ option }: Props): React.JSX.Element {
       return <SettingSliderOptionView option={option} />;
     case "select":
       return <SettingSelectOptionView option={option} />;
+    case "button":
+      return <SettingButtonOptionView option={option} />;
   }
 }

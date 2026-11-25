@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo } from "react";
-import { ChevronRight, Controller, Display, Gear, Link45deg, Palette, Sliders } from "react-bootstrap-icons";
+import React, { useEffect, useMemo, useState } from "react";
+import { ChevronRight, Controller, Display, Gear, Link45deg, Palette, Sliders, Trash } from "react-bootstrap-icons";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { loadDisplays, setActiveSubPage, updateSettings } from "../store";
 import { SettingsSubPage } from "../../shared/types";
 import { GameSettingsPage, IntegrationsSettingsPage, SegmentBackgroundPreview, SettingsSubPageView } from "../components/settings";
 import { PageHeader } from "../components/PageHeader";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { DEFAULT_HIGHLIGHT_COLOR } from "../../shared/utils/color.util";
 import {
   clampSegmentBackgroundOpacity,
@@ -28,12 +29,18 @@ import {
 export function SettingsPage(): React.JSX.Element {
   const dispatch = useAppDispatch();
   const settings = useAppSelector((state) => state.settings.settings);
+  const [showClearArtworkCacheConfirm, setShowClearArtworkCacheConfirm] = useState(false);
   const activeSubPageId = useAppSelector((state) => state.settings.activeSubPageId);
   const displays = useAppSelector((state) => state.displays.displays);
 
   useEffect(() => {
     dispatch(loadDisplays());
   }, [dispatch]);
+
+  const handleClearArtworkCache = async () => {
+    await window.panel?.game.clearArtworkCache();
+    setShowClearArtworkCacheConfirm(false);
+  };
 
   const subPages: SettingsSubPage[] = useMemo(() => {
     return [
@@ -230,6 +237,15 @@ export function SettingsPage(): React.JSX.Element {
               );
             },
           },
+          {
+            id: "clear-artwork-cache",
+            label: "Clear Artwork Cache",
+            description: "Remove all cached game artwork. Artwork will be re-fetched on next game detection.",
+            type: "button",
+            buttonLabel: "Clear Cache",
+            buttonVariant: "danger",
+            onClick: () => setShowClearArtworkCacheConfirm(true),
+          },
         ],
       },
     ];
@@ -253,7 +269,8 @@ export function SettingsPage(): React.JSX.Element {
   const isSubPageOpen = Boolean(activeSubPage) || isGameSettingsOpen;
 
   return (
-    <div className="container-fluid p-4">
+    <>
+      <div className="container-fluid p-4">
       <div className="page-container">
         <PageHeader
           title={
@@ -327,5 +344,16 @@ export function SettingsPage(): React.JSX.Element {
         )}
       </div>
     </div>
+    {showClearArtworkCacheConfirm && (
+      <ConfirmDialog
+        title="Clear Artwork Cache"
+        message="This will remove all cached game artwork. Artwork will be re-fetched from Steam or RAWG on next game detection. This cannot be undone."
+        confirmLabel="Clear Cache"
+        cancelLabel="Cancel"
+        onConfirm={handleClearArtworkCache}
+        onClose={() => setShowClearArtworkCacheConfirm(false)}
+      />
+    )}
+  </>
   );
 }

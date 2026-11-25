@@ -7,6 +7,6 @@ export interface GameArtworkUrls {
 
 export interface GameArtworkProvider {
   name: string;
-  canProvide(gameName: string, steamAppId?: string): boolean;
-  getArtwork(gameName: string, steamAppId?: string): Promise<GameArtworkUrls>;
+  canProvide(gameName: string, steamAppId?: string, rawgApiKey?: string): boolean;
+  getArtwork(gameName: string, steamAppId?: string, rawgApiKey?: string): Promise<GameArtworkUrls>;
 }

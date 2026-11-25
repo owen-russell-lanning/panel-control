@@ -35,7 +35,9 @@ export class GameService {
       logger.child({ service: "GameFpsService" })
     );
     this.artworkService = new GameArtworkService(
-      logger.child({ service: "GameArtworkService" })
+      logger.child({ service: "GameArtworkService" }),
+      undefined,
+      () => this.settingsService.getSettings().rawgApiKey
     );
   }
 
@@ -43,17 +45,30 @@ export class GameService {
     return this.detectCurrentGame(false);
   }
 
+  public getArtworkService(): GameArtworkService {
+    return this.artworkService;
+  }
+
   public async getGameBackgroundArtwork(
     appId: string
   ): Promise<string | undefined> {
-    const installs = await this.getOperatingSystemSteamInstalls();
-    const install = installs.find((i) => i.appId === appId);
-    if (!install) {
-      return undefined;
+    if (/^\d+$/.test(appId)) {
+      const installs = await this.getOperatingSystemSteamInstalls();
+      const install = installs.find((i) => i.appId === appId);
+      if (!install) {
+        return undefined;
+      }
+      const artwork = await this.artworkService.getGameArtwork(install.name, appId);
+      return artwork.hero;
     }
 
-    const artwork = await this.artworkService.getGameArtwork(install.name, appId);
-    return artwork.hero;
+    if (appId.startsWith("non-steam:")) {
+      const gameName = appId.slice("non-steam:".length);
+      const artwork = await this.artworkService.getGameArtwork(gameName);
+      return artwork.hero;
+    }
+
+    return undefined;
   }
 
   public broadcast(): Promise<void> {
@@ -304,7 +319,7 @@ export class GameService {
       steamGame?.appId
     );
 
-    return {
+    const result = {
       app,
       steamGame: steamGame
         ? {
@@ -317,6 +332,7 @@ export class GameService {
           },
       ...metrics,
     };
+    return result;
   }
 
   private getOperatingSystemSteamInstalls(): Promise<SteamGameInstall[]> {

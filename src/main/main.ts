@@ -16,6 +16,9 @@ let resolveSteamDialogWindowCompletion: ((value: string | null) => void) | undef
 let spotifyDialogWindow: BrowserWindow | undefined;
 let spotifyDialogWindowCompletion: Promise<{ clientId: string | null; clientSecret: string | null } | null> | undefined;
 let resolveSpotifyDialogWindowCompletion: ((value: { clientId: string | null; clientSecret: string | null } | null) => void) | undefined;
+let rawgDialogWindow: BrowserWindow | undefined;
+let rawgDialogWindowCompletion: Promise<string | null> | undefined;
+let resolveRawgDialogWindowCompletion: ((value: string | null) => void) | undefined;
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
 if (!hasSingleInstanceLock) {
@@ -185,6 +188,23 @@ app.whenReady().then(async () => {
       steamApiKey: apiKey ?? undefined,
     });
     return services.settings.getSettings().steamApiKey ?? null;
+  });
+
+  ipcMain.handle("rawg:api-key:get", () => {
+    return getServices().settings.getSettings().rawgApiKey ?? null;
+  });
+
+  ipcMain.handle("rawg:api-key:set", (_event, apiKey: unknown) => {
+    if (apiKey !== null && apiKey !== undefined && typeof apiKey !== "string") {
+      throw new TypeError("Invalid RAWG API key");
+    }
+    const services = getServices();
+    const previous = services.settings.getSettings();
+    services.settings.saveSettings({
+      ...previous,
+      rawgApiKey: apiKey ?? undefined,
+    });
+    return services.settings.getSettings().rawgApiKey ?? null;
   });
 
   ipcMain.handle("spotify:client-id:get", () => {
@@ -694,6 +714,147 @@ app.whenReady().then(async () => {
     throw new Error("Invalid dialog");
   });
 
+  ipcMain.handle("rawg:dialog:open", async (event) => {
+    const parent = BrowserWindow.fromWebContents(event.sender);
+    if (!parent || parent.isDestroyed()) {
+      throw new Error("Unable to open RAWG dialog");
+    }
+    if (rawgDialogWindow && !rawgDialogWindow.isDestroyed()) {
+      rawgDialogWindow.focus();
+      return rawgDialogWindowCompletion;
+    }
+
+    const dialogWindow = new BrowserWindow({
+      width: 460,
+      height: 380,
+      parent,
+      modal: true,
+      show: false,
+      focusable: true,
+      resizable: false,
+      minimizable: false,
+      maximizable: false,
+      autoHideMenuBar: true,
+      title: "Enable RAWG Integration",
+      webPreferences: {
+        preload: path.join(__dirname, "rawg-dialog-preload.js"),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+      },
+    });
+    rawgDialogWindow = dialogWindow;
+    rawgDialogWindowCompletion = new Promise<string | null>((resolve) => {
+      resolveRawgDialogWindowCompletion = resolve;
+    });
+    dialogWindow.setMenu(null);
+    dialogWindow.once("ready-to-show", () => dialogWindow.show());
+    dialogWindow.on("closed", () => {
+      if (rawgDialogWindow === dialogWindow) {
+        rawgDialogWindow = undefined;
+        rawgDialogWindowCompletion = undefined;
+      }
+      resolveRawgDialogWindowCompletion?.(null);
+      resolveRawgDialogWindowCompletion = undefined;
+    });
+      const dialogPage = `<!doctype html>
+        <html lang="en">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>Enable RAWG Integration</title>
+          <style>
+            :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+            body { margin: 0; padding: 28px; background: #0e0e12; color: #e6edf3; }
+            h1 { margin: 0 0 16px; font-size: 1.35rem; }
+            p { color: #aab3bd; line-height: 1.5; }
+            label { display: block; margin: 20px 0 8px; }
+            input { box-sizing: border-box; width: 100%; padding: 12px; border: 1px solid #444; border-radius: 6px; background: #17171c; color: inherit; font: inherit; user-select: text; }
+            .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+            button { padding: 10px 16px; border: 0; border-radius: 6px; color: inherit; font: inherit; cursor: pointer; }
+            button[type=submit] { background: #3584e4; }
+            button[type=button] { background: #303038; }
+            button:disabled { opacity: .6; cursor: wait; }
+            a { color: #58a6ff; }
+          </style>
+        </head>
+        <body>
+          <h1>Enable RAWG Integration</h1>
+          <p>Get a RAWG API key at <a href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">rawg.io/apidocs</a>. Once configured, Panel Control will fetch artwork for non-Steam games like Minecraft.</p>
+          <form id="form">
+            <label for="apiKey">RAWG API Key</label>
+            <input id="apiKey" type="text" autocomplete="off" placeholder="Enter your RAWG API key" autofocus>
+            <div class="actions">
+              <button type="button" id="cancel">Cancel</button>
+              <button type="submit" id="submit" disabled>Enable</button>
+            </div>
+          </form>
+          <script>
+            const form = document.getElementById("form");
+            const input = document.getElementById("apiKey");
+            const submit = document.getElementById("submit");
+            document.getElementById("cancel").addEventListener("click", () => window.rawgDialog.close());
+            input.addEventListener("input", () => { submit.disabled = !input.value.trim(); });
+            form.addEventListener("submit", async (event) => {
+              event.preventDefault();
+              submit.disabled = true;
+              submit.textContent = "Saving...";
+              try {
+                await window.rawgDialog.save(input.value.trim() || null);
+                window.rawgDialog.close();
+              } catch (error) {
+                submit.disabled = false;
+                submit.textContent = "Enable";
+              }
+            });
+            window.addEventListener("DOMContentLoaded", () => input.focus());
+          </script>
+        </body>
+        </html>`;
+      try {
+        await dialogWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(dialogPage)}`);
+      } catch (error) {
+        if (!dialogWindow.isDestroyed()) {
+          dialogWindow.close();
+        }
+        throw error;
+      }
+    return rawgDialogWindowCompletion;
+  });
+
+  ipcMain.handle("rawg:dialog:save", async (event, apiKey: unknown) => {
+    if (
+      rawgDialogWindow &&
+      !rawgDialogWindow.isDestroyed() &&
+      event.sender === rawgDialogWindow.webContents
+    ) {
+      if (apiKey !== null && apiKey !== undefined && typeof apiKey !== "string") {
+        throw new TypeError("Invalid RAWG API key");
+      }
+      const services = getServices();
+      const previous = services.settings.getSettings();
+      services.settings.saveSettings({
+        ...previous,
+        rawgApiKey: apiKey ?? undefined,
+      });
+      const savedKey = services.settings.getSettings().rawgApiKey ?? null;
+      resolveRawgDialogWindowCompletion?.(savedKey);
+      rawgDialogWindow.close();
+      return savedKey;
+    }
+    throw new Error("Invalid dialog");
+  });
+
+  ipcMain.on("rawg:dialog:close", (event) => {
+    if (
+      rawgDialogWindow &&
+      !rawgDialogWindow.isDestroyed() &&
+      event.sender === rawgDialogWindow.webContents
+    ) {
+      rawgDialogWindow.close();
+    }
+  });
+
   ipcMain.on("steam:dialog:close", (event) => {
     if (
       steamDialogWindow &&
@@ -776,10 +937,14 @@ app.whenReady().then(async () => {
   });
 
   ipcMain.handle("game:background-artwork:get", (_event, appId: unknown) => {
-    if (typeof appId !== "string" || !/^\d+$/.test(appId)) {
-      throw new TypeError("Invalid game AppID");
+    if (typeof appId !== "string" || appId.length === 0) {
+      throw new TypeError("Invalid game identifier");
     }
     return getServices().game.getGameBackgroundArtwork(appId);
+  });
+
+  ipcMain.handle("game:artwork-cache:clear", () => {
+    getServices().game.getArtworkService().clearCache();
   });
 
   ipcMain.handle("music:current:get", () => {

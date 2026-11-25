@@ -9,13 +9,14 @@ export class SteamCdnProvider implements GameArtworkProvider {
     this.logger = logger ?? winston.createLogger();
   }
 
-  public canProvide(_gameName: string, steamAppId?: string): boolean {
+  public canProvide(_gameName: string, steamAppId?: string, _rawgApiKey?: string): boolean {
     return !!steamAppId;
   }
 
   public async getArtwork(
     _gameName: string,
-    steamAppId?: string
+    steamAppId?: string,
+    _rawgApiKey?: string
   ): Promise<GameArtworkUrls> {
     if (!steamAppId) {
       return {};

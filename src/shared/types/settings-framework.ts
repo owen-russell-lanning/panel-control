@@ -1,7 +1,7 @@
 import React from "react";
 import { DisplayInfo } from "./display-info";
 
-export type SettingOptionType = "toggle" | "color" | "display" | "slider" | "select";
+export type SettingOptionType = "toggle" | "color" | "display" | "slider" | "select" | "button";
 
 export interface SettingOptionBase {
   id: string;
@@ -50,12 +50,20 @@ export interface SelectSettingOption extends SettingOptionBase {
   onChange: (value: string) => void;
 }
 
+export interface ButtonSettingOption extends SettingOptionBase {
+  type: "button";
+  buttonLabel: string;
+  buttonVariant?: "primary" | "secondary" | "danger";
+  onClick: () => void;
+}
+
 export type SettingOption =
   | ToggleSettingOption
   | ColorSettingOption
   | DisplaySettingOption
   | SliderSettingOption
-  | SelectSettingOption;
+  | SelectSettingOption
+  | ButtonSettingOption;
 
 export interface SettingsSubPage {
   id: string;

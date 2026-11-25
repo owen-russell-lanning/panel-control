@@ -96,6 +96,8 @@ const api = {
       ipcRenderer.invoke("game:current:get"),
     getBackgroundArtwork: (appId: string): Promise<string | undefined> =>
       ipcRenderer.invoke("game:background-artwork:get", appId),
+    clearArtworkCache: (): Promise<void> =>
+      ipcRenderer.invoke("game:artwork-cache:clear"),
     onCurrent: (callback: (game: CurrentGame | null) => void): (() => void) => {
       const listener = (
         _event: Electron.IpcRendererEvent,
@@ -145,10 +147,23 @@ const api = {
     openDialog: (): Promise<string | null> =>
       ipcRenderer.invoke("steam:dialog:open"),
   },
+  rawg: {
+    getApiKey: (): Promise<string | null> =>
+      ipcRenderer.invoke("rawg:api-key:get"),
+    setApiKey: (apiKey: string | null): Promise<string | null> =>
+      ipcRenderer.invoke("rawg:api-key:set", apiKey),
+    openDialog: (): Promise<string | null> =>
+      ipcRenderer.invoke("rawg:dialog:open"),
+  },
   steamDialog: {
     save: (apiKey: string | null): Promise<string | null> =>
       ipcRenderer.invoke("steam:dialog:save", apiKey),
     close: (): void => ipcRenderer.send("steam:dialog:close"),
+  },
+  rawgDialog: {
+    save: (apiKey: string | null): Promise<string | null> =>
+      ipcRenderer.invoke("rawg:dialog:save", apiKey),
+    close: (): void => ipcRenderer.send("rawg:dialog:close"),
   },
   spotify: {
     getClientId: (): Promise<string | null> =>
