@@ -44,7 +44,7 @@ export function GoToLayoutCurrentStatusRenderer(): React.JSX.Element {
   let title = "No current status";
   let StatusIcon = QuestionCircle;
   if (game) {
-    title = game.steamGame?.name ?? game.app.processName;
+    title = game.steamGame?.name ?? game.app?.nickname ?? game.app?.processName;
     StatusIcon = Controller;
   } else if (track) {
     title = track.title;

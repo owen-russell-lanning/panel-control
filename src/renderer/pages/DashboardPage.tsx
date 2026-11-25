@@ -587,9 +587,9 @@ export function DashboardPage(): React.JSX.Element {
             <span className="loading-app-mode-title">
               {currentGame?.steamGame.name}
             </span>
-          ) : currentGame?.app?.processName ? (
+          ) : currentGame?.app?.nickname ?? currentGame?.app?.processName ? (
             <span className="loading-app-mode-title">
-              {currentGame?.app?.processName}
+              {currentGame?.app?.nickname ?? currentGame?.app?.processName}
             </span>
           ) : (
             <span className="loading-app-mode-title">Game Running</span>

@@ -6,12 +6,15 @@ import type {
 import type { SteamGameInstall } from "../../../../../../shared/types/steam-game-install";
 import * as fs from "node:fs/promises";
 import { ArchSteam } from "./arch-steam";
+import { ArchMiscGames } from "./arch-misc-games";
 
 export class ArchGame {
   private readonly steam: ArchSteam;
+  private readonly miscGames: ArchMiscGames;
 
   public constructor() {
     this.steam = new ArchSteam();
+    this.miscGames = new ArchMiscGames();
   }
 
   public async getSteamGameInstalls(): Promise<SteamGameInstall[]> {
@@ -25,7 +28,13 @@ export class ArchGame {
   }
 
   public async getRunningGame(): Promise<FullscreenApp | null> {
-    return this.steam.getRunningGame();
+    const steamGame = await this.steam.getRunningGame();
+    if (steamGame) {
+      return steamGame;
+    }
+    
+    const miscGames = await this.miscGames.getRunningGame();
+    return miscGames;
   }
 
   public async getMonitoringHelperStatus(): Promise<MonitoringHelperStatus> {

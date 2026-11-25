@@ -10,7 +10,7 @@ export function GameSummaryWidget(): React.JSX.Element {
       <span className="game-summary-label">FPS</span>
       <span
         className="game-summary-value"
-        title={game?.steamGame?.name ?? game?.app.processName}
+        title={game?.steamGame?.name ?? game?.app?.nickname ?? game?.app?.processName}
       >
         {fpsText}
       </span>

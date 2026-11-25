@@ -19,7 +19,7 @@ export function GoToLayoutCurrentGameRenderer(): React.JSX.Element {
   const artworkUrl = game?.steamGame?.iconDataUrl;
   const [failedArtworkUrl, setFailedArtworkUrl] = useState<string | null>(null);
   const hasArtwork = Boolean(artworkUrl && artworkUrl !== failedArtworkUrl);
-  const gameName = game?.steamGame?.name ?? game?.app.processName ?? "No game detected";
+  const gameName = game?.steamGame?.name ?? game?.app?.nickname ?? game?.app?.processName ?? "No game detected";
 
   useEffect(() => {
     if (!window.panel?.music) {

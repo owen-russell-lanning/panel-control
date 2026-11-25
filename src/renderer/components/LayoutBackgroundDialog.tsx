@@ -16,7 +16,7 @@ export function LayoutBackgroundDialog({
 }: Props): React.JSX.Element {
   const currentGame = useAppSelector((state) => state.game.currentGame);
   const gameName =
-    currentGame?.steamGame?.name ?? currentGame?.app.processName;
+    currentGame?.steamGame?.name ?? currentGame?.app?.nickname ?? currentGame?.app?.processName;
 
   return (
     <div className="dialog-backdrop" onClick={onClose}>

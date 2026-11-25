@@ -255,6 +255,9 @@ export class GameService {
         return this.createCurrentGame(runningGame, steamGame, includeFps);
       }
     }
+    else if (runningGame) {
+      return this.createCurrentGame(runningGame, null, includeFps);
+    }
 
     this.fpsService.stop();
     return null;
@@ -291,28 +294,37 @@ export class GameService {
 
   private createCurrentGame(
     app: CurrentGame["app"],
-    steamGame: SteamGame,
+    steamGame: SteamGame | null,
     includeFps = false
   ): CurrentGame {
-    const fpsEnabled = (
-      this.settingsService.getSettings().gameMonitoringEnabledAppIds ?? []
-    ).some(
-      (key) =>
-        key === steamGame.appId || key.endsWith(`:${steamGame.appId}`)
-    );
+    let fpsEnabled = false;
+    let gameName = app.processName;
+
+    if (steamGame) {
+      fpsEnabled = (
+        this.settingsService.getSettings().gameMonitoringEnabledAppIds ?? []
+      ).some(
+        (key) =>
+          key === steamGame.appId || key.endsWith(`:${steamGame.appId}`)
+      );
+      gameName = steamGame.name;
+    }
+
     if (!fpsEnabled) {
       this.fpsService.stop();
     }
     const metrics =
       includeFps && fpsEnabled
-        ? this.fpsService.getMetrics(app, steamGame.name)
+        ? this.fpsService.getMetrics(app, gameName)
         : { fps: null, frameTimeSamples: [] };
     return {
       app,
-      steamGame: {
-        ...steamGame,
-        iconDataUrl: this.getSteamGameIconDataUrl(steamGame.appId),
-      },
+      steamGame: steamGame
+        ? {
+            ...steamGame,
+            iconDataUrl: this.getSteamGameIconDataUrl(steamGame.appId),
+          }
+        : null,
       ...metrics,
     };
   }

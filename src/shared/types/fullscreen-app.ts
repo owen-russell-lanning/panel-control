@@ -4,6 +4,7 @@ export interface FullscreenApp {
   executablePath: string;
   windowTitle: string;
   steamAppId?: string;
+  nickname?: string;
 }
 
 export interface SteamGame {
