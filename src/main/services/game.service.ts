@@ -4,6 +4,7 @@ import { BrowserWindow } from "electron";
 import {
   CurrentGame,
   InstalledSteamGame,
+  MiscGame,
   SteamGame,
   SteamGameInstall,
 } from "../../shared/types";
@@ -232,6 +233,32 @@ export class GameService {
     return this.listInstalledSteamGames();
   }
 
+  public async listMiscGames(): Promise<MiscGame[]> {
+    const names = await Promise.resolve(this.osService.getMiscGameNames());
+    const settings = this.settingsService.getSettings();
+    const enabledIds = new Set(settings.gameMonitoringEnabledAppIds ?? []);
+    return names.map((name) => ({
+      id: `non-steam:${name}`,
+      name,
+      monitoringEnabled: enabledIds.has(`non-steam:${name}`),
+    }));
+  }
+
+  public async setMiscGameMonitoringEnabled(id: string, enabled: boolean): Promise<MiscGame[]> {
+    const settings = this.settingsService.getSettings();
+    const enabledIds = new Set(settings.gameMonitoringEnabledAppIds ?? []);
+    if (enabled) {
+      enabledIds.add(id);
+    } else {
+      enabledIds.delete(id);
+    }
+    this.settingsService.saveSettings({
+      ...settings,
+      gameMonitoringEnabledAppIds: Array.from(enabledIds),
+    });
+    return this.listMiscGames();
+  }
+
   private getGameMonitoringKey(game: SteamGame): string {
     return game.steamUserId
       ? `${game.steamUserId}:${game.appId}`
@@ -304,6 +331,14 @@ export class GameService {
           key === steamGame.appId || key.endsWith(`:${steamGame.appId}`)
       );
       gameName = steamGame.name;
+    } else {
+      const enabledIds = new Set(
+        this.settingsService.getSettings().gameMonitoringEnabledAppIds ?? []
+      );
+      fpsEnabled =
+        enabledIds.has(`non-steam:${gameName}`) ||
+        (app.nickname ? enabledIds.has(`non-steam:${app.nickname}`) : false) ||
+        enabledIds.has(`non-steam:${app.processName}`);
     }
 
     if (!fpsEnabled) {

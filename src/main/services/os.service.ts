@@ -24,6 +24,11 @@ export interface OsService {
   getGpus(): OsResult<GpuInfo[]>;
   getRunningGame(): OsResult<FullscreenApp | null>;
   getSteamGameInstalls(apiKey?: string): OsResult<SteamGameInstall[]>;
+  getMiscGameNames(): string[];
+  setMiscGameMonitoringEnabled(
+    gameName: string,
+    enabled: boolean
+  ): OsResult<void>;
   getGamesWithMonitoringInstalled(games: SteamGame[]): OsResult<SteamGame[]>;
   getMonitoringHelperStatus(): OsResult<MonitoringHelperStatus>;
   setGameMonitoring(

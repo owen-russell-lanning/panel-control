@@ -77,6 +77,10 @@ export class WindowsOsService implements OsService {
     return this.game.getSteamGameInstalls();
   }
 
+  public getMiscGameNames(): string[] {
+    return [];
+  }
+
   public async getGamesWithMonitoringInstalled(
     games: SteamGame[]
   ): Promise<SteamGame[]> {
@@ -92,6 +96,16 @@ export class WindowsOsService implements OsService {
     enabled: boolean
   ): Promise<string | undefined> {
     return this.game.setGameMonitoring(game, enabled);
+  }
+
+  public async setMiscGameMonitoringEnabled(
+    gameName: string,
+    enabled: boolean
+  ): Promise<void> {
+    // Windows doesn't support misc game monitoring in the same way
+    this.logger.debug(
+      `setMiscGameMonitoringEnabled called but not supported on Windows for game: ${gameName}`
+    );
   }
 
   public async getCurrentMusicTrack(): Promise<MusicTrack | null> {

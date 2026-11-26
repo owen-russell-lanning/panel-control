@@ -4,17 +4,22 @@ import type {
   SteamGame,
 } from "../../../../../../shared/types/fullscreen-app";
 import type { SteamGameInstall } from "../../../../../../shared/types/steam-game-install";
-import * as fs from "node:fs/promises";
 import { ArchSteam } from "./arch-steam";
 import { ArchMiscGames } from "./arch-misc-games";
+import * as winston from "winston";
+import * as fs from "node:fs/promises";
 
 export class ArchGame {
   private readonly steam: ArchSteam;
   private readonly miscGames: ArchMiscGames;
 
-  public constructor() {
+  public constructor(logger: winston.Logger) {
     this.steam = new ArchSteam();
-    this.miscGames = new ArchMiscGames();
+    this.miscGames = new ArchMiscGames(logger);
+  }
+
+  public getMiscGameNames(): string[] {
+    return this.miscGames.getMiscGameNames();
   }
 
   public async getSteamGameInstalls(): Promise<SteamGameInstall[]> {
@@ -75,5 +80,13 @@ export class ArchGame {
     enabled: boolean
   ): Promise<string | undefined> {
     return this.steam.setGameMonitoring(game, enabled);
+  }
+
+  public async setMiscGameMonitoringEnabled(
+    gameName: string,
+    enabled: boolean
+  ): Promise<string | undefined> {
+    await this.miscGames.setGameMonitoringEnabled(gameName, enabled);
+    return undefined;
   }
 }

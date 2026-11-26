@@ -5,6 +5,7 @@ export interface FullscreenApp {
   windowTitle: string;
   steamAppId?: string;
   nickname?: string;
+  launchOptionsFile?: string;
 }
 
 export interface SteamGame {
@@ -25,6 +26,12 @@ export interface InstalledSteamGame extends SteamGame {
 export interface MonitoringHelperStatus {
   name: string;
   installed: boolean;
+}
+
+export interface MiscGame {
+  id: string;
+  name: string;
+  monitoringEnabled: boolean;
 }
 
 export interface CurrentGame {

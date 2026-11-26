@@ -1,14 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Check, Controller } from "react-bootstrap-icons";
-import { InstalledSteamGame, MonitoringHelperStatus } from "../../../shared/types";
+import { InstalledSteamGame, MiscGame, MonitoringHelperStatus } from "../../../shared/types";
 
 export function GameSettingsPage(): React.JSX.Element {
   const [games, setGames] = useState<InstalledSteamGame[]>([]);
+  const [miscGames, setMiscGames] = useState<MiscGame[]>([]);
   const [helperStatus, setHelperStatus] =
     useState<MonitoringHelperStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedSteamUserId, setSelectedSteamUserId] = useState("");
   const [savingGameKeys, setSavingGameKeys] = useState<Set<string>>(new Set());
+  const [savingMiscIds, setSavingMiscIds] = useState<Set<string>>(new Set());
   const [failedIconGameKeys, setFailedIconGameKeys] = useState<Set<string>>(
     new Set()
   );
@@ -29,11 +31,13 @@ export function GameSettingsPage(): React.JSX.Element {
     void Promise.all([
       window.panel.game.listSteamGames(),
       window.panel.game.getMonitoringHelperStatus(),
+      window.panel.game.listMiscGames(),
     ]).then(
-      ([installedGames, status]) => {
+      ([installedGames, status, miscGameList]) => {
         if (active) {
           setGames(installedGames);
           setHelperStatus(status);
+          setMiscGames(miscGameList);
           setIsLoading(false);
         }
       },
@@ -87,6 +91,29 @@ export function GameSettingsPage(): React.JSX.Element {
       setSavingGameKeys((current) => {
         const next = new Set(current);
         next.delete(gameKey);
+        return next;
+      });
+    }
+  };
+
+  const setMiscGameEnabled = async (id: string, name: string, enabled: boolean) => {
+    if (!window.panel) {
+      setError("Game settings are unavailable.");
+      return;
+    }
+
+    setError(null);
+    setSavingMiscIds((current) => new Set(current).add(id));
+    try {
+      const updatedMiscGames = await window.panel.game.setMiscGameMonitoringEnabled(id, enabled);
+      setMiscGames(updatedMiscGames);
+    } catch (saveError) {
+      console.error(`Failed to update monitoring for ${name}:`, saveError);
+      setError(`Could not save monitoring for ${name}.`);
+    } finally {
+      setSavingMiscIds((current) => {
+        const next = new Set(current);
+        next.delete(id);
         return next;
       });
     }
@@ -321,6 +348,62 @@ export function GameSettingsPage(): React.JSX.Element {
           </div>
         )}
       </section>
+      {miscGames.length > 0 && (
+        <section className="settings-panel game-monitoring-section p-3 px-4">
+          <h2 className="h6 mb-2">Other games</h2>
+          <p className="text-body-secondary mb-3">
+            Enable monitoring for non-Steam games. MangoHud must be running
+            with logging enabled in the game process for FPS data to appear.
+          </p>
+          {window.panel?.platform === "linux" && helperStatus && !helperStatus.installed && (
+            <div className="alert alert-warning mb-3" role="status">
+              MangoHud is not installed. Install MangoHud and launch the game
+              with <code>MANGOHUD=1</code> to enable FPS monitoring.
+            </div>
+          )}
+          <div className="d-flex flex-column">
+            {miscGames.map((game) => (
+              <button
+                key={game.id}
+                type="button"
+                className="setting-row-btn text-body"
+                role="switch"
+                aria-checked={game.monitoringEnabled}
+                aria-label={`Monitoring for ${game.name}`}
+                disabled={savingMiscIds.has(game.id)}
+                onClick={() => void setMiscGameEnabled(game.id, game.name, !game.monitoringEnabled)}
+              >
+                <span className="d-flex align-items-center me-3 text-start">
+                  <span className="game-monitoring-icon me-3" aria-hidden="true">
+                    {game.name.toLowerCase().includes("curseforge") ? (
+                      <img src="public/assets/curseforge.png" alt="" />
+                    ) : game.name.toLowerCase().includes("minecraft") ? (
+                      <img src="public/assets/minecraft.svg" alt="" />
+                    ) : (
+                      <Controller />
+                    )}
+                  </span>
+                  <span>
+                    <span className="fw-medium text-body d-block">{game.name}</span>
+                  </span>
+                </span>
+                <span
+                  className="custom-switch mb-0 pointer-events-none"
+                  aria-hidden="true"
+                >
+                  <input
+                    type="checkbox"
+                    checked={game.monitoringEnabled}
+                    readOnly
+                    tabIndex={-1}
+                  />
+                  <span className="custom-switch-slider" />
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

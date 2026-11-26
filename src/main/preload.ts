@@ -9,6 +9,7 @@ import {
   GpuInfo,
   InstalledSteamGame,
   Layout,
+  MiscGame,
   MonitoringHelperStatus,
   MusicCommand,
   MusicTrack,
@@ -92,6 +93,13 @@ const api = {
       enabled: boolean
     ): Promise<InstalledSteamGame[]> =>
       ipcRenderer.invoke("game:monitoring-enabled:set", game, enabled),
+    listMiscGames: (): Promise<MiscGame[]> =>
+      ipcRenderer.invoke("game:misc:list"),
+    setMiscGameMonitoringEnabled: (
+      id: string,
+      enabled: boolean
+    ): Promise<MiscGame[]> =>
+      ipcRenderer.invoke("game:misc-monitoring-enabled:set", id, enabled),
     getCurrent: (): Promise<CurrentGame | null> =>
       ipcRenderer.invoke("game:current:get"),
     getBackgroundArtwork: (appId: string): Promise<string | undefined> =>

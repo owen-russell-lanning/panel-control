@@ -1041,6 +1041,37 @@ app.whenReady().then(async () => {
     }
   );
 
+  ipcMain.handle("game:misc:list", () => {
+    return getServices().game.listMiscGames();
+  });
+
+  ipcMain.handle(
+    "game:misc-monitoring-enabled:set",
+    (_event, id: unknown, enabled: unknown) => {
+      if (typeof id !== "string" || typeof enabled !== "boolean") {
+        throw new TypeError("Invalid misc game monitoring setting");
+      }
+      const services = getServices();
+      // Update the enabled IDs in settings
+      const settings = services.settings.getSettings();
+      const enabledIds: Set<string> = new Set(
+        settings.gameMonitoringEnabledAppIds ?? []
+      );
+      if (enabled) {
+        const key = `non-steam:${id}`;
+        enabledIds.add(key);
+      } else {
+        const key = `non-steam:${id}`;
+        enabledIds.delete(key);
+      }
+      services.settings.saveSettings({
+        ...settings,
+        gameMonitoringEnabledAppIds: Array.from(enabledIds),
+      });
+      return undefined;
+    }
+  );
+
   ipcMain.handle("poll:active-segment-types", (_event, types: string[]) => {
     getServices().pollRegistry.setSegmentNeeds(types);
   });

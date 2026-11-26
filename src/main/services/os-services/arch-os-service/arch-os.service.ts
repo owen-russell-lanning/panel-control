@@ -33,7 +33,7 @@ export class ArchOsService  implements OsService   {
     this.cpu = new ArchCpu();
     this.disks = new ArchDisks();
     this.gpu = new ArchGpu();
-    this.game = new ArchGame();
+    this.game = new ArchGame(this.logger);
     this.memory = new ArchMemory();
     this.music = new ArchMusic();
     this.audio = new ArchAudio();
@@ -79,6 +79,10 @@ export class ArchOsService  implements OsService   {
     return this.game.getSteamGameInstalls();
   }
 
+  public getMiscGameNames(): string[] {
+    return this.game.getMiscGameNames();
+  }
+
   public async getGamesWithMonitoringInstalled(
     games: SteamGame[]
   ): Promise<SteamGame[]> {
@@ -94,6 +98,13 @@ export class ArchOsService  implements OsService   {
     enabled: boolean
   ): Promise<string | undefined> {
     return this.game.setGameMonitoring(game, enabled);
+  }
+
+  public async setMiscGameMonitoringEnabled(
+    gameName: string,
+    enabled: boolean
+  ): Promise<void> {
+    await this.game.setMiscGameMonitoringEnabled(gameName, enabled);
   }
 
   public async getCurrentMusicTrack(): Promise<MusicTrack | null> {
