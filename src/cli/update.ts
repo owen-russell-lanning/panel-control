@@ -133,8 +133,17 @@ export async function update(repo: string, verbose: boolean): Promise<void> {
 function readStdin(): Promise<string> {
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
-    process.stdin.on("data", (chunk) => chunks.push(chunk));
-    process.stdin.on("end", () => resolve(Buffer.concat(chunks).toString()));
+    process.stdin.on("data", (chunk) => {
+      chunks.push(chunk);
+      if (chunk.includes(Buffer.from("\n"))) {
+        process.stdin.pause();
+        resolve(Buffer.concat(chunks).toString());
+      }
+    });
+    process.stdin.on("end", () => {
+      process.stdin.pause();
+      resolve(Buffer.concat(chunks).toString());
+    });
     process.stdin.resume();
   });
 }
