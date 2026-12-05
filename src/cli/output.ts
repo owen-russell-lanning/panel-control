@@ -11,9 +11,9 @@ export function jsonStringify(obj: Record<string, string>): string {
 
 const PACKAGE_CANDIDATES = [
   // Release bundle: cli/index.js -> ../app/package.json
-  path.join(path.dirname(process.argv[1]), "..", "app", "package.json"),
-  // Dev: dist/cli/index.js -> ../../package.json
-  path.join(path.dirname(process.argv[1]), "..", "..", "package.json"),
+  path.join(__dirname, "..", "app", "package.json"),
+  // Installed / dev: cli/index.js -> ../../package.json
+  path.join(__dirname, "..", "..", "package.json"),
   // CWD fallback
   path.join(process.cwd(), "package.json"),
 ];

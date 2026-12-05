@@ -15,7 +15,6 @@ export function fetchJson<T>(requestUrl: string): Promise<T> {
       headers: {
         Accept: "application/vnd.github+json",
         "User-Agent": "panelctl",
-        ...(isHttps ? {} : {}),
       },
     };
 
