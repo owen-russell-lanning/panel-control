@@ -59,7 +59,12 @@ jobs:
           rm -rf dist-stage
           mkdir -p dist-stage/app
           
-          # Platform scripts (arch only for now)
+          # Compiled TypeScript CLI + shell wrapper
+          cp dist/cli/*.js dist-stage/
+          printf '#!/usr/bin/env bash\nexec node "$(dirname "$0")/index.js" "$@"\n' > dist-stage/panelctl
+          chmod +x dist-stage/panelctl dist-stage/index.js
+          
+          # Platform service files
           cp scripts/arch/install-arch.sh dist-stage/
           cp scripts/arch/uninstall-arch.sh dist-stage/
           cp scripts/arch/panel-control.service dist-stage/
@@ -70,9 +75,6 @@ jobs:
           cp index.html dist-stage/app/
           cp -r node_modules dist-stage/app/
           cp package.json dist-stage/app/
-          
-          # Make scripts executable
-          chmod +x dist-stage/install-arch.sh dist-stage/uninstall-arch.sh
           
           tar czf "dist-release/panel-control-arch-${VERSION}.tar.gz" \
             -C dist-stage .

@@ -10,6 +10,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 APP_NAME="panel-control"
 INSTALL_DIR="$HOME/.local/share/$APP_NAME"
+BIN_DIR="$HOME/.local/bin"
+PANELCTL_BIN="$BIN_DIR/panelctl"
 UNIT_DIR="$HOME/.config/systemd/user"
 ENV_DIR="$HOME/.config/$APP_NAME"
 ENV_FILE="$ENV_DIR/environment"
@@ -65,6 +67,14 @@ fi
 echo "==> Removing app files: $INSTALL_DIR"
 if [[ -d "$INSTALL_DIR" ]]; then
   rm -rf "$INSTALL_DIR"
+  echo "    removed."
+else
+  echo "    not found, skipping."
+fi
+
+echo "==> Removing panelctl CLI: $PANELCTL_BIN"
+if [[ -f "$PANELCTL_BIN" ]]; then
+  rm -f "$PANELCTL_BIN"
   echo "    removed."
 else
   echo "    not found, skipping."

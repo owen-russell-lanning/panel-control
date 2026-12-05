@@ -15,6 +15,8 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 APP_NAME="panel-control"
 INSTALL_DIR="$HOME/.local/share/$APP_NAME"
+BIN_DIR="$HOME/.local/bin"
+PANELCTL_BIN="$BIN_DIR/panelctl"
 UNIT_DIR="$HOME/.config/systemd/user"
 ENV_DIR="$HOME/.config/$APP_NAME"
 ENV_FILE="$ENV_DIR/environment"
@@ -126,6 +128,28 @@ done
 if [[ ! -x "$ELECTRON_BIN" ]]; then
   echo "ERROR: Electron executable not executable after install: $ELECTRON_BIN" >&2
   exit 1
+fi
+
+echo "==> Installing panelctl CLI to $BIN_DIR..."
+mkdir -p "$BIN_DIR"
+if [[ -d "$SOURCE_DIR/dist/cli" ]]; then
+  mkdir -p "$INSTALL_DIR/cli"
+  cp -r "$SOURCE_DIR/dist/cli"/* "$INSTALL_DIR/cli/"
+  cat > "$PANELCTL_BIN" <<WRAPPER
+#!/usr/bin/env bash
+exec node "$INSTALL_DIR/cli/index.js" "\$@"
+WRAPPER
+  chmod +x "$PANELCTL_BIN"
+  echo "    panelctl installed at $PANELCTL_BIN"
+else
+  echo "    WARNING: dist/cli not found; panelctl CLI not installed"
+fi
+
+# Also install uninstall script next to panelctl so `panelctl uninstall` can find it.
+if [[ -f "$SCRIPT_DIR/uninstall-arch.sh" ]]; then
+  cp "$SCRIPT_DIR/uninstall-arch.sh" "$BIN_DIR/uninstall-arch.sh"
+  chmod +x "$BIN_DIR/uninstall-arch.sh"
+  echo "    uninstall script installed at $BIN_DIR/uninstall-arch.sh"
 fi
 
 echo "==> Creating runtime directories..."

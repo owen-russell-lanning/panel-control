@@ -115,6 +115,39 @@ scripts/arch/uninstall-arch.sh
 scripts/arch/uninstall-arch.sh --purge
 ```
 
+### CLI (`panelctl`)
+
+The `panelctl` CLI wraps `systemctl --user` and the remote OS host API.
+It is written in TypeScript and compiled to `dist/cli/index.js`.
+
+```bash
+# Development (from repo root)
+node dist/cli/index.js start       # start the daemon
+node dist/cli/index.js stop        # stop the daemon
+node dist/cli/index.js restart     # restart the daemon
+node dist/cli/index.js status      # show service status
+node dist/cli/index.js enable      # start on login
+node dist/cli/index.js disable     # stop starting on login
+node dist/cli/index.js logs        # follow service logs
+
+# Remote control (via OS host HTTP API)
+node dist/cli/index.js --host http://192.168.1.100:41837 start
+node dist/cli/index.js --host http://192.168.1.100:41837 status
+PANEL_CONTROL_HOST=http://192.168.1.100:41837 node dist/cli/index.js stop
+
+# Install / uninstall
+node dist/cli/index.js install
+node dist/cli/index.js uninstall
+```
+
+In release tarballs, `panelctl` is bundled as an executable wrapper at the archive root:
+
+```bash
+./panelctl start
+./panelctl status
+./panelctl --output json status
+```
+
 ## Project structure
 
 ```
