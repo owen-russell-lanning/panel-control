@@ -62,7 +62,7 @@ export async function update(repo: string, verbose: boolean): Promise<void> {
   const { current, latest, updateAvailable, release } = await checkForUpdate(repo);
 
   if (!updateAvailable || !release) {
-    log(`${APP_NAME} is already up to date (${current}).`);
+    log(`${APP_NAME} is already on the latest version (${current}). Nothing to update.`);
     return;
   }
 
