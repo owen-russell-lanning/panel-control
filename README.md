@@ -138,6 +138,11 @@ PANEL_CONTROL_HOST=http://192.168.1.100:41837 node dist/cli/index.js stop
 # Install / uninstall
 node dist/cli/index.js install
 node dist/cli/index.js uninstall
+
+# Update to the latest release (downloads from GitHub)
+node dist/cli/index.js update
+node dist/cli/index.js --repo myorg/panel-control update
+PANEL_CONTROL_REPO=myorg/panel-control node dist/cli/index.js update
 ```
 
 In release tarballs, `panelctl` is bundled as an executable wrapper at the archive root:
@@ -146,6 +151,7 @@ In release tarballs, `panelctl` is bundled as an executable wrapper at the archi
 ./panelctl start
 ./panelctl status
 ./panelctl --output json status
+./panelctl update
 ```
 
 ## Project structure

@@ -10,6 +10,7 @@ export type PanelCommand =
   | "logs"
   | "install"
   | "uninstall"
+  | "update"
   | "config";
 
 export interface StatusResult {
@@ -21,6 +22,7 @@ export interface StatusResult {
 
 export interface CliConfig {
   host?: string;
+  repo?: string;
   output?: OutputMode;
   verbose?: boolean;
 }

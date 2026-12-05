@@ -18,6 +18,7 @@ function parseConfigContent(content: string): CliConfig {
     const key = trimmed.slice(0, eq).trim();
     const value = trimmed.slice(eq + 1).trim();
     if (key === "host") config.host = value;
+    else if (key === "repo") config.repo = value;
     else if (key === "output") config.output = value as OutputMode;
     else if (key === "verbose") config.verbose = value === "true";
   }
@@ -34,7 +35,7 @@ export function loadConfig(configPath?: string): CliConfig {
   }
 
   for (const file of CONFIG_FILES) {
-    const resolved = file.replace("${PANELCTL_CONFIG:-}", process.env.PANELCTL_CONFIG ?? "");
+    const resolved = process.env.PANELCTL_CONFIG ?? file;
     if (!resolved || !fs.existsSync(resolved)) continue;
     try {
       return parseConfigContent(fs.readFileSync(resolved, "utf8"));
