@@ -72,6 +72,9 @@ jobs:
           cp -r node_modules dist-stage/app/
           cp package.json dist-stage/app/
           
+          # Inject release version into package.json
+          sed -i "s/\"version\": \".*\"/\"version\": \"${VERSION}\"/" dist-stage/app/package.json
+          
           # Compiled TypeScript CLI under cli/
           cp dist/cli/*.js dist-stage/cli/
           
