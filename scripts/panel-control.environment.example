@@ -1,0 +1,6 @@
+# Panel Control systemd user service environment.
+# Copy to ~/.config/panel-control/environment and adjust as needed.
+
+# Uncomment if Electron cannot find your display when launched by systemd:
+# DISPLAY=:0
+# WAYLAND_DISPLAY=wayland-0

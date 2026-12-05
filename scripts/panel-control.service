@@ -1,0 +1,15 @@
+[Unit]
+Description=Panel Control desktop panel
+After=graphical-session.target
+Wants=graphical-session.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/share/panel-control
+ExecStart=%h/.local/share/panel-control/node_modules/.bin/electron .
+EnvironmentFile=-%h/.config/panel-control/environment
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target
