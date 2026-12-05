@@ -15,23 +15,73 @@ interface GitHubRelease {
   assets: GitHubAsset[];
 }
 
-export async function update(repo: string, verbose: boolean): Promise<void> {
-  const log = (msg: string) => {
-    if (verbose) {
-      process.stderr.write(`[panelctl] ${msg}\n`);
-    }
-  };
+interface UpdateCheck {
+  current: string;
+  latest: string;
+  updateAvailable: boolean;
+  release: GitHubRelease | null;
+}
 
-  const apiUrl = `https://api.github.com/repos/${repo}/releases/latest`;
-  log(`Fetching latest release from ${apiUrl}`);
+export async function checkForUpdate(repo: string): Promise<UpdateCheck> {
+  const current = await getInstalledVersion();
 
   let release: GitHubRelease;
   try {
-    release = await fetchJson<GitHubRelease>(apiUrl);
+    release = await fetchJson<GitHubRelease>(
+      `https://api.github.com/repos/${repo}/releases/latest`
+    );
   } catch (err) {
     throw new Error(
       `Failed to fetch latest release from ${repo}: ${err instanceof Error ? err.message : String(err)}`
     );
+  }
+
+  const latest = release.tag_name.replace(/^release\//, "");
+  return {
+    current,
+    latest,
+    updateAvailable: latest !== current,
+    release,
+  };
+}
+
+async function getInstalledVersion(): Promise<string> {
+  try {
+    const { getVersion } = await import("./output");
+    return getVersion();
+  } catch {
+    return "unknown";
+  }
+}
+
+export async function update(repo: string, verbose: boolean): Promise<void> {
+  const log = (msg: string) => {
+    process.stderr.write(`[panelctl] ${msg}\n`);
+  };
+
+  const { current, latest, updateAvailable, release } = await checkForUpdate(repo);
+
+  if (!updateAvailable || !release) {
+    log(`${APP_NAME} is already up to date (${current}).`);
+    return;
+  }
+
+  log(`Current version: ${current}`);
+  log(`Latest version:  ${latest}`);
+
+  let proceed = false;
+  if (process.stdin.isTTY) {
+    process.stderr.write(`Update ${APP_NAME} from ${current} to ${latest}? [y/N] `);
+    const answer = await readStdin();
+    proceed = answer.trim().toLowerCase() === "y" || answer.trim().toLowerCase() === "yes";
+  } else {
+    proceed = true;
+    log("Non-interactive mode, proceeding with update.");
+  }
+
+  if (!proceed) {
+    log("Update cancelled.");
+    return;
   }
 
   const archAsset = release.assets.find(
@@ -44,14 +94,13 @@ export async function update(repo: string, verbose: boolean): Promise<void> {
     );
   }
 
-  log(`Found asset: ${archAsset.name} (tag ${release.tag_name})`);
+  log(`Downloading ${archAsset.name}...`);
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "panelctl-update-"));
   const tarballPath = path.join(tmpDir, archAsset.name);
   const extractDir = path.join(tmpDir, "extracted");
 
   try {
-    log(`Downloading ${archAsset.browser_download_url}`);
     await downloadFile(archAsset.browser_download_url, tarballPath, verbose);
 
     log("Extracting...");
@@ -63,11 +112,29 @@ export async function update(repo: string, verbose: boolean): Promise<void> {
       throw new Error("install-arch.sh not found in release bundle");
     }
 
-    log("Running install-arch.sh (--skip-build)...");
+    log("Installing...");
     execSync(`bash "${installScript}" --skip-build`, { stdio: "inherit" });
 
-    log("Update complete.");
+    log("Restarting service...");
+    try {
+      execSync(`systemctl --user restart ${APP_NAME}.service`, {
+        stdio: "inherit",
+      });
+    } catch {
+      log("Service restart failed. You may need to start it manually.");
+    }
+
+    log(`Update complete. ${APP_NAME} is now at ${latest}.`);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+}
+
+function readStdin(): Promise<string> {
+  return new Promise((resolve) => {
+    const chunks: Buffer[] = [];
+    process.stdin.on("data", (chunk) => chunks.push(chunk));
+    process.stdin.on("end", () => resolve(Buffer.concat(chunks).toString()));
+    process.stdin.resume();
+  });
 }
