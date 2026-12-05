@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { loadConfig } from "./config";
-import { formatAction, formatConfig, formatStatus } from "./output";
+import { formatAction, formatConfig, formatStatus, formatVersion, getVersion } from "./output";
 import {
   APP_NAME,
   CliConfig,
@@ -29,6 +29,7 @@ Commands:
   install   Install Panel Control as a daemon (local only)
   uninstall Uninstall Panel Control daemon (local only)
   update    Download and install the latest release (local only)
+  version   Show Panel Control CLI version
   config    Show current configuration
 
 Options:
@@ -198,6 +199,10 @@ async function main(): Promise<void> {
       }
       case "update": {
         await update(repo, verbose);
+        break;
+      }
+      case "version": {
+        console.log(formatVersion(getVersion(), output));
         break;
       }
       case "config": {

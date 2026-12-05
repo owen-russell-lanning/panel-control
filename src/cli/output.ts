@@ -1,3 +1,5 @@
+import * as fs from "fs";
+import * as path from "path";
 import { OutputMode } from "./types";
 
 export function jsonStringify(obj: Record<string, string>): string {
@@ -5,6 +7,36 @@ export function jsonStringify(obj: Record<string, string>): string {
     ([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`
   );
   return `{${entries.join(",")}}`;
+}
+
+const PACKAGE_CANDIDATES = [
+  // Release bundle: cli/index.js -> ../app/package.json
+  path.join(path.dirname(process.argv[1]), "..", "app", "package.json"),
+  // Dev: dist/cli/index.js -> ../../package.json
+  path.join(path.dirname(process.argv[1]), "..", "..", "package.json"),
+  // CWD fallback
+  path.join(process.cwd(), "package.json"),
+];
+
+export function getVersion(): string {
+  for (const candidate of PACKAGE_CANDIDATES) {
+    try {
+      const pkg = JSON.parse(fs.readFileSync(candidate, "utf8"));
+      if (pkg.version) {
+        return pkg.version as string;
+      }
+    } catch {
+      // try next
+    }
+  }
+  return "unknown";
+}
+
+export function formatVersion(version: string, mode: OutputMode): string {
+  if (mode === "json") {
+    return jsonStringify({ app: "panel-control", version });
+  }
+  return `panel-control v${version}`;
 }
 
 export function formatStatus(

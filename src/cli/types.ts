@@ -11,6 +11,7 @@ export type PanelCommand =
   | "install"
   | "uninstall"
   | "update"
+  | "version"
   | "config";
 
 export interface StatusResult {

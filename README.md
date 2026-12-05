@@ -143,6 +143,10 @@ node dist/cli/index.js uninstall
 node dist/cli/index.js update
 node dist/cli/index.js --repo myorg/panel-control update
 PANEL_CONTROL_REPO=myorg/panel-control node dist/cli/index.js update
+
+# Version
+node dist/cli/index.js version
+node dist/cli/index.js --output json version
 ```
 
 In release tarballs, `panelctl` is bundled as an executable wrapper at the archive root:
@@ -152,6 +156,7 @@ In release tarballs, `panelctl` is bundled as an executable wrapper at the archi
 ./panelctl status
 ./panelctl --output json status
 ./panelctl update
+./panelctl version
 ```
 
 ## Project structure
