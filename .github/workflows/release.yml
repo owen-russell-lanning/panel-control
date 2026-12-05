@@ -41,22 +41,41 @@ jobs:
       - name: Get version and tag
         id: get-version
         run: |
-          VERSION=$(node -p "require('./package.json').version")
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          if [ -n "${{ github.event.inputs.tag }}" ]; then
-            echo "tag=${{ github.event.inputs.tag }}" >> $GITHUB_OUTPUT
-          else
-            TAG="${GITHUB_REF#refs/tags/}"
-            echo "tag=$TAG" >> $GITHUB_OUTPUT
+          TAG="${GITHUB_REF#refs/tags/}"
+          # Strip release/ prefix to get the version number
+          VERSION="${TAG#release/}"
+          if [ -z "$VERSION" ] || [ "$VERSION" = "$TAG" ]; then
+            VERSION=$(node -p "require('./package.json').version")
           fi
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
 
       - name: Create Arch bundle
         run: |
           mkdir -p dist-release
-          # Bundle matches what scripts/arch/install-arch.sh expects next to it:
-          # dist/, index.html, node_modules/, package.json
-          tar czf "dist-release/panel-control-arch-${{ steps.get-version.outputs.version }}.tar.gz" \
-            dist index.html node_modules package.json
+          VERSION="${{ steps.get-version.outputs.version }}"
+          
+          # Stage the release bundle
+          rm -rf dist-stage
+          mkdir -p dist-stage/app
+          
+          # Platform scripts (arch only for now)
+          cp scripts/arch/install-arch.sh dist-stage/
+          cp scripts/arch/uninstall-arch.sh dist-stage/
+          cp scripts/arch/panel-control.service dist-stage/
+          cp scripts/arch/panel-control.environment.example dist-stage/
+          
+          # App files required for install (under app/ so they're not at root)
+          cp -r dist dist-stage/app/
+          cp index.html dist-stage/app/
+          cp -r node_modules dist-stage/app/
+          cp package.json dist-stage/app/
+          
+          # Make scripts executable
+          chmod +x dist-stage/install-arch.sh dist-stage/uninstall-arch.sh
+          
+          tar czf "dist-release/panel-control-arch-${VERSION}.tar.gz" \
+            -C dist-stage .
 
       - name: Upload Arch artifact
         uses: actions/upload-artifact@v4

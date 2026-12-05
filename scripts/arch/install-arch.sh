@@ -52,24 +52,24 @@ echo "    Install to:  $INSTALL_DIR"
 
 # Determine the source directory for app files.
 # Prefer a pre-built app tree sitting next to this script (foreign-machine
-# install: dist/, index.html, node_modules, package.json copied alongside).
+# install: app/dist/, app/index.html, app/node_modules, app/package.json).
 # Only use it if ALL required items are present; otherwise fall back to the
 # repo root and build.
 SOURCE_DIR="$REPO_ROOT"
-if [[ -d "$SCRIPT_DIR/dist" ]]; then
+if [[ -d "$SCRIPT_DIR/app" ]]; then
   all_present=1
   for item in "${REQUIRED_ITEMS[@]}"; do
-    if [[ ! -e "$SCRIPT_DIR/$item" ]]; then
+    if [[ ! -e "$SCRIPT_DIR/app/$item" ]]; then
       all_present=0
       break
     fi
   done
   if [[ $all_present -eq 1 ]]; then
-    SOURCE_DIR="$SCRIPT_DIR"
+    SOURCE_DIR="$SCRIPT_DIR/app"
     SKIP_BUILD=1
     echo "    Source:      $SOURCE_DIR (pre-built app tree next to script)"
   else
-    echo "    Note:        dist/ next to script is incomplete; falling back to repo root"
+    echo "    Note:        app/ next to script is incomplete; falling back to repo root"
   fi
 fi
 
