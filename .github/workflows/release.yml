@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.get-version.outputs.version }}
-      tag: ${{ steps.get-tag.outputs.tag }}
+      tag: ${{ steps.get-version.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
 
@@ -94,15 +94,18 @@ jobs:
             git push origin "${{ steps.get-version.outputs.tag }}"
           fi
 
-      - name: Create GitHub release
+      - name: Create GitHub release (if not exists)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${{ steps.get-version.outputs.tag }}" \
-            --repo "${{ github.repository }}" \
-            --title "Panel Control ${{ steps.get-version.outputs.version }}" \
-            --generate-notes \
-            || true
+          TAG="${{ steps.get-version.outputs.tag }}"
+          VERSION="${{ steps.get-version.outputs.version }}"
+          if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --repo "${{ github.repository }}" \
+              --title "Panel Control $VERSION" \
+              --generate-notes
+          fi
 
       - name: Upload Arch release asset
         env:
