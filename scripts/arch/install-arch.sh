@@ -11,7 +11,7 @@ set -euo pipefail
 # your display/session for its window and tray icon.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 APP_NAME="panel-control"
 INSTALL_DIR="$HOME/.local/share/$APP_NAME"

@@ -68,6 +68,53 @@ The Windows Rust host reports CPU/memory, fixed disks, Steam games, fullscreen a
 | `npm run typecheck` | Type-check without emitting files           |
 | `npm start`         | Build, then run the app                      |
 
+## Running as a daemon (Arch Linux)
+
+Panel Control is a GUI Electron app, so it runs as a **systemd user service** (started with your graphical session), not a system service.
+
+### 1. Build and install the app
+
+```bash
+npm run build
+mkdir -p ~/.local/share/panel-control
+cp -r dist index.html node_modules package.json ~/.local/share/panel-control/
+```
+
+### 2. Install the systemd user unit
+
+```bash
+mkdir -p ~/.config/systemd/user ~/.config/panel-control
+cp scripts/arch/panel-control.service ~/.config/systemd/user/
+cp scripts/arch/panel-control.environment.example ~/.config/panel-control/environment
+# Edit ~/.config/panel-control/environment if Electron cannot find your display.
+```
+
+### 3. Enable and start
+
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now panel-control.service
+systemctl --user status panel-control.service
+```
+
+The app will now start automatically when you log into your graphical session and restart if it crashes. Use the tray icon to show/hide the window.
+
+```bash
+systemctl --user stop panel-control.service    # stop
+systemctl --user disable --now panel-control.service  # stop and disable
+journalctl --user -u panel-control.service -f    # view logs
+```
+
+### Uninstall
+
+```bash
+# Stop, disable, and remove the service + app files
+scripts/arch/uninstall-arch.sh
+
+# Also remove config/environment files
+scripts/arch/uninstall-arch.sh --purge
+```
+
 ## Project structure
 
 ```
