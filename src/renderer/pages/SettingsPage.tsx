@@ -61,6 +61,16 @@ export function SettingsPage(): React.JSX.Element {
             },
           },
           {
+            id: "run-on-startup",
+            label: "Run on startup",
+            description: "Launch Panel Control automatically when you log in",
+            type: "toggle",
+            value: Boolean(settings.runOnStartup),
+            onChange: (value: boolean) => {
+              dispatch(updateSettings({ runOnStartup: value }));
+            },
+          },
+          {
             id: "loading-app-mode",
             label: "Loading app mode",
             description: "Show a loading screen when an app or game is launched",
@@ -251,6 +261,7 @@ export function SettingsPage(): React.JSX.Element {
     ];
   }, [
     settings.isDebug,
+    settings.runOnStartup,
     settings.startFullscreen,
     settings.systemInfoPollSeconds,
     settings.theme?.highlightColor,

@@ -8,6 +8,7 @@ export interface ThemeSettings {
 
 export interface ApplicationSettings {
   startFullscreen?: boolean
+  runOnStartup?: boolean
   displayId?: number
   isDebug?: boolean
   mainLayoutId?: string

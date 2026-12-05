@@ -5,6 +5,7 @@ import type { DiskInfo } from "../../../../shared/types/disk-info";
 import type { GpuInfo } from "../../../../shared/types/gpu-info";
 import type { MemoryInfo } from "../../../../shared/types/memory-info";
 import type { SteamGameInstall } from "../../../../shared/types/steam-game-install";
+import * as cp from "node:child_process";
 import * as fs from "node:fs/promises";
 import * as winston from "winston";
 import { ArchAudio } from "./util/arch-audio";
@@ -137,5 +138,22 @@ export class ArchOsService  implements OsService   {
     volumePercent: number
   ): Promise<void> {
     return this.audio.setAudioApplicationVolume(id, volumePercent);
+  }
+
+  public async setRunOnStartup(enabled: boolean): Promise<void> {
+    const action = enabled ? "enable" : "disable";
+    try {
+      cp.execSync(`systemctl --user ${action} panel-control.service`, {
+        stdio: "pipe",
+      });
+      this.logger.info(
+        `${action}d panel-control.service for run on startup`
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Failed to ${action} panel-control.service: ${error}`
+      );
+      throw error;
+    }
   }
 }

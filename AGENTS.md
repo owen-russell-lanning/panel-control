@@ -53,6 +53,14 @@ Do not add comments to the code unless absolutely necessary.
 - A segment file exports a single class extending `Segment`; it is registered as an instance in `src/renderer/segments/segment-catalog.ts`.
 - Re-export new segment files from `src/renderer/segments/index.ts` and import segments from `"../segments"`.
 
+## OS Services
+
+- Platform-specific code (e.g. `systemctl`, Windows registry, shell commands) must live in the OS service layer under `src/main/services/os-services/`, not in `src/main/main.ts` or the renderer.
+- The `OsService` interface in `src/main/services/os.service.ts` defines the contract; implement it in `arch-os-service/` and `windows-os-service/`.
+- `createOsService()` selects the implementation based on `process.platform`.
+- The main process should call `services.os.<method>()` instead of invoking platform commands directly.
+- Windows implementations should be no-ops with debug logs for features not supported on Windows.
+
 ## General
 
 - Keep changes consistent with the existing structure, naming, and style.

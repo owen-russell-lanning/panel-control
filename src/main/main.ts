@@ -148,7 +148,7 @@ app.whenReady().then(async () => {
 
   ipcMain.handle(
     "settings:save",
-    (event, settings: ApplicationSettings) => {
+    async (event, settings: ApplicationSettings) => {
       const services = getServices();
       const previous = services.settings.getSettings();
       services.settings.saveSettings({
@@ -167,6 +167,13 @@ app.whenReady().then(async () => {
 
       if (settings.systemInfoPollSeconds !== previous.systemInfoPollSeconds) {
         services.pollRegistry.reload();
+      }
+
+      if (
+        settings.runOnStartup !== undefined &&
+        settings.runOnStartup !== previous.runOnStartup
+      ) {
+        await services.os.setRunOnStartup(settings.runOnStartup);
       }
 
       return services.settings.getSettings();

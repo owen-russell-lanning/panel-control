@@ -51,6 +51,7 @@ export interface OsService {
     id: string,
     volumePercent: number
   ): OsResult<void>;
+  setRunOnStartup(enabled: boolean): OsResult<void>;
 }
 
 export function createOsService(parentLogger: winston.Logger): OsService {

@@ -139,4 +139,10 @@ export class WindowsOsService implements OsService {
   ): Promise<void> {
     return this.audio.setAudioApplicationVolume(id, volumePercent);
   }
+
+  public async setRunOnStartup(enabled: boolean): Promise<void> {
+    this.logger.debug(
+      `setRunOnStartup(${enabled}) called but not supported on Windows`
+    );
+  }
 }
