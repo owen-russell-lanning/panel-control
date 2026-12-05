@@ -132,9 +132,20 @@ fi
 
 echo "==> Installing panelctl CLI to $BIN_DIR..."
 mkdir -p "$BIN_DIR"
-if [[ -d "$SOURCE_DIR/dist/cli" ]]; then
+
+# Locate the compiled CLI files.
+# Release bundle layout: scripts/arch/cli/
+# Dev layout (repo root): dist/cli/
+CLI_SRC=""
+if [[ -d "$SCRIPT_DIR/cli" ]]; then
+  CLI_SRC="$SCRIPT_DIR/cli"
+elif [[ -d "$SOURCE_DIR/dist/cli" ]]; then
+  CLI_SRC="$SOURCE_DIR/dist/cli"
+fi
+
+if [[ -n "$CLI_SRC" && -d "$CLI_SRC" ]]; then
   mkdir -p "$INSTALL_DIR/cli"
-  cp -r "$SOURCE_DIR/dist/cli"/* "$INSTALL_DIR/cli/"
+  cp -r "$CLI_SRC"/* "$INSTALL_DIR/cli/"
   cat > "$PANELCTL_BIN" <<WRAPPER
 #!/usr/bin/env bash
 exec node "$INSTALL_DIR/cli/index.js" "\$@"
@@ -142,7 +153,7 @@ WRAPPER
   chmod +x "$PANELCTL_BIN"
   echo "    panelctl installed at $PANELCTL_BIN"
 else
-  echo "    WARNING: dist/cli not found; panelctl CLI not installed"
+  echo "    WARNING: CLI files not found; panelctl CLI not installed"
 fi
 
 # Also install uninstall script next to panelctl so `panelctl uninstall` can find it.

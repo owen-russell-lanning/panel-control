@@ -58,23 +58,26 @@ jobs:
           # Stage the release bundle
           rm -rf dist-stage
           mkdir -p dist-stage/app
+          mkdir -p dist-stage/cli
           
-          # Compiled TypeScript CLI + shell wrapper
-          cp dist/cli/*.js dist-stage/
-          printf '#!/usr/bin/env bash\nexec node "$(dirname "$0")/index.js" "$@"\n' > dist-stage/panelctl
-          chmod +x dist-stage/panelctl dist-stage/index.js
-          
-          # Platform service files
+          # Shell scripts at root
           cp scripts/arch/install-arch.sh dist-stage/
           cp scripts/arch/uninstall-arch.sh dist-stage/
           cp scripts/arch/panel-control.service dist-stage/
           cp scripts/arch/panel-control.environment.example dist-stage/
           
-          # App files required for install (under app/ so they're not at root)
+          # App files under app/
           cp -r dist dist-stage/app/
           cp index.html dist-stage/app/
           cp -r node_modules dist-stage/app/
           cp package.json dist-stage/app/
+          
+          # Compiled TypeScript CLI under cli/
+          cp dist/cli/*.js dist-stage/cli/
+          
+          # panelctl wrapper at root pointing to cli/index.js
+          printf '#!/usr/bin/env bash\nexec node "$(dirname "$0")/cli/index.js" "$@"\n' > dist-stage/panelctl
+          chmod +x dist-stage/panelctl
           
           tar czf "dist-release/panel-control-arch-${VERSION}.tar.gz" \
             -C dist-stage .
