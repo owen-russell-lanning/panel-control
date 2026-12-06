@@ -434,7 +434,7 @@ export class GameFpsService {
     const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     for (const config of configValues) {
       const value = new RegExp(
-        `(?:^|[,\\r\\n])\\s*${escapedKey}\\s*=\\s*("[^"]*"|[^,\\r\\n]+)`,
+        `(?:^|[,\\r\\n])\\s*${escapedKey}\\s*=\\s*("[^"]*"|[^,\\r\\n\\s]+)`,
         "im"
       ).exec(config)?.[1];
       if (value) {
