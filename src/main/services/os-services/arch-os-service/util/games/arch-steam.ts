@@ -282,11 +282,7 @@ export class ArchSteam {
     if (enabled) {
       const home = process.env.HOME ?? "/home";
       const logPath = `${home}/.local/share/panel-control/mangohud`;
-      try {
-        await fs.mkdir(logPath, { recursive: true });
-      } catch {
-        // ignore
-      }
+      await fs.mkdir(logPath, { recursive: true });
     }
 
     let updatedContents: string;

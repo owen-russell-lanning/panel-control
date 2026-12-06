@@ -233,6 +233,12 @@ export class GameFpsService {
       logPath = this.expandHome(outputFile);
     } else if (outputFolder) {
       const expandedOutputFolder = this.expandHome(outputFolder);
+      try {
+        fs.mkdirSync(expandedOutputFolder, { recursive: true });
+      } catch (error) {
+        this.logger.debug(`Unable to create MangoHud output folder: ${error}`);
+        return { fps: null, frameTimeSamples: [] };
+      }
       logPath =
         this.getOpenMangoHudLog(app.processId, expandedOutputFolder) ??
         this.getLatestMangoHudLog(
