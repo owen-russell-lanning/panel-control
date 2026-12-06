@@ -1,6 +1,6 @@
 {
   "name": "panel-control",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "description": "Desktop panel control application built with Electron and TypeScript.",
   "main": "dist/main/main.js",
   "private": true,

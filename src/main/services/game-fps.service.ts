@@ -208,10 +208,7 @@ export class GameFpsService {
     app: FullscreenApp,
     gameName: string | undefined
   ): GamePerformanceMetrics {
-    const environment = this.readProcessEnvironment(app.processId);
-    if (!environment) {
-      return { fps: null, frameTimeSamples: [] };
-    }
+    const environment = this.readProcessEnvironment(app.processId) ?? {};
 
     const configFiles = this.getMangoHudConfigFiles(app, environment);
     const configValues = [
@@ -221,15 +218,13 @@ export class GameFpsService {
     const outputFile = this.getConfigValue(configValues, "output_file");
     const outputFolder =
       this.getConfigValue(configValues, "output_folder") ??
-      (environment.MANGOHUD === "1"
-        ? path.join(
-            os.homedir(),
-            ".local",
-            "share",
-            "panel-control",
-            "mangohud"
-          )
-        : undefined);
+      path.join(
+        os.homedir(),
+        ".local",
+        "share",
+        "panel-control",
+        "mangohud"
+      );
     if (!outputFile && !outputFolder) {
       return { fps: null, frameTimeSamples: [] };
     }
