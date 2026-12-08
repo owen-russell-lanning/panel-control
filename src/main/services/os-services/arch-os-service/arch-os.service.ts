@@ -6,6 +6,7 @@ import type { DiskInfo } from "../../../../shared/types/disk-info";
 import type { GpuInfo } from "../../../../shared/types/gpu-info";
 import type { MemoryInfo } from "../../../../shared/types/memory-info";
 import type { SteamGameInstall } from "../../../../shared/types/steam-game-install";
+import type { OsUIConstants } from "../../../../shared/types/os-ui-constants";
 import * as cp from "node:child_process";
 import * as fs from "node:fs/promises";
 import * as winston from "winston";
@@ -44,6 +45,14 @@ export class ArchOsService  implements OsService   {
 
   public getBrowserWindowOptions(): Partial<BrowserWindowConstructorOptions> {
     return {};
+  }
+
+  public getUIConstants(): OsUIConstants {
+    return {
+      gestures: {
+        topEdgeSwipeStartY: 32,
+      },
+    };
   }
 
   public async getCpuInfo(): Promise<CpuInfo> {

@@ -25,6 +25,8 @@ if (!hasSingleInstanceLock) {
   app.quit();
 }
 
+app.commandLine.appendSwitch("touch-events", "enabled");
+
 app.on("second-instance", () => {
   if (!mainWindow || mainWindow.isDestroyed()) {
     return;
@@ -143,6 +145,10 @@ function createTray(window: BrowserWindow): Tray {
 }
 
 app.whenReady().then(async () => {
+  ipcMain.handle("os:ui-constants:get", () =>
+    getServices().os.getUIConstants()
+  );
+
   ipcMain.handle("settings:get", () => {
     return getServices().settings.getSettings();
   });

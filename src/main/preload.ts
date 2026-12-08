@@ -13,12 +13,17 @@ import {
   MonitoringHelperStatus,
   MusicCommand,
   MusicTrack,
+  OsUIConstants,
   SteamGame,
   SystemMetrics,
 } from "../shared/types";
 
 const api = {
   platform: process.platform,
+  os: {
+    getUIConstants: (): Promise<OsUIConstants> =>
+      ipcRenderer.invoke("os:ui-constants:get"),
+  },
   log: (level: string, ...args: unknown[]): void => {
     void ipcRenderer.invoke("log", level, ...args);
   },

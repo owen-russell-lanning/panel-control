@@ -10,6 +10,7 @@ import {
   MonitoringHelperStatus,
   MusicCommand,
   MusicTrack,
+  OsUIConstants,
   SteamGame,
   SteamGameInstall,
 } from "../../shared/types";
@@ -20,6 +21,7 @@ import { WindowsOsService } from "./os-services/windows-os-service/windows-os.se
 export type OsResult<T> = T | Promise<T>;
 
 export interface OsService {
+  getUIConstants(): OsUIConstants;
   getBrowserWindowOptions(): Partial<BrowserWindowConstructorOptions>;
   getCpuInfo(): OsResult<CpuInfo>;
   getHostname(): OsResult<string | undefined>;

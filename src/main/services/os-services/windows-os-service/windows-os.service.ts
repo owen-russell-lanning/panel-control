@@ -6,6 +6,7 @@ import type { DiskInfo } from "../../../../shared/types/disk-info";
 import type { GpuInfo } from "../../../../shared/types/gpu-info";
 import type { MemoryInfo } from "../../../../shared/types/memory-info";
 import type { SteamGameInstall } from "../../../../shared/types/steam-game-install";
+import type { OsUIConstants } from "../../../../shared/types/os-ui-constants";
 import * as winston from "winston";
 import { WindowsAudio } from "./util/windows-audio";
 import { WindowsCpu } from "./util/windows-cpu";
@@ -43,6 +44,14 @@ export class WindowsOsService implements OsService {
 
   public getBrowserWindowOptions(): Partial<BrowserWindowConstructorOptions> {
     return { transparent: true };
+  }
+
+  public getUIConstants(): OsUIConstants {
+    return {
+      gestures: {
+        topEdgeSwipeStartY: 160,
+      },
+    };
   }
 
   public async getCpuInfo(): Promise<CpuInfo> {

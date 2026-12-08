@@ -3,6 +3,7 @@ import { Dash, Fullscreen } from "react-bootstrap-icons";
 import { PageHeader } from "../components/PageHeader";
 import { LayoutGrid } from "../components/LayoutGrid";
 import { LayoutBackgroundTransition } from "../components/LayoutBackgroundTransition";
+import { useSwipeBack, useTopEdgeSwipeDown } from "../hooks/use-swipe-gestures";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import {
   clearMusicArtworkTransition,
@@ -19,17 +20,13 @@ import {
   getLayoutBackgroundStyle,
 } from "../../shared/utils/layout-background.util";
 import { getImageHighlightColor, hexToRgbTriplet } from "../../shared/utils/color.util";
+import type { OsUIConstants } from "../../shared/types";
 
 export function DashboardPage(): React.JSX.Element {
   const dispatch = useAppDispatch();
   const isDashboardFullscreen = useAppSelector(
     (state) => state.ui.isDashboardFullscreen
   );
-  const swipeStartRef = useRef<{
-    touchId: number;
-    x: number;
-    y: number;
-  } | null>(null);
   const mainLayoutId = useAppSelector(
     (state) => state.settings.settings.mainLayoutId
   );
@@ -82,6 +79,7 @@ export function DashboardPage(): React.JSX.Element {
     image: string;
     color: string;
   }>();
+  const [osUIConstants, setOsUIConstants] = useState<OsUIConstants>();
   const previousLayoutRef = useRef(mainLayout);
   const [outgoingLayout, setOutgoingLayout] = useState(mainLayout);
 
@@ -154,6 +152,29 @@ export function DashboardPage(): React.JSX.Element {
   useEffect(() => {
     dispatch(loadLayouts());
   }, [dispatch]);
+
+  useEffect(() => {
+    const panel = window.panel;
+    if (!panel) {
+      console.error("OS service constants are unavailable because the preload API is missing.");
+      return;
+    }
+
+    let active = true;
+    void panel.os.getUIConstants().then(
+      (constants) => {
+        if (active) {
+          setOsUIConstants(constants);
+        }
+      },
+      (error: unknown) => {
+        console.error("Failed to load OS service constants:", error);
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useLayoutEffect(() => {
     const previousLayout = previousLayoutRef.current;
@@ -374,76 +395,12 @@ export function DashboardPage(): React.JSX.Element {
     }
   }, [dispatch, settingsLoaded, startFullscreen, startupFullscreenApplied]);
 
-  useEffect(() => {
-    if (!isDashboardFullscreen) {
-      return;
-    }
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        dispatch(setDashboardFullscreen(false));
-      }
-    };
-    const handleTouchStart = (event: TouchEvent) => {
-      const touch = event.changedTouches[0];
-      if (touch && touch.clientY <= 32) {
-        swipeStartRef.current = {
-          touchId: touch.identifier,
-          x: touch.clientX,
-          y: touch.clientY,
-        };
-      }
-    };
-    const handleTouchMove = (event: TouchEvent) => {
-      const start = swipeStartRef.current;
-      if (!start) {
-        return;
-      }
-      const touch = Array.from(event.touches).find(
-        ({ identifier }) => identifier === start.touchId
-      );
-      if (!touch) {
-        return;
-      }
-      const deltaY = touch.clientY - start.y;
-      const deltaX = Math.abs(touch.clientX - start.x);
-      if (deltaY > 8 && deltaX <= 80) {
-        event.preventDefault();
-      }
-      if (deltaY >= 64 && deltaX <= 80) {
-        swipeStartRef.current = null;
-        dispatch(setDashboardFullscreen(false));
-      } else if (deltaY < -12 || deltaX > 60) {
-        swipeStartRef.current = null;
-      }
-    };
-    const clearSwipe = (event: TouchEvent) => {
-      if (
-        Array.from(event.changedTouches).some(
-          ({ identifier }) => identifier === swipeStartRef.current?.touchId
-        )
-      ) {
-        swipeStartRef.current = null;
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("touchstart", handleTouchStart, {
-      capture: true,
-      passive: true,
-    });
-    window.addEventListener("touchmove", handleTouchMove, {
-      capture: true,
-      passive: false,
-    });
-    window.addEventListener("touchend", clearSwipe, true);
-    window.addEventListener("touchcancel", clearSwipe, true);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("touchstart", handleTouchStart, true);
-      window.removeEventListener("touchmove", handleTouchMove, true);
-      window.removeEventListener("touchend", clearSwipe, true);
-      window.removeEventListener("touchcancel", clearSwipe, true);
-    };
-  }, [isDashboardFullscreen]);
+  useTopEdgeSwipeDown({
+    enabled: isDashboardFullscreen,
+    topEdgeSwipeStartY:
+      osUIConstants?.gestures.topEdgeSwipeStartY,
+    onSwipeDown: () => dispatch(setDashboardFullscreen(false)),
+  });
 
   const canGoBack = dashboardLayoutId !== null;
 
@@ -504,53 +461,11 @@ export function DashboardPage(): React.JSX.Element {
     dispatch(goBackLayout());
   };
 
-  useEffect(() => {
-    if (!canGoBack) {
-      return;
-    }
-    let touchStartX: number | null = null;
-    let touchStartY: number | null = null;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        dispatchGoBack();
-      }
-    };
-    const handleTouchStart = (event: TouchEvent) => {
-      const touch = event.changedTouches[0];
-      if (touch) {
-        touchStartX = touch.clientX;
-        touchStartY = touch.clientY;
-      }
-    };
-    const handleTouchEnd = (event: TouchEvent) => {
-      if (touchStartX === null || touchStartY === null) {
-        return;
-      }
-      const startX = touchStartX;
-      const startY = touchStartY;
-      touchStartX = null;
-      touchStartY = null;
-      const touch = event.changedTouches[0];
-      if (!touch) {
-        return;
-      }
-      const deltaX = touch.clientX - startX;
-      const deltaY = touch.clientY - startY;
-      if (deltaX <= -40 && Math.abs(deltaY) <= Math.abs(deltaX) * 2) {
-        dispatchGoBack();
-      }
-    };
-    if (!isDashboardFullscreen) {
-      window.addEventListener("keydown", handleKeyDown);
-    }
-    window.addEventListener("touchstart", handleTouchStart, { passive: true });
-    window.addEventListener("touchend", handleTouchEnd);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("touchstart", handleTouchStart);
-      window.removeEventListener("touchend", handleTouchEnd);
-    };
-  }, [canGoBack, isDashboardFullscreen, dispatch]);
+  useSwipeBack({
+    enabled: canGoBack,
+    enableEscape: !isDashboardFullscreen,
+    onBack: dispatchGoBack,
+  });
   return (
     <div
       className={`container-fluid ${
