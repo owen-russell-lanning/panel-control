@@ -2,7 +2,7 @@ import { app, BrowserWindow, ipcMain, Menu, nativeImage, Tray } from "electron";
 import { watch } from "fs";
 import * as path from "path";
 import { ApplicationSettings, Layout, MusicCommand, SteamGame } from "../shared/types";
-import { Services } from "./services";
+import { Services, type OsService } from "./services";
 
 let services: Services | undefined;
 let tray: Tray | undefined;
@@ -75,8 +75,9 @@ function isSteamGame(value: unknown): value is SteamGame {
   );
 }
 
-function createWindow(): BrowserWindow {
+function createWindow(osService?: OsService): BrowserWindow {
   const win = new BrowserWindow({
+    ...(osService?.getBrowserWindowOptions() ?? {}),
     width: 1024,
     height: 720,
     show: false,
@@ -1099,12 +1100,12 @@ app.whenReady().then(async () => {
     getServices().layouts.deleteLayout(id);
   });
 
-  const window = createWindow();
+  services = new Services();
+  const window = createWindow(services.os);
   mainWindow = window;
   if (process.platform === "linux") {
     tray = createTray(window);
   }
-  services = new Services();
   window.on("focus", () => {
     suppressBlur = false;
     if (!isInputFocused) {
@@ -1140,7 +1141,7 @@ app.whenReady().then(async () => {
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow();
+      createWindow(services?.os);
     }
   });
 });

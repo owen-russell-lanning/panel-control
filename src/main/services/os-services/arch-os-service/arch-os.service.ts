@@ -1,3 +1,4 @@
+import type { BrowserWindowConstructorOptions } from "electron";
 import type { CpuInfo } from "../../../../shared/types/cpu-info";
 import type { MusicCommand, MusicTrack } from "../../../../shared/types/music-track";
 import type { FullscreenApp, MonitoringHelperStatus, SteamGame } from "../../../../shared/types/fullscreen-app";
@@ -39,6 +40,10 @@ export class ArchOsService  implements OsService   {
     this.music = new ArchMusic();
     this.audio = new ArchAudio();
     this.thisApp = new ArchThisApp();
+  }
+
+  public getBrowserWindowOptions(): Partial<BrowserWindowConstructorOptions> {
+    return {};
   }
 
   public async getCpuInfo(): Promise<CpuInfo> {

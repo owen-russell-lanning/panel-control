@@ -1,3 +1,4 @@
+import type { BrowserWindowConstructorOptions } from "electron";
 import type { CpuInfo } from "../../../../shared/types/cpu-info";
 import type { MusicCommand, MusicTrack } from "../../../../shared/types/music-track";
 import type { FullscreenApp, MonitoringHelperStatus, SteamGame } from "../../../../shared/types/fullscreen-app";
@@ -38,6 +39,10 @@ export class WindowsOsService implements OsService {
     this.music = new WindowsMusic();
     this.audio = new WindowsAudio();
     this.thisApp = new WindowsThisApp();
+  }
+
+  public getBrowserWindowOptions(): Partial<BrowserWindowConstructorOptions> {
+    return { transparent: true };
   }
 
   public async getCpuInfo(): Promise<CpuInfo> {

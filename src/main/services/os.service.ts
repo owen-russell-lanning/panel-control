@@ -1,3 +1,4 @@
+import type { BrowserWindowConstructorOptions } from "electron";
 import * as winston from "winston";
 import {
   AudioApplication,
@@ -19,6 +20,7 @@ import { WindowsOsService } from "./os-services/windows-os-service/windows-os.se
 export type OsResult<T> = T | Promise<T>;
 
 export interface OsService {
+  getBrowserWindowOptions(): Partial<BrowserWindowConstructorOptions>;
   getCpuInfo(): OsResult<CpuInfo>;
   getHostname(): OsResult<string | undefined>;
   getGpus(): OsResult<GpuInfo[]>;
