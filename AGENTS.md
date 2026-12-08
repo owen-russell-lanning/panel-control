@@ -2,6 +2,8 @@
 
 Guidelines for AI agents working in this repository.
 
+# Running
+This app runs on both windows and linux
 
 # Working Instructions
 
