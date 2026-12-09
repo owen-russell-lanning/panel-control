@@ -14,11 +14,12 @@ export class WindowsCpu {
     const usage = sensors.usage ?? 0;
     const speedMHz = sensors.speedMHz ?? 0;
     const cpuTemperatureC = sensors.cpuTemperatureC ?? null;
+    const coreUsage = sensors.coreUsage.map(reading => reading.usage);
 
     return {
       usage,
       speedMHz,
-      coreUsage: [],
+      coreUsage,
       cpuTemperatureC,
     };
   }

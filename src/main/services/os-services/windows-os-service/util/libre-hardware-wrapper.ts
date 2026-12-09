@@ -7,10 +7,16 @@ export interface LHMSensor {
   Children?: LHMSensor[];
 }
 
+export interface CpuCoreReading {
+  core: number;
+  usage: number;
+}
+
 export interface CpuSensorReadings {
   usage: number | null;
   speedMHz: number | null;
   cpuTemperatureC: number | null;
+  coreUsage: CpuCoreReading[];
 }
 
 export interface GpuSensorReadings {
@@ -56,6 +62,7 @@ export class LibreHardwareWrapper {
         usage: null,
         speedMHz: null,
         cpuTemperatureC: null,
+        coreUsage: [],
       }
     );
   }
@@ -107,6 +114,7 @@ export class LibreHardwareWrapper {
   private parseCpuSensors(data: LHMSensor): CpuSensorReadings {
     const sensors = this.collectSensors(data);
 
+    // Average CPU core clock speeds.
     const coreClocks = sensors
       .filter(
         sensor =>
@@ -122,6 +130,27 @@ export class LibreHardwareWrapper {
           coreClocks.length
         : null;
 
+    // Individual CPU core usage.
+    const coreUsage: CpuCoreReading[] = sensors
+      .filter(
+        sensor =>
+          sensor.Type === "Load" &&
+          /^CPU Core #\d+$/i.test(sensor.Text ?? "")
+      )
+      .map(sensor => {
+        const match = /^CPU Core #(\d+)$/i.exec(sensor.Text ?? "");
+
+        return {
+          core: match ? parseInt(match[1], 10) : -1,
+          usage: this.getValue(sensor),
+        };
+      })
+      .filter(
+        (entry): entry is CpuCoreReading =>
+          entry.core !== -1 && entry.usage !== null
+      )
+      .sort((a, b) => a.core - b.core);
+
     return {
       usage: this.getValue(
         this.findSensor(sensors, "Load", "CPU Total")
@@ -136,6 +165,8 @@ export class LibreHardwareWrapper {
           "Core (Tctl/Tdie)"
         )
       ),
+
+      coreUsage,
     };
   }
 
