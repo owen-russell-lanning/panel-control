@@ -17,6 +17,7 @@ export class DisplayService {
     }
 
     const currentId = this.settingsService.getSettings().displayId;
+    const currentBounds = this.settingsService.getSettings().displayBounds;
     if (currentId === undefined) {
       this.logger.info("No displayId configured");
       return;
@@ -25,13 +26,28 @@ export class DisplayService {
       this.logger.info("Using display with Id " + currentId)
     }
 
-    this.switchToDisplay(currentId);
+    this.switchToDisplay(currentId, undefined, currentBounds);
   }
 
-  public switchToDisplay(displayId: number, window?: BrowserWindow): void {
-    const targetDisplay = screen
+  public switchToDisplay(displayId: number, window?: BrowserWindow, displayBounds?: { x: number; y: number; width: number; height: number }): void {
+    let targetDisplay = screen
       .getAllDisplays()
       .find((d) => d.id === displayId);
+
+    if (!targetDisplay && displayBounds) {
+      // Display IDs can change after a reboot, but a monitor's position on the
+      // desktop is stable. Fall back to matching by bounds so the app reopens
+      // on the correct monitor even when the numeric ID has been reassigned.
+      targetDisplay = screen
+        .getAllDisplays()
+        .find(
+          (d) =>
+            d.bounds.x === displayBounds.x &&
+            d.bounds.y === displayBounds.y &&
+            d.bounds.width === displayBounds.width &&
+            d.bounds.height === displayBounds.height
+        );
+    }
 
     if (!targetDisplay) {
       this.logger.warn(`Display with id ${displayId} not found`);

@@ -10,6 +10,7 @@ export interface ApplicationSettings {
   startFullscreen?: boolean
   runOnStartup?: boolean
   displayId?: number
+  displayBounds?: { x: number; y: number; width: number; height: number }
   isDebug?: boolean
   mainLayoutId?: string
   gameLayoutId?: string

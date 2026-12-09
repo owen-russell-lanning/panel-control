@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, Tray } from "electron";
+import { app, BrowserWindow, ipcMain, Menu, nativeImage, screen, Tray } from "electron";
 import { watch, type FSWatcher } from "fs";
 import * as path from "path";
 import { ApplicationSettings, Layout, MusicCommand, SteamGame } from "../shared/types";
@@ -162,8 +162,30 @@ app.whenReady().then(async () => {
     async (event, settings: ApplicationSettings) => {
       const services = getServices();
       const previous = services.settings.getSettings();
+
+      let settingsToSave = { ...settings };
+      if (
+        settings.displayId !== undefined &&
+        settings.displayId !== previous.displayId
+      ) {
+        const targetDisplay = screen
+          .getAllDisplays()
+          .find((d) => d.id === settings.displayId);
+        if (targetDisplay) {
+          settingsToSave = {
+            ...settingsToSave,
+            displayBounds: {
+              x: targetDisplay.bounds.x,
+              y: targetDisplay.bounds.y,
+              width: targetDisplay.bounds.width,
+              height: targetDisplay.bounds.height,
+            },
+          };
+        }
+      }
+
       services.settings.saveSettings({
-        ...settings,
+        ...settingsToSave,
         gameMonitoringEnabledAppIds: previous.gameMonitoringEnabledAppIds,
         gameLaunchOptionsBackups: previous.gameLaunchOptionsBackups,
       });
@@ -173,7 +195,11 @@ app.whenReady().then(async () => {
         settings.displayId !== previous.displayId
       ) {
         const win = BrowserWindow.fromWebContents(event.sender);
-        services.display.switchToDisplay(settings.displayId, win ?? undefined);
+        services.display.switchToDisplay(
+          settings.displayId,
+          win ?? undefined,
+          settingsToSave.displayBounds
+        );
       }
 
       if (settings.systemInfoPollSeconds !== previous.systemInfoPollSeconds) {
