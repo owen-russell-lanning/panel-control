@@ -5,7 +5,7 @@ run:
 
 ifeq ($(OS),Windows_NT)
 debug:
-	set "PANEL_DEV=1" && npm run dev
+	powershell -NoProfile -File scripts\debug-windows.ps1
 else
 debug:
 	PANEL_DEV=1 npm start

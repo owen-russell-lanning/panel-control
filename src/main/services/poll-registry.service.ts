@@ -48,6 +48,17 @@ export class PollRegistry {
     this.apply();
   }
 
+  public stop(): void {
+    if (!this.isStarted) {
+      return;
+    }
+    this.isStarted = false;
+    for (const entry of this.entries.values()) {
+      entry.worker.stop();
+      entry.onStop?.();
+    }
+  }
+
   public setPaused(isPaused: boolean): void {
     if (this.isPaused === isPaused) {
       return;

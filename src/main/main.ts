@@ -1,5 +1,5 @@
 import { app, BrowserWindow, ipcMain, Menu, nativeImage, Tray } from "electron";
-import { watch } from "fs";
+import { watch, type FSWatcher } from "fs";
 import * as path from "path";
 import { ApplicationSettings, Layout, MusicCommand, SteamGame } from "../shared/types";
 import { Services, type OsService } from "./services";
@@ -19,11 +19,15 @@ let resolveSpotifyDialogWindowCompletion: ((value: { clientId: string | null; cl
 let rawgDialogWindow: BrowserWindow | undefined;
 let rawgDialogWindowCompletion: Promise<string | null> | undefined;
 let resolveRawgDialogWindowCompletion: ((value: string | null) => void) | undefined;
+let rendererWatcher: FSWatcher | undefined;
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
 if (!hasSingleInstanceLock) {
   app.quit();
 }
+
+process.on("SIGINT", () => app.quit());
+process.on("SIGTERM", () => app.quit());
 
 app.commandLine.appendSwitch("touch-events", "enabled");
 
@@ -39,7 +43,7 @@ app.on("second-instance", () => {
 
 if (process.env.PANEL_DEV === "1") {
   let reloadTimer: NodeJS.Timeout | undefined;
-  watch(path.join(__dirname, ".."), (_event, filename) => {
+  rendererWatcher = watch(path.join(__dirname, ".."), (_event, filename) => {
     if (!filename?.startsWith("renderer.bundle.")) {
       return;
     }
@@ -1159,8 +1163,11 @@ app.on("window-all-closed", () => {
 });
 
 app.on("before-quit", () => {
+  rendererWatcher?.close();
+  rendererWatcher = undefined;
   tray?.destroy();
   tray = undefined;
+  services?.pollRegistry.stop();
   services?.game.stop();
   services?.discordMic.stop();
 });
