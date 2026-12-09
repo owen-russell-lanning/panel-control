@@ -173,4 +173,7 @@ export class ArchOsService  implements OsService   {
 
   public async ensureDependencies(): Promise<void> {
   }
+
+  public async updateBackgroundData(): Promise<void> {
+  }
 }

@@ -109,6 +109,17 @@ export class Services {
       onTick: () => this.systemMetrics.broadcast(),
     });
 
+    this.pollRegistry.register("libre-hardware", {
+      alwaysOn: true,
+      intervalSeconds: () =>
+        clampSystemInfoPollSeconds(
+          this.settings.getSettings().systemInfoPollSeconds
+        ),
+      onTick: async () => {
+        await this.os.updateBackgroundData();
+      },
+    });
+
     this.pollRegistry.register(SegmentType.DiskUsage, {
       intervalSeconds: () => this.systemMetrics.getDiskPollIntervalSeconds(),
       onTick: async () => {

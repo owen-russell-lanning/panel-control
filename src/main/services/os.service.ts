@@ -57,6 +57,7 @@ export interface OsService {
   ): OsResult<void>;
   setRunOnStartup(enabled: boolean): OsResult<void>;
   ensureDependencies(): Promise<void>;
+  updateBackgroundData(): Promise<void>;
 }
 
 export function createOsService(parentLogger: winston.Logger): OsService {

@@ -9,7 +9,7 @@ export class WindowsCpu {
   }
 
   public async getCpuInfo(): Promise<CpuInfo> {
-    const sensors = await this.wrapper.getCpuSensors();
+    const sensors = this.wrapper.getCpuSensors();
 
     const usage = sensors.usage ?? 0;
     const speedMHz = sensors.speedMHz ?? 0;

@@ -171,6 +171,10 @@ export class WindowsOsService implements OsService {
     }
   }
 
+  public async updateBackgroundData(): Promise<void> {
+    await this.libreHardwareWrapper.updateData();
+  }
+
   private async isLibreHardwareMonitorInstalled(): Promise<boolean> {
      try {
     const { stdout } = await promisifyExecFile("tasklist", [
