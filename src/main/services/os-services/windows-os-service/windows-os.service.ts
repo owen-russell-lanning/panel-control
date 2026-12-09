@@ -38,7 +38,7 @@ export class WindowsOsService implements OsService {
     this.libreHardwareWrapper = new LibreHardwareWrapper();
     this.cpu = new WindowsCpu(this.libreHardwareWrapper);
     this.disks = new WindowsDisks();
-    this.gpu = new WindowsGpu();
+    this.gpu = new WindowsGpu(this.libreHardwareWrapper);
     this.game = new WindowsGame();
     this.memory = new WindowsMemory();
     this.music = new WindowsMusic();

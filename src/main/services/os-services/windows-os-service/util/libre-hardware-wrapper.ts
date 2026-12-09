@@ -1,3 +1,4 @@
+
 export interface LHMSensor {
   Text?: string;
   Type?: string;
@@ -12,9 +13,23 @@ export interface CpuSensorReadings {
   cpuTemperatureC: number | null;
 }
 
+export interface GpuSensorReadings {
+  name: string;
+  usage: number | null;
+  coreClockMHz: number | null;
+  temperatureC: number | null;
+  hotspotTemperatureC: number | null;
+  memoryTemperatureC: number | null;
+  memoryUsedMB: number | null;
+  memoryTotalMB: number | null;
+  memoryUsagePercent: number | null;
+}
+
 export class LibreHardwareWrapper {
   private readonly url: string;
-  private cache: CpuSensorReadings | null = null;
+
+  private cpuCache: CpuSensorReadings | null = null;
+  private gpuCache: GpuSensorReadings[] = [];
 
   constructor(url: string = "http://127.0.0.1:8085/data.json") {
     this.url = url;
@@ -24,16 +39,20 @@ export class LibreHardwareWrapper {
     const response = await fetch(this.url);
 
     if (!response.ok) {
-      throw new Error(`LibreHardwareMonitor returned ${response.status}`);
+      throw new Error(
+        `LibreHardwareMonitor returned ${response.status}`
+      );
     }
 
     const data: LHMSensor = await response.json();
-    this.cache = this.parseSensors(data);
+
+    this.cpuCache = this.parseCpuSensors(data);
+    this.gpuCache = this.parseGpuSensors(data);
   }
 
   public getCpuSensors(): CpuSensorReadings {
     return (
-      this.cache ?? {
+      this.cpuCache ?? {
         usage: null,
         speedMHz: null,
         cpuTemperatureC: null,
@@ -41,38 +60,52 @@ export class LibreHardwareWrapper {
     );
   }
 
-  private parseSensors(data: LHMSensor): CpuSensorReadings {
+  public getGpuSensors(): GpuSensorReadings[] {
+    return this.gpuCache;
+  }
+
+  private getValue(sensor?: LHMSensor): number | null {
+    const value = sensor?.RawValue ?? sensor?.Value;
+
+    if (value === undefined || value === null) {
+      return null;
+    }
+
+    const parsed = parseFloat(String(value));
+
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  private findSensor(
+    sensors: LHMSensor[],
+    type: string,
+    name: string
+  ): LHMSensor | undefined {
+    return sensors.find(
+      sensor =>
+        sensor.Type === type &&
+        sensor.Text?.toLowerCase() === name.toLowerCase()
+    );
+  }
+
+  private collectSensors(node: LHMSensor): LHMSensor[] {
     const sensors: LHMSensor[] = [];
 
-    function traverse(node: LHMSensor) {
-      if (node.Type) {
-        sensors.push(node);
+    function traverse(current: LHMSensor) {
+      if (current.Type) {
+        sensors.push(current);
       }
 
-      node.Children?.forEach(traverse);
+      current.Children?.forEach(traverse);
     }
 
-    traverse(data);
+    traverse(node);
 
-    function findSensor(type: string, name: string) {
-      return sensors.find(
-        sensor =>
-          sensor.Type === type &&
-          sensor.Text?.toLowerCase() === name.toLowerCase()
-      );
-    }
+    return sensors;
+  }
 
-    function getValue(sensor?: LHMSensor): number | null {
-      const value = sensor?.RawValue ?? sensor?.Value;
-
-      if (value === undefined || value === null) {
-        return null;
-      }
-
-      const parsed = parseFloat(String(value));
-
-      return Number.isFinite(parsed) ? parsed : null;
-    }
+  private parseCpuSensors(data: LHMSensor): CpuSensorReadings {
+    const sensors = this.collectSensors(data);
 
     const coreClocks = sensors
       .filter(
@@ -80,7 +113,7 @@ export class LibreHardwareWrapper {
           sensor.Type === "Clock" &&
           /^Core #\d+$/i.test(sensor.Text ?? "")
       )
-      .map(sensor => getValue(sensor))
+      .map(sensor => this.getValue(sensor))
       .filter((value): value is number => value !== null);
 
     const averageClockMHz =
@@ -90,11 +123,92 @@ export class LibreHardwareWrapper {
         : null;
 
     return {
-      usage: getValue(findSensor("Load", "CPU Total")),
+      usage: this.getValue(
+        this.findSensor(sensors, "Load", "CPU Total")
+      ),
+
       speedMHz: averageClockMHz,
-      cpuTemperatureC: getValue(
-        findSensor("Temperature", "Core (Tctl/Tdie)")
+
+      cpuTemperatureC: this.getValue(
+        this.findSensor(
+          sensors,
+          "Temperature",
+          "Core (Tctl/Tdie)"
+        )
       ),
     };
+  }
+
+  private parseGpuSensors(data: LHMSensor): GpuSensorReadings[] {
+    const gpuReadings: GpuSensorReadings[] = [];
+
+    const gpuNodes: LHMSensor[] = [];
+
+    function findGpuNodes(node: LHMSensor) {
+      const text = node.Text?.toLowerCase() ?? "";
+
+      const isGpu =
+        text.includes("radeon") ||
+        text.includes("geforce") ||
+        text.includes("nvidia") ||
+        (text.includes("intel") && text.includes("graphics"));
+
+      if (isGpu && node.Children?.length) {
+        gpuNodes.push(node);
+        return;
+      }
+
+      node.Children?.forEach(findGpuNodes);
+    }
+
+    findGpuNodes(data);
+
+    for (const gpu of gpuNodes) {
+      const sensors = this.collectSensors(gpu);
+
+      const memoryUsedMB = this.getValue(
+        this.findSensor(sensors, "SmallData", "GPU Memory Used")
+      );
+
+      const memoryTotalMB = this.getValue(
+        this.findSensor(sensors, "SmallData", "GPU Memory Total")
+      );
+
+      gpuReadings.push({
+        name: gpu.Text ?? "Unknown GPU",
+
+        usage: this.getValue(
+          this.findSensor(sensors, "Load", "GPU Core")
+        ),
+
+        coreClockMHz: this.getValue(
+          this.findSensor(sensors, "Clock", "GPU Core")
+        ),
+
+        temperatureC: this.getValue(
+          this.findSensor(sensors, "Temperature", "GPU Core")
+        ),
+
+        hotspotTemperatureC: this.getValue(
+          this.findSensor(sensors, "Temperature", "GPU Hot Spot")
+        ),
+
+        memoryTemperatureC: this.getValue(
+          this.findSensor(sensors, "Temperature", "GPU Memory")
+        ),
+
+        memoryUsedMB,
+        memoryTotalMB,
+
+        memoryUsagePercent:
+          memoryUsedMB !== null &&
+          memoryTotalMB !== null &&
+          memoryTotalMB > 0
+            ? (memoryUsedMB / memoryTotalMB) * 100
+            : null,
+      });
+    }
+
+    return gpuReadings;
   }
 }
