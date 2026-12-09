@@ -157,6 +157,7 @@ export class Services {
 
   public async init(): Promise<void> {
     await this.os.ensureDependencies();
+    await this.os.identifyDisks();
     this.display.init();
     await this.systemMetrics.getDiskUsages();
     this.pollRegistry.start();

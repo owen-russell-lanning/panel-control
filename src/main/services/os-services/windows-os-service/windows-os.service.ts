@@ -175,6 +175,10 @@ export class WindowsOsService implements OsService {
     await this.libreHardwareWrapper.updateData();
   }
 
+  public async identifyDisks(): Promise<string[]> {
+    return this.disks.identifyDisks();
+  }
+
   private async isLibreHardwareMonitorInstalled(): Promise<boolean> {
      try {
     const { stdout } = await promisifyExecFile("tasklist", [

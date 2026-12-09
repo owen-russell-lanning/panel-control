@@ -58,6 +58,7 @@ export interface OsService {
   setRunOnStartup(enabled: boolean): OsResult<void>;
   ensureDependencies(): Promise<void>;
   updateBackgroundData(): Promise<void>;
+  identifyDisks(): Promise<string[]>;
 }
 
 export function createOsService(parentLogger: winston.Logger): OsService {

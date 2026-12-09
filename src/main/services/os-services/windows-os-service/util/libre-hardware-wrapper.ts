@@ -114,7 +114,6 @@ export class LibreHardwareWrapper {
   private parseCpuSensors(data: LHMSensor): CpuSensorReadings {
     const sensors = this.collectSensors(data);
 
-    // Average CPU core clock speeds.
     const coreClocks = sensors
       .filter(
         sensor =>
@@ -127,10 +126,9 @@ export class LibreHardwareWrapper {
     const averageClockMHz =
       coreClocks.length > 0
         ? coreClocks.reduce((total, clock) => total + clock, 0) /
-          coreClocks.length
+        coreClocks.length
         : null;
 
-    // Individual CPU core usage.
     const coreUsage: CpuCoreReading[] = sensors
       .filter(
         sensor =>
@@ -172,7 +170,6 @@ export class LibreHardwareWrapper {
 
   private parseGpuSensors(data: LHMSensor): GpuSensorReadings[] {
     const gpuReadings: GpuSensorReadings[] = [];
-
     const gpuNodes: LHMSensor[] = [];
 
     function findGpuNodes(node: LHMSensor) {
@@ -233,8 +230,8 @@ export class LibreHardwareWrapper {
 
         memoryUsagePercent:
           memoryUsedMB !== null &&
-          memoryTotalMB !== null &&
-          memoryTotalMB > 0
+            memoryTotalMB !== null &&
+            memoryTotalMB > 0
             ? (memoryUsedMB / memoryTotalMB) * 100
             : null,
       });

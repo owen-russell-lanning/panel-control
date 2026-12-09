@@ -176,4 +176,8 @@ export class ArchOsService  implements OsService   {
 
   public async updateBackgroundData(): Promise<void> {
   }
+
+  public async identifyDisks(): Promise<string[]> {
+    return [];
+  }
 }
