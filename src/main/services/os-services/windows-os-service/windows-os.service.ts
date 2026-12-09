@@ -16,6 +16,7 @@ import { WindowsGpu } from "./util/windows-gpu";
 import { WindowsMemory } from "./util/windows-memory";
 import { WindowsMusic } from "./util/windows-music";
 import { WindowsThisApp } from "./util/windows-this-app";
+import { LibreHardwareWrapper } from "./util/libre-hardware-wrapper";
 import { OsService } from "../../os.service";
 import { promisifyExecFile } from "../../../../shared/utils/process.util";
 import fs from "node:fs";
@@ -30,10 +31,12 @@ export class WindowsOsService implements OsService {
   private readonly music: WindowsMusic;
   private readonly audio: WindowsAudio;
   private readonly thisApp: WindowsThisApp;
+  private readonly libreHardwareWrapper: LibreHardwareWrapper;
 
   public constructor(logger?: winston.Logger) {
     this.logger = logger ?? winston.createLogger();
-    this.cpu = new WindowsCpu(this.logger);
+    this.libreHardwareWrapper = new LibreHardwareWrapper();
+    this.cpu = new WindowsCpu(this.libreHardwareWrapper);
     this.disks = new WindowsDisks();
     this.gpu = new WindowsGpu();
     this.game = new WindowsGame();
