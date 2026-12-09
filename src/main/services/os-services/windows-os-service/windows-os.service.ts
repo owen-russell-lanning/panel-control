@@ -57,7 +57,6 @@ export class WindowsOsService implements OsService {
 
   public async getCpuInfo(): Promise<CpuInfo> {
     var info = await this.cpu.getCpuInfo();
-    console.log("CPU Info:", info);
     return info;
   }
 
