@@ -32,7 +32,7 @@ export class WindowsOsService implements OsService {
 
   public constructor(logger?: winston.Logger) {
     this.logger = logger ?? winston.createLogger();
-    this.cpu = new WindowsCpu();
+    this.cpu = new WindowsCpu(this.logger);
     this.disks = new WindowsDisks();
     this.gpu = new WindowsGpu();
     this.game = new WindowsGame();
@@ -55,7 +55,9 @@ export class WindowsOsService implements OsService {
   }
 
   public async getCpuInfo(): Promise<CpuInfo> {
-    return this.cpu.getCpuInfo();
+    var info = await this.cpu.getCpuInfo();
+    console.log("CPU Info:", info);
+    return info;
   }
 
   public async getGpus(): Promise<GpuInfo[]> {

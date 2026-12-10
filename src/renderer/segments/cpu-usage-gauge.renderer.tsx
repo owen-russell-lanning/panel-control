@@ -1,5 +1,5 @@
 import React from "react";
-import { ThermometerHalf } from "react-bootstrap-icons";
+import { Cpu, ThermometerHalf } from "react-bootstrap-icons";
 import { UsageGauge } from "../components/UsageGauge";
 import { MetricBar } from "../components/MetricBar";
 import { useDisplaySystemMetrics, useSystemMetrics } from "../store";
@@ -18,6 +18,7 @@ export function CpuUsageGaugeRenderer(): React.JSX.Element {
     <div className="cpu-gauge-summary d-flex flex-column gap-2">
       <UsageGauge
         className="cpu-gauge-chart"
+        icon={<Cpu aria-hidden="true" />}
         value={cpuUsage}
         displayValue={displayCpuUsage}
         secondaryValue={

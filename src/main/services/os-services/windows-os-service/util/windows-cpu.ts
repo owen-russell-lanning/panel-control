@@ -1,111 +1,155 @@
-import type { CpuTimes } from "../../../../../shared/types/cpu-info";
+import type { CpuInfo, CpuTimes } from "../../../../../shared/types/cpu-info";
 import { Cpu } from "../../util/cpu";
+import * as winston from "winston";
+import { createChildLogger } from "../../../../../shared/utils/logger.util";
 import { promisifyExecFile } from "../../../../../shared/utils/process.util";
 
+const runPowerShell = async (command: string): Promise<string> => {
+  const { stdout } = await promisifyExecFile("powershell.exe", [
+    "-NoProfile",
+    "-Command",
+    command,
+  ]);
+  return stdout;
+};
+
 export class WindowsCpu extends Cpu {
-  constructor() {
+  constructor(logger: winston.Logger) {
+    const childLogger = createChildLogger(logger, WindowsCpu);
+
+    const readCpuUsagePercent = async (): Promise<number> => {
+      try {
+        const stdout = await runPowerShell(
+          "(Get-CimInstance -ClassName Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average"
+        );
+        const value = parseFloat(stdout.trim());
+        if (Number.isFinite(value)) {
+          const usage = Math.max(0, Math.min(100, value));
+          childLogger.debug("CPU usage read", { usagePercent: usage });
+          return usage;
+        }
+        childLogger.debug("No valid CPU usage value from Get-CimInstance", { stdout });
+        return 0;
+      } catch (error) {
+        childLogger.warn("Failed to read CPU usage via Get-CimInstance", {
+          error,
+        });
+        return 0;
+      }
+    };
+
+    const readCpuSpeedMHz = async (): Promise<number> => {
+      try {
+        const stdout = await runPowerShell(
+          "(Get-CimInstance Win32_Processor).CurrentClockSpeed"
+        );
+        const values = stdout
+          .trim()
+          .split(/\r?\n/)
+          .filter(Boolean)
+          .map((v) => parseInt(v.trim(), 10))
+          .filter((v): v is number => Number.isFinite(v) && v > 0);
+
+        if (values.length === 0) {
+          childLogger.debug("No valid CPU speed values from Get-CimInstance", { stdout });
+          return 0;
+        }
+        const speed = Math.max(...values);
+        childLogger.debug("CPU speed read", { speedMhz: speed });
+        return speed;
+      } catch (error) {
+        childLogger.warn("Failed to read CPU speed via Get-CimInstance", {
+          error,
+        });
+        return 0;
+      }
+    };
+
+    const readCpuTemperatureC = async (): Promise<number | null> => {
+      try {
+        const { stdout } = await promisifyExecFile("wmic", [
+          "/namespace:\\\\root\\wmi",
+          "path",
+          "MSAcpi_ThermalZoneTemperature",
+          "get",
+          "CurrentTemperature",
+          "/format:csv",
+        ]);
+
+        const lines = stdout.trim().split("\n");
+        const temperatures: number[] = [];
+        for (let i = 1; i < lines.length; i++) {
+          const temp = parseInt(lines[i].split(",")[1]?.trim() ?? "0", 10);
+          if (Number.isFinite(temp) && temp > 0) {
+            temperatures.push((temp / 10) - 273.15);
+          }
+        }
+        if (temperatures.length > 0) {
+          const result = Math.round(Math.max(...temperatures) * 10) / 10;
+          childLogger.debug("CPU temperature read via WMI", { resultC: result, instanceCount: temperatures.length });
+          return result;
+        }
+      } catch {
+        // wmic not available, fall through to PowerShell
+      }
+
+      try {
+        const stdout = await runPowerShell(
+          "Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature | Select-Object CurrentTemperature | ConvertTo-Json -Compress"
+        );
+        const zones = JSON.parse(stdout) as Array<{
+          CurrentTemperature?: number;
+        }>;
+        const list = Array.isArray(zones) ? zones : [zones];
+
+        const temperatures: number[] = [];
+        for (const zone of list) {
+          const temp = zone.CurrentTemperature ?? 0;
+          if (Number.isFinite(temp) && temp > 0) {
+            temperatures.push((temp / 10) - 273.15);
+          }
+        }
+
+        if (temperatures.length === 0) {
+          childLogger.debug("No valid CPU temperature readings from PowerShell");
+          return null;
+        }
+        const result = Math.round(Math.max(...temperatures) * 10) / 10;
+        childLogger.debug("CPU temperature read via PowerShell", { resultC: result, instanceCount: temperatures.length });
+        return result;
+      } catch (error) {
+        childLogger.warn("Failed to read CPU temperature via PowerShell", {
+          error,
+        });
+        return null;
+      }
+    };
+
     super({
-      readCpuTimes,
-      readCpuSpeedMHz,
-      readCpuTemperatureC,
+      readCpuTimes: async (): Promise<Map<string, CpuTimes>> => new Map(),
+      readCpuSpeedMHz: readCpuSpeedMHz,
+      readCpuTemperatureC: readCpuTemperatureC,
     });
-  }
-}
 
-async function readCpuTimes(): Promise<Map<string, CpuTimes>> {
-  try {
-    const { stdout } = await promisifyExecFile("wmic", [
-      "cpu",
-      "get",
-      "Id,PercentProcessorTime,PercentIdleTime",
-      "/format:csv",
-    ]);
+    this.getCpuInfo = async (): Promise<CpuInfo> => {
+      const [usagePct, temperatureC, speedMHz] = await Promise.all([
+        readCpuUsagePercent(),
+        readCpuTemperatureC(),
+        readCpuSpeedMHz(),
+      ]);
 
-    const times = new Map<string, CpuTimes>();
-    const lines = stdout.trim().split("\n");
-    if (lines.length < 2) return times;
-
-    const headers = lines[0].split(",");
-    const nodeIndex = headers.indexOf("Node");
-    const idleIndex = headers.indexOf("PercentIdleTime");
-    const usageIndex = headers.indexOf("PercentProcessorTime");
-
-    for (let i = 1; i < lines.length; i++) {
-      const values = lines[i].split(",");
-      if (values.length <= Math.max(nodeIndex, idleIndex, usageIndex)) continue;
-
-      const cpuId = values[nodeIndex]?.trim();
-      const idle = parseFloat(values[idleIndex] ?? "0");
-      const usage = parseFloat(values[usageIndex] ?? "0");
-
-      if (!cpuId) continue;
-      const name = `cpu${cpuId}`;
-
-      times.set(name, {
-        idle: Math.round(idle * 10000),
-        total: Math.round((idle + usage) * 10000),
+      childLogger.debug("getCpuInfo result", {
+        usagePercent: usagePct,
+        speedMhz: speedMHz,
+        cpuTemperatureC: temperatureC,
       });
-    }
 
-    return times;
-  } catch {
-    return new Map();
-  }
-}
-
-async function readCpuSpeedMHz(): Promise<number> {
-  try {
-    const { stdout } = await promisifyExecFile("wmic", [
-      "cpu",
-      "get",
-      "CurrentClockSpeed",
-      "/format:csv",
-    ]);
-
-    const lines = stdout.trim().split("\n");
-    if (lines.length < 2) return 0;
-
-    const speeds: number[] = [];
-    for (let i = 1; i < lines.length; i++) {
-      const speed = parseInt(lines[i].split(",")[1]?.trim() ?? "0", 10);
-      if (Number.isFinite(speed) && speed > 0) {
-        speeds.push(speed);
-      }
-    }
-
-    return speeds.length > 0
-      ? speeds.reduce((sum, value) => sum + value, 0) / speeds.length
-      : 0;
-  } catch {
-    return 0;
-  }
-}
-
-async function readCpuTemperatureC(): Promise<number | null> {
-  try {
-    const { stdout } = await promisifyExecFile("wmic", [
-      "/namespace:\\\\root\\wmi",
-      "path",
-      "MSAcpi_ThermalZoneTemperature",
-      "get",
-      "CurrentTemperature",
-      "/format:csv",
-    ]);
-
-    const lines = stdout.trim().split("\n");
-    if (lines.length < 2) return null;
-
-    const temperatures: number[] = [];
-    for (let i = 1; i < lines.length; i++) {
-      const temp = parseInt(lines[i].split(",")[1]?.trim() ?? "0", 10);
-      if (Number.isFinite(temp) && temp > 0) {
-        temperatures.push((temp / 10) - 273.15);
-      }
-    }
-
-    if (temperatures.length === 0) return null;
-    return Math.round(Math.max(...temperatures) * 10) / 10;
-  } catch {
-    return null;
+      return {
+        usage: usagePct,
+        speedMHz,
+        coreUsage: [],
+        cpuTemperatureC: temperatureC,
+      };
+    };
   }
 }

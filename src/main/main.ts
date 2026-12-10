@@ -1116,6 +1116,7 @@ app.whenReady().then(async () => {
   if (process.platform === "linux") {
     tray = createTray(window);
   }
+  await services.init();
   window.on("focus", () => {
     suppressBlur = false;
     if (!isInputFocused) {
