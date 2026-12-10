@@ -17,6 +17,7 @@ export class WindowsCpu extends Cpu {
   constructor(logger: winston.Logger) {
     const childLogger = createChildLogger(logger, WindowsCpu);
 
+
     const readCpuUsagePercent = async (): Promise<number> => {
       try {
         const stdout = await runPowerShell(
@@ -66,63 +67,7 @@ export class WindowsCpu extends Cpu {
     };
 
     const readCpuTemperatureC = async (): Promise<number | null> => {
-      try {
-        const { stdout } = await promisifyExecFile("wmic", [
-          "/namespace:\\\\root\\wmi",
-          "path",
-          "MSAcpi_ThermalZoneTemperature",
-          "get",
-          "CurrentTemperature",
-          "/format:csv",
-        ]);
-
-        const lines = stdout.trim().split("\n");
-        const temperatures: number[] = [];
-        for (let i = 1; i < lines.length; i++) {
-          const temp = parseInt(lines[i].split(",")[1]?.trim() ?? "0", 10);
-          if (Number.isFinite(temp) && temp > 0) {
-            temperatures.push((temp / 10) - 273.15);
-          }
-        }
-        if (temperatures.length > 0) {
-          const result = Math.round(Math.max(...temperatures) * 10) / 10;
-          childLogger.debug("CPU temperature read via WMI", { resultC: result, instanceCount: temperatures.length });
-          return result;
-        }
-      } catch {
-        // wmic not available, fall through to PowerShell
-      }
-
-      try {
-        const stdout = await runPowerShell(
-          "Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature | Select-Object CurrentTemperature | ConvertTo-Json -Compress"
-        );
-        const zones = JSON.parse(stdout) as Array<{
-          CurrentTemperature?: number;
-        }>;
-        const list = Array.isArray(zones) ? zones : [zones];
-
-        const temperatures: number[] = [];
-        for (const zone of list) {
-          const temp = zone.CurrentTemperature ?? 0;
-          if (Number.isFinite(temp) && temp > 0) {
-            temperatures.push((temp / 10) - 273.15);
-          }
-        }
-
-        if (temperatures.length === 0) {
-          childLogger.debug("No valid CPU temperature readings from PowerShell");
-          return null;
-        }
-        const result = Math.round(Math.max(...temperatures) * 10) / 10;
-        childLogger.debug("CPU temperature read via PowerShell", { resultC: result, instanceCount: temperatures.length });
-        return result;
-      } catch (error) {
-        childLogger.warn("Failed to read CPU temperature via PowerShell", {
-          error,
-        });
-        return null;
-      }
+      return (await this.getCpuSensors())?.cpuTemperatureC ?? null;
     };
 
     super({
@@ -152,4 +97,66 @@ export class WindowsCpu extends Cpu {
       };
     };
   }
+
+  private async getCpuSensors() {
+    const response = await fetch("http://127.0.0.1:8085/data.json");
+
+    if (!response.ok) {
+      throw new Error(
+        `LibreHardwareMonitor returned ${response.status}`
+      );
+    }
+
+    const data: LHMSensor = await response.json();
+    const sensors: LHMSensor[] = [];
+
+    // Recursively collect all sensors
+    function traverse(node: LHMSensor) {
+      if (node.Type) {
+        sensors.push(node);
+      }
+
+      node.Children?.forEach(traverse);
+    }
+
+    traverse(data);
+
+    // Find a sensor by type and name
+    function findSensor(type: string, name: string) {
+      return sensors.find(
+        sensor =>
+          sensor.Type === type &&
+          sensor.Text?.toLowerCase() === name.toLowerCase()
+      );
+    }
+
+    // Convert sensor values to numbers
+    function getValue(sensor?: LHMSensor): number | null {
+      const value = sensor?.RawValue ?? sensor?.Value;
+
+      if (value === undefined || value === null) {
+        return null;
+      }
+
+      const parsed = parseFloat(String(value));
+
+      return Number.isFinite(parsed) ? parsed : null;
+    }
+
+    return {
+      usage: getValue(findSensor("Load", "CPU Total")),
+      speedMHz: getValue(findSensor("Clock", "Bus Speed")),
+      cpuTemperatureC: getValue(
+        findSensor("Temperature", "Core (Tctl/Tdie)")
+      ),
+    };
+  }
+}
+
+interface LHMSensor {
+  Text?: string;
+  Type?: string;
+  Value?: string | number;
+  RawValue?: string | number;
+  Children?: LHMSensor[];
 }

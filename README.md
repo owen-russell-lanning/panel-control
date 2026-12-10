@@ -27,7 +27,7 @@ The segment displays “Unavailable” when the FPS tool is missing, logging is 
 
 ## Windows dependencies
 
-On Windows, Panel Control requires **LibreHardwareMonitor** to be installed before it will start. 
+On Windows, Panel Control requires **LibreHardwareMonitor** to be installed before it will start. The web server must also be running.
 Install LibreHardwareMonitor and make sure its running when the app starts - preferably on startup.
 ## Remote OS host
 
