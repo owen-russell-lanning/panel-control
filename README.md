@@ -25,6 +25,10 @@ The Game Summary segment is shown only while a recognized Steam game is running.
 
 The segment displays “Unavailable” when the FPS tool is missing, logging is not configured, or no fresh FPS samples are available.
 
+## Windows dependencies
+
+On Windows, Panel Control requires **LibreHardwareMonitor** to be installed before it will start. 
+Install LibreHardwareMonitor and make sure its running when the app starts - preferably on startup.
 ## Remote OS host
 
 The Rust host exposes the OS service API from an Arch Linux or Windows desktop. It is the only OS backend used by Panel Control, apart from the desktop wallpaper, which the Electron main process reads directly. Start it as the logged-in desktop user so Steam, audio, and desktop-session features can access that user's files and session.

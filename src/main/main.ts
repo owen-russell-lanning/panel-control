@@ -1116,7 +1116,13 @@ app.whenReady().then(async () => {
   if (process.platform === "linux") {
     tray = createTray(window);
   }
-  await services.init();
+  try {
+    await services.init();
+  } catch (error) {
+    services.logger.error("Failed to ensure dependencies; shutting down", error);
+    app.quit();
+    return;
+  }
   window.on("focus", () => {
     suppressBlur = false;
     if (!isInputFocused) {

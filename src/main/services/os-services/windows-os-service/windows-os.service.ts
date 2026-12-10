@@ -18,6 +18,7 @@ import { WindowsMusic } from "./util/windows-music";
 import { WindowsThisApp } from "./util/windows-this-app";
 import { OsService } from "../../os.service";
 import { promisifyExecFile } from "../../../../shared/utils/process.util";
+import fs from "node:fs";
 
 export class WindowsOsService implements OsService {
   public readonly logger: winston.Logger;
@@ -163,6 +164,22 @@ export class WindowsOsService implements OsService {
   }
 
   public async ensureDependencies(): Promise<void> {
-  
+    if (!await this.isLibreHardwareMonitorInstalled()) {
+      throw new Error("LibreHardwareMonitor is not installed. Please install it before running this application.");
+    }
+  }
+
+  private async isLibreHardwareMonitorInstalled(): Promise<boolean> {
+     try {
+    const { stdout } = await promisifyExecFile("tasklist", [
+      "/FI",
+      "IMAGENAME eq LibreHardwareMonitor.exe",
+      "/NH",
+    ]);
+
+    return stdout.toLowerCase().includes("librehardwaremonitor.exe");
+  } catch {
+    return false;
+  }
   }
 }
