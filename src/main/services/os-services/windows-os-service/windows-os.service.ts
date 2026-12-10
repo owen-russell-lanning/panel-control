@@ -161,4 +161,8 @@ export class WindowsOsService implements OsService {
       `setRunOnStartup(${enabled}) called but not supported on Windows`
     );
   }
+
+  public async ensureDependencies(): Promise<void> {
+  
+  }
 }

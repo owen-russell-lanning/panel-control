@@ -170,4 +170,7 @@ export class ArchOsService  implements OsService   {
       throw error;
     }
   }
+
+  public async ensureDependencies(): Promise<void> {
+  }
 }
