@@ -101,8 +101,8 @@ export function App(): React.JSX.Element {
   const activeSubPageId = useAppSelector(
     (state) => state.settings.activeSubPageId
   );
-  const currentGameAppId = useAppSelector(
-    (state) => state.game.currentGame?.steamGame?.appId
+  const currentGameIdentifier = useAppSelector(
+    (state) => getGameIdentifier(state.game.currentGame)
   );
   const isColorPickerOpen = useAppSelector((state) => state.ui.isColorPickerOpen);
   const highlightColor = useAppSelector(
@@ -363,45 +363,30 @@ export function App(): React.JSX.Element {
   }, [dispatch, loadingAppMode]);
 
   useEffect(() => {
-    if (!window.panel?.game) {
+    if (!window.panel?.game || !currentGameIdentifier) {
       return;
     }
     let active = true;
-    let lastAppId: string | null = null;
-
-    const unsubscribe = window.panel.game.onCurrent((game) => {
-      const appId = getGameIdentifier(game);
-      if (appId && appId !== lastAppId && loadingAppMode) {
-        lastAppId = appId;
-        void window.panel?.game.getBackgroundArtwork(appId).then((artwork) => {
-          if (active) {
-            dispatch(setCurrentGameBackgroundArtwork({ appId, artwork }));
-          }
-        });
-      } else if (!appId) {
-        lastAppId = null;
+    void window.panel.game.getBackgroundArtwork(currentGameIdentifier).then(
+      (artwork) => {
+        if (active) {
+          dispatch(
+            setCurrentGameBackgroundArtwork({
+              appId: currentGameIdentifier,
+              artwork,
+            })
+          );
+        }
+      },
+      (error: unknown) => {
+        console.error("Failed to get current game artwork:", error);
       }
-    });
-
-    void window.panel.game.getCurrent().then((game) => {
-      const appId = getGameIdentifier(game);
-      if (active && appId && loadingAppMode) {
-        lastAppId = appId;
-        void window.panel?.game.getBackgroundArtwork(appId).then((artwork) => {
-          if (active) {
-            dispatch(setCurrentGameBackgroundArtwork({ appId, artwork }));
-          }
-        });
-      }
-    }, (error: unknown) => {
-      console.error("Failed to get current game for artwork:", error);
-    });
+    );
 
     return () => {
       active = false;
-      unsubscribe();
     };
-  }, [dispatch, loadingAppMode]);
+  }, [dispatch, currentGameIdentifier]);
 
   return (
     <div className="vh-100 vw-100 position-relative overflow-hidden d-flex flex-column">
