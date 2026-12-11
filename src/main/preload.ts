@@ -98,6 +98,11 @@ const api = {
       enabled: boolean
     ): Promise<InstalledSteamGame[]> =>
       ipcRenderer.invoke("game:monitoring-enabled:set", game, enabled),
+    setExcluded: (
+      game: SteamGame,
+      excluded: boolean
+    ): Promise<InstalledSteamGame[]> =>
+      ipcRenderer.invoke("game:excluded:set", game, excluded),
     listMiscGames: (): Promise<MiscGame[]> =>
       ipcRenderer.invoke("game:misc:list"),
     setMiscGameMonitoringEnabled: (

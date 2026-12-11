@@ -10,6 +10,9 @@ export function GameSettingsPage(): React.JSX.Element {
   const [isLoading, setIsLoading] = useState(true);
   const [selectedSteamUserId, setSelectedSteamUserId] = useState("");
   const [savingGameKeys, setSavingGameKeys] = useState<Set<string>>(new Set());
+  const [savingExcludedGameKeys, setSavingExcludedGameKeys] = useState<
+    Set<string>
+  >(new Set());
   const [savingMiscIds, setSavingMiscIds] = useState<Set<string>>(new Set());
   const [failedIconGameKeys, setFailedIconGameKeys] = useState<Set<string>>(
     new Set()
@@ -89,6 +92,35 @@ export function GameSettingsPage(): React.JSX.Element {
       setError(`Could not save monitoring for ${game.name}.`);
     } finally {
       setSavingGameKeys((current) => {
+        const next = new Set(current);
+        next.delete(gameKey);
+        return next;
+      });
+    }
+  };
+
+  const setGameExcluded = async (
+    game: InstalledSteamGame,
+    excluded: boolean
+  ) => {
+    if (!window.panel) {
+      setError("Game settings are unavailable.");
+      return;
+    }
+
+    setError(null);
+    const gameKey = game.steamUserId
+      ? `${game.steamUserId}:${game.appId}`
+      : game.appId;
+    setSavingExcludedGameKeys((current) => new Set(current).add(gameKey));
+    try {
+      const updatedGames = await window.panel.game.setExcluded(game, excluded);
+      setGames(updatedGames);
+    } catch (saveError) {
+      console.error(`Failed to update exclusion for ${game.name}:`, saveError);
+      setError(`Could not update exclusion for ${game.name}.`);
+    } finally {
+      setSavingExcludedGameKeys((current) => {
         const next = new Set(current);
         next.delete(gameKey);
         return next;
@@ -285,21 +317,9 @@ export function GameSettingsPage(): React.JSX.Element {
                 ? `${game.steamUserId}:${game.appId}`
                 : game.appId;
               return (
-                <button
+                <div
                   key={gameKey}
-                  type="button"
-                  className="setting-row-btn text-body"
-                  role="switch"
-                  aria-checked={game.monitoringEnabled}
-                  aria-label={`Monitoring for ${game.name}${
-                    game.steamUserId
-                      ? ` for Steam user ${game.steamUserName ?? game.steamUserId}`
-                      : ""
-                  }`}
-                  disabled={savingGameKeys.has(gameKey)}
-                  onClick={() =>
-                    void setGameEnabled(game, !game.monitoringEnabled)
-                  }
+                  className="game-monitoring-row"
                 >
                   <span className="d-flex align-items-center me-3 text-start">
                     <span
@@ -330,19 +350,58 @@ export function GameSettingsPage(): React.JSX.Element {
                       </small>
                     </span>
                   </span>
-                  <span
-                    className="custom-switch mb-0 pointer-events-none"
-                    aria-hidden="true"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={game.monitoringEnabled}
-                      readOnly
-                      tabIndex={-1}
-                    />
-                    <span className="custom-switch-slider" />
-                  </span>
-                </button>
+                  <div className="d-flex align-items-center gap-3">
+                    {game.excluded ? (
+                      <span className="badge text-bg-secondary">Excluded</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="game-monitoring-switch"
+                        role="switch"
+                        aria-checked={game.monitoringEnabled}
+                        aria-label={`Monitoring for ${game.name}${
+                          game.steamUserId
+                            ? ` for Steam user ${game.steamUserName ?? game.steamUserId}`
+                            : ""
+                        }`}
+                        disabled={
+                          savingGameKeys.has(gameKey) ||
+                          savingExcludedGameKeys.has(gameKey)
+                        }
+                        onClick={() =>
+                          void setGameEnabled(game, !game.monitoringEnabled)
+                        }
+                      >
+                        <span
+                          className="custom-switch mb-0 pointer-events-none"
+                          aria-hidden="true"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={game.monitoringEnabled}
+                            readOnly
+                            tabIndex={-1}
+                          />
+                          <span className="custom-switch-slider" />
+                        </span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-secondary"
+                      aria-label={`${game.excluded ? "Include" : "Exclude"} ${game.name}`}
+                      disabled={
+                        savingGameKeys.has(gameKey) ||
+                        savingExcludedGameKeys.has(gameKey)
+                      }
+                      onClick={() =>
+                        void setGameExcluded(game, !game.excluded)
+                      }
+                    >
+                      {game.excluded ? "Include" : "Exclude"}
+                    </button>
+                  </div>
+                </div>
               );
             })}
           </div>

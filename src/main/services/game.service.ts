@@ -54,6 +54,9 @@ export class GameService {
     appId: string
   ): Promise<string | undefined> {
     if (/^\d+$/.test(appId)) {
+      if (this.isGameExcluded(this.getSteamGameExclusionKey(appId))) {
+        return undefined;
+      }
       const installs = await this.getOperatingSystemSteamInstalls();
       const install = installs.find((i) => i.appId === appId);
       if (!install) {
@@ -64,6 +67,9 @@ export class GameService {
     }
 
     if (appId.startsWith("non-steam:")) {
+      if (this.isGameExcluded(appId)) {
+        return undefined;
+      }
       const gameName = appId.slice("non-steam:".length);
       const artwork = await this.artworkService.getGameArtwork(gameName);
       return artwork.hero;
@@ -133,6 +139,7 @@ export class GameService {
     const enabledAppIds = new Set(
       settings.gameMonitoringEnabledAppIds ?? []
     );
+    const excludedGameIds = new Set(settings.excludedGameIds ?? []);
     const games = (await this.getOperatingSystemSteamInstalls()).map(
       ({
         appId,
@@ -165,6 +172,9 @@ export class GameService {
             enabledAppIds.has(key) ||
             (monitoringConfigured && enabledAppIds.has(game.appId)),
           monitoringConfigured,
+          excluded: excludedGameIds.has(
+            this.getSteamGameExclusionKey(game.appId)
+          ),
         };
       })
     );
@@ -187,6 +197,12 @@ export class GameService {
     }
 
     const settings = this.settingsService.getSettings();
+    if (
+      enabled &&
+      this.isGameExcluded(this.getSteamGameExclusionKey(game.appId))
+    ) {
+      throw new Error(`Steam game ${game.appId} is excluded`);
+    }
     const enabledAppIds = new Set(
       settings.gameMonitoringEnabledAppIds ?? []
     );
@@ -233,6 +249,49 @@ export class GameService {
     return this.listInstalledSteamGames();
   }
 
+  public async setSteamGameExcluded(
+    game: SteamGame,
+    excluded: boolean
+  ): Promise<InstalledSteamGame[]> {
+    const installs = await this.getOperatingSystemSteamInstalls();
+    const install = installs.find(
+      (candidate) =>
+        candidate.appId === game.appId &&
+        candidate.steamUserId === game.steamUserId
+    );
+    if (!install) {
+      throw new Error(`Steam game ${game.appId} is not installed`);
+    }
+
+    if (excluded) {
+      const installedGames = await this.listInstalledSteamGames();
+      for (const installedGame of installedGames) {
+        if (
+          installedGame.appId === game.appId &&
+          installedGame.monitoringEnabled
+        ) {
+          await this.setGameMonitoringEnabled(installedGame, false);
+        }
+      }
+    }
+
+    const settings = this.settingsService.getSettings();
+    const excludedGameIds = new Set(settings.excludedGameIds ?? []);
+    const exclusionKey = this.getSteamGameExclusionKey(game.appId);
+    if (excluded) {
+      excludedGameIds.add(exclusionKey);
+    } else {
+      excludedGameIds.delete(exclusionKey);
+    }
+    this.settingsService.saveSettings({
+      ...this.settingsService.getSettings(),
+      excludedGameIds: Array.from(excludedGameIds),
+    });
+
+    await this.broadcastCurrentGame(false);
+    return this.listInstalledSteamGames();
+  }
+
   public async listMiscGames(): Promise<MiscGame[]> {
     const names = await Promise.resolve(this.osService.getMiscGameNames());
     const settings = this.settingsService.getSettings();
@@ -275,10 +334,14 @@ export class GameService {
         runningGame.steamAppId
       );
       if (steamGame) {
+        if (this.isGameExcluded(this.getSteamGameExclusionKey(steamGame.appId))) {
+          this.fpsService.stop();
+          return null;
+        }
         return await this.createCurrentGame(runningGame, steamGame, includeFps);
       }
     }
-    else if (runningGame) {
+    else if (runningGame && !this.isNonSteamGameExcluded(runningGame)) {
       return await this.createCurrentGame(runningGame, null, includeFps);
     }
 
@@ -375,6 +438,27 @@ export class GameService {
     return Promise.resolve(
       this.osService.getSteamGameInstalls(settings.steamApiKey)
     );
+  }
+
+  private getSteamGameExclusionKey(appId: string): string {
+    return `steam:${appId}`;
+  }
+
+  private isGameExcluded(exclusionKey: string): boolean {
+    const excludedGameIds = new Set(
+      this.settingsService.getSettings().excludedGameIds ?? []
+    );
+    return excludedGameIds.has(exclusionKey);
+  }
+
+  private isNonSteamGameExcluded(game: CurrentGame["app"]): boolean {
+    const names = [game.nickname, game.processName, game.windowTitle].filter(
+      (name): name is string => Boolean(name)
+    );
+    const excludedGameIds = new Set(
+      this.settingsService.getSettings().excludedGameIds ?? []
+    );
+    return names.some((name) => excludedGameIds.has(`non-steam:${name}`));
   }
 
 }

@@ -18,6 +18,7 @@ export interface ApplicationSettings {
   systemInfoPollSeconds?: number
   theme?: ThemeSettings
   gameMonitoringEnabledAppIds?: string[]
+  excludedGameIds?: string[]
   gameFpsEnabledAppIds?: string[]
   gameLaunchOptionsBackups?: Record<string, string>
   steamApiKey?: string

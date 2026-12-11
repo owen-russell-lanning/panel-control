@@ -20,6 +20,7 @@ export interface SteamGame {
 export interface InstalledSteamGame extends SteamGame {
   monitoringEnabled: boolean;
   monitoringConfigured: boolean;
+  excluded: boolean;
   iconDataUrl?: string;
 }
 

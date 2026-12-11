@@ -188,6 +188,7 @@ app.whenReady().then(async () => {
         ...settingsToSave,
         gameMonitoringEnabledAppIds: previous.gameMonitoringEnabledAppIds,
         gameLaunchOptionsBackups: previous.gameLaunchOptionsBackups,
+        excludedGameIds: previous.excludedGameIds,
       });
 
       if (
@@ -1109,6 +1110,16 @@ app.whenReady().then(async () => {
         throw new TypeError("Invalid game monitoring setting");
       }
       return getServices().game.setGameMonitoringEnabled(game, enabled);
+    }
+  );
+
+  ipcMain.handle(
+    "game:excluded:set",
+    (_event, game: unknown, excluded: unknown) => {
+      if (!isSteamGame(game) || typeof excluded !== "boolean") {
+        throw new TypeError("Invalid game exclusion setting");
+      }
+      return getServices().game.setSteamGameExcluded(game, excluded);
     }
   );
 

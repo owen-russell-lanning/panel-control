@@ -309,6 +309,26 @@ body {
   min-width: 0;
 }
 
+.game-monitoring-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 8px;
+}
+
+.game-monitoring-row + .game-monitoring-row {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.game-monitoring-switch {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
 .game-monitoring-icon {
   display: inline-flex;
   width: 48px;
