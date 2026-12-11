@@ -532,6 +532,11 @@ app.whenReady().then(async () => {
       resolveSteamDialogWindowCompletion?.(null);
       resolveSteamDialogWindowCompletion = undefined;
     });
+    // Open links in default browser instead of new Electron window
+    dialogWindow.webContents.setWindowOpenHandler((details) => {
+      require("electron").shell.openExternal(details.url);
+      return { action: "deny" };
+    });
       const dialogPage = `<!doctype html>
         <html lang="en">
         <head>
@@ -639,6 +644,11 @@ app.whenReady().then(async () => {
       }
       resolveSpotifyDialogWindowCompletion?.(null);
       resolveSpotifyDialogWindowCompletion = undefined;
+    });
+    // Open links in default browser instead of new Electron window
+    dialogWindow.webContents.setWindowOpenHandler((details) => {
+      require("electron").shell.openExternal(details.url);
+      return { action: "deny" };
     });
       const dialogPage = `<!doctype html>
         <html lang="en">
@@ -803,6 +813,11 @@ app.whenReady().then(async () => {
       }
       resolveRawgDialogWindowCompletion?.(null);
       resolveRawgDialogWindowCompletion = undefined;
+    });
+    // Open links in default browser instead of new Electron window
+    dialogWindow.webContents.setWindowOpenHandler((details) => {
+      require("electron").shell.openExternal(details.url);
+      return { action: "deny" };
     });
       const dialogPage = `<!doctype html>
         <html lang="en">
