@@ -15,8 +15,8 @@ export function useMasterVolume(): {
   const isAdjusting = useRef(false);
   const requestInFlight = useRef(false);
   const activeWrites = useRef(0);
-  const writeQueue = useRef(Promise.resolve());
   const pendingValue = useRef<number | undefined>(undefined);
+  const debounceTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     if (!window.panel) {
@@ -30,7 +30,13 @@ export function useMasterVolume(): {
       requestInFlight.current = true;
       try {
         const currentVolume = await window.panel?.system.getMasterVolume();
-        if (active && typeof currentVolume === "number") {
+        if (
+          active &&
+          typeof currentVolume === "number" &&
+          !isAdjusting.current &&
+          pendingValue.current === undefined &&
+          activeWrites.current === 0
+        ) {
           setVolume(currentVolume);
           setErrorMessage(undefined);
         }
@@ -49,6 +55,10 @@ export function useMasterVolume(): {
     return () => {
       active = false;
       window.clearInterval(interval);
+      if (debounceTimer.current !== undefined) {
+        window.clearTimeout(debounceTimer.current);
+        debounceTimer.current = undefined;
+      }
       // StrictMode replays effects; leaving this set would make the replayed
       // effect skip its initial fetch and wait for the 2s interval.
       if (activeWrites.current === 0) {
@@ -57,31 +67,28 @@ export function useMasterVolume(): {
     };
   }, []);
 
-  const applyVolume = async (value: number, releaseAdjustment: boolean) => {
+  const applyVolume = async (value: number) => {
     activeWrites.current += 1;
     requestInFlight.current = true;
-    const write = writeQueue.current.then(async () => {
+    try {
       const appliedVolume = await window.panel?.system.setMasterVolume(value);
       if (typeof appliedVolume !== "number") {
         throw new Error("Unable to set system volume");
       }
-      setVolume(appliedVolume);
       setErrorMessage(undefined);
-    });
-    writeQueue.current = write.then(
-      () => undefined,
-      () => undefined
-    );
-    try {
-      await write;
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : String(error));
     } finally {
-      if (releaseAdjustment) {
-        isAdjusting.current = false;
-      }
       activeWrites.current -= 1;
       requestInFlight.current = activeWrites.current > 0;
+    }
+  };
+
+  const applyPendingValue = () => {
+    const value = pendingValue.current;
+    pendingValue.current = undefined;
+    if (value !== undefined) {
+      void applyVolume(value);
     }
   };
 
@@ -89,13 +96,21 @@ export function useMasterVolume(): {
     pendingValue.current = value;
     setVolume(value);
     setErrorMessage(undefined);
-    void applyVolume(value, false);
+    if (debounceTimer.current !== undefined) {
+      window.clearTimeout(debounceTimer.current);
+    }
+    debounceTimer.current = window.setTimeout(() => {
+      debounceTimer.current = undefined;
+      applyPendingValue();
+    }, 300);
   };
 
   const commitPendingValue = () => {
-    if (pendingValue.current !== undefined) {
-      pendingValue.current = undefined;
+    if (debounceTimer.current !== undefined) {
+      window.clearTimeout(debounceTimer.current);
+      debounceTimer.current = undefined;
     }
+    applyPendingValue();
     isAdjusting.current = false;
   };
 

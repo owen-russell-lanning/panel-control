@@ -14,6 +14,10 @@ export function VolumeMixerPage(): React.JSX.Element {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string>();
   const adjustingIds = useRef(new Set<string>());
+  const pendingVolumes = useRef(new Map<string, number>());
+  const debounceTimers = useRef(new Map<string, number>());
+  const writingCounts = useRef(new Map<string, number>());
+  const releasedIds = useRef(new Set<string>());
 
   useEffect(() => {
     if (!window.panel) {
@@ -52,6 +56,10 @@ export function VolumeMixerPage(): React.JSX.Element {
     return () => {
       active = false;
       window.clearInterval(interval);
+      for (const timer of debounceTimers.current.values()) {
+        window.clearTimeout(timer);
+      }
+      debounceTimers.current.clear();
     };
   }, []);
 
@@ -70,20 +78,75 @@ export function VolumeMixerPage(): React.JSX.Element {
     }
   };
 
+  const finishAdjustmentIfSettled = (applicationId: string) => {
+    if (
+      releasedIds.current.has(applicationId) &&
+      !pendingVolumes.current.has(applicationId) &&
+      !debounceTimers.current.has(applicationId) &&
+      !writingCounts.current.has(applicationId)
+    ) {
+      releasedIds.current.delete(applicationId);
+      adjustingIds.current.delete(applicationId);
+    }
+  };
+
+  const applyPendingApplicationVolume = (applicationId: string) => {
+    const volumePercent = pendingVolumes.current.get(applicationId);
+    if (volumePercent === undefined) {
+      finishAdjustmentIfSettled(applicationId);
+      return;
+    }
+
+    pendingVolumes.current.delete(applicationId);
+    writingCounts.current.set(
+      applicationId,
+      (writingCounts.current.get(applicationId) ?? 0) + 1
+    );
+    void applyApplicationVolume(applicationId, volumePercent).finally(() => {
+      const activeWrites = (writingCounts.current.get(applicationId) ?? 1) - 1;
+      if (activeWrites === 0) {
+        writingCounts.current.delete(applicationId);
+      } else {
+        writingCounts.current.set(applicationId, activeWrites);
+      }
+      finishAdjustmentIfSettled(applicationId);
+    });
+  }
+
+  const scheduleApplicationVolumeUpdate = (applicationId: string) => {
+    const currentTimer = debounceTimers.current.get(applicationId);
+    if (currentTimer !== undefined) {
+      window.clearTimeout(currentTimer);
+    }
+    const timer = window.setTimeout(() => {
+      debounceTimers.current.delete(applicationId);
+      applyPendingApplicationVolume(applicationId);
+    }, 300);
+    debounceTimers.current.set(applicationId, timer);
+  };
+
   const handleApplicationVolumeChange = (
     application: AudioApplication,
     volumePercent: number
   ) => {
+    pendingVolumes.current.set(application.id, volumePercent);
     setApplications((current) =>
       current.map((item) =>
         item.id === application.id ? { ...item, volume: volumePercent } : item
       )
     );
-    void applyApplicationVolume(application.id, volumePercent);
+    scheduleApplicationVolumeUpdate(application.id);
   };
 
   const finishApplicationAdjustment = (applicationId: string) => {
-    adjustingIds.current.delete(applicationId);
+    releasedIds.current.add(applicationId);
+    const timer = debounceTimers.current.get(applicationId);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      debounceTimers.current.delete(applicationId);
+    }
+    applyPendingApplicationVolume(applicationId);
+    finishAdjustmentIfSettled(applicationId);
   };
 
   return (
@@ -170,14 +233,20 @@ export function VolumeMixerPage(): React.JSX.Element {
                   value={application.volume}
                   aria-label={`${application.name} volume`}
                   aria-valuetext={`${application.volume}%`}
-                  onPointerDown={() => adjustingIds.current.add(application.id)}
+                  onPointerDown={() => {
+                    adjustingIds.current.add(application.id);
+                    releasedIds.current.delete(application.id);
+                  }}
                   onPointerUp={() =>
                     finishApplicationAdjustment(application.id)
                   }
                   onPointerCancel={() =>
                     finishApplicationAdjustment(application.id)
                   }
-                  onKeyDown={() => adjustingIds.current.add(application.id)}
+                  onKeyDown={() => {
+                    adjustingIds.current.add(application.id);
+                    releasedIds.current.delete(application.id);
+                  }}
                   onKeyUp={() => finishApplicationAdjustment(application.id)}
                   onBlur={() => finishApplicationAdjustment(application.id)}
                   onChange={(event) =>
