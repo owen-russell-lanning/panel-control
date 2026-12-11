@@ -169,7 +169,10 @@ export class ArchSteam {
     return monitored;
   }
 
-  public async getRunningGame(): Promise<FullscreenApp | null> {
+  public async getRunningGame(
+    excludedGameIds: string[] = []
+  ): Promise<FullscreenApp | null> {
+    const excludedGames = new Set(excludedGameIds);
     const installs = await this.getSteamGameInstalls();
     const installsById = new Map(
       installs.map((install) => [install.appId, install])
@@ -222,6 +225,7 @@ export class ArchSteam {
 
       const install = pathMatch ?? installsById.get(steamAppId ?? "");
       if (!install) continue;
+      if (excludedGames.has(`steam:${install.appId}`)) continue;
 
       let processName: string | undefined;
       if (pathMatch) {

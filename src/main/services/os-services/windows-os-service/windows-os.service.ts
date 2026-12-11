@@ -88,8 +88,10 @@ export class WindowsOsService implements OsService {
     return this.thisApp.getProcessMemoryBytes();
   }
 
-  public async getRunningGame(): Promise<FullscreenApp | null> {
-    return this.game.getRunningGame();
+  public async getRunningGame(
+    excludedGameIds?: string[]
+  ): Promise<FullscreenApp | null> {
+    return this.game.getRunningGame(excludedGameIds);
   }
 
   public async getSteamGameInstalls(): Promise<SteamGameInstall[]> {

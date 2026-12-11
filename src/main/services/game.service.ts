@@ -327,7 +327,9 @@ export class GameService {
   private async detectCurrentGame(
     includeFps: boolean
   ): Promise<CurrentGame | null> {
-    const runningGame = await this.osService.getRunningGame();
+    const excludedGameIds =
+      this.settingsService.getSettings().excludedGameIds ?? [];
+    const runningGame = await this.osService.getRunningGame(excludedGameIds);
     if (runningGame?.steamAppId) {
       const steamGame = await this.findSteamGame(
         runningGame.executablePath,

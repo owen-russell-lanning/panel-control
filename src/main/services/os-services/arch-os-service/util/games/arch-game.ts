@@ -32,8 +32,10 @@ export class ArchGame {
     return this.steam.getGamesWithMonitoringInstalled(games);
   }
 
-  public async getRunningGame(): Promise<FullscreenApp | null> {
-    const steamGame = await this.steam.getRunningGame();
+  public async getRunningGame(
+    excludedGameIds?: string[]
+  ): Promise<FullscreenApp | null> {
+    const steamGame = await this.steam.getRunningGame(excludedGameIds);
     if (steamGame) {
       return steamGame;
     }

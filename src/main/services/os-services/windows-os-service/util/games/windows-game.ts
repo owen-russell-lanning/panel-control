@@ -24,8 +24,10 @@ export class WindowsGame {
     return this.steam.getGamesWithMonitoringInstalled(games);
   }
 
-  public async getRunningGame(): Promise<FullscreenApp | null> {
-    return this.steam.getRunningGame();
+  public async getRunningGame(
+    excludedGameIds?: string[]
+  ): Promise<FullscreenApp | null> {
+    return this.steam.getRunningGame(excludedGameIds);
   }
 
   public async getMonitoringHelperStatus(): Promise<MonitoringHelperStatus> {

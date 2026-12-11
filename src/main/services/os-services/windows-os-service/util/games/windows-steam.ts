@@ -260,7 +260,9 @@ export class WindowsSteam {
     return monitored;
   }
 
-public async getRunningGame(): Promise<FullscreenApp | null> {
+public async getRunningGame(
+  excludedGameIds: string[] = []
+): Promise<FullscreenApp | null> {
   const installs = await this.getSteamGameInstalls();
 
   if (installs.length === 0) return null;
@@ -268,12 +270,46 @@ public async getRunningGame(): Promise<FullscreenApp | null> {
   const installsById = new Map(
     installs.map((install) => [install.appId, install])
   );
+  const excludedGames = new Set(excludedGameIds);
+  const installsByProcessName = new Map<string, SteamGameInstall | null>();
+  for (const install of installs) {
+    const processNames = [
+      path.basename(install.path),
+      install.name,
+    ].map((name) => this.normalizeProcessName(name));
+    for (const processName of processNames) {
+      if (!processName) continue;
+      const existing = installsByProcessName.get(processName);
+      if (existing && existing.appId !== install.appId) {
+        installsByProcessName.set(processName, null);
+      } else if (!installsByProcessName.has(processName)) {
+        installsByProcessName.set(processName, install);
+      }
+    }
+  }
+  const gameProcessNames = [...installsByProcessName.keys()]
+    .map((name) => `'${`${name}.exe`.replace(/'/g, "''")}'`)
+    .join(", ");
 
   try {
     const script = `
+      $gameProcessNames = @(${gameProcessNames})
+      $windowedProcessIds = @{}
+      Get-Process -ErrorAction SilentlyContinue |
+        Where-Object { $_.MainWindowHandle -ne 0 } |
+        ForEach-Object { $windowedProcessIds[[string]$_.Id] = $true }
+
       Get-CimInstance Win32_Process |
-        Where-Object { $_.ExecutablePath } |
-        Select-Object ProcessId, Name, ExecutablePath, CommandLine |
+        Where-Object { $_.ExecutablePath -or ($gameProcessNames -contains $_.Name) } |
+        ForEach-Object {
+          [PSCustomObject]@{
+            ProcessId = $_.ProcessId
+            Name = $_.Name
+            ExecutablePath = $_.ExecutablePath
+            CommandLine = $_.CommandLine
+            HasMainWindow = $windowedProcessIds.ContainsKey([string]$_.ProcessId)
+          }
+        } |
         ConvertTo-Json -Compress
     `;
 
@@ -288,23 +324,34 @@ public async getRunningGame(): Promise<FullscreenApp | null> {
 
     const result = JSON.parse(stdout);
     const processes = Array.isArray(result) ? result : [result];
+    const runningGames: {
+      game: FullscreenApp;
+      hasMainWindow: boolean;
+    }[] = [];
 
     for (const process of processes) {
       const pid = Number(process.ProcessId);
       if (!Number.isFinite(pid) || pid <= 0) continue;
 
-      const executablePath = process.ExecutablePath as string;
-      const executablePathNormalized = path.normalize(executablePath);
+      const executablePath =
+        typeof process.ExecutablePath === "string"
+          ? process.ExecutablePath
+          : "";
+      const processNameFromProcess =
+        typeof process.Name === "string" ? path.basename(process.Name) : "";
+      const executablePathNormalized = executablePath
+        ? path.normalize(executablePath)
+        : "";
 
-      const pathMatch = installs.find((install) => {
-        const installPath = path.normalize(install.path);
+      const pathMatch = executablePathNormalized
+        ? installs.find((install) => {
+            const installPath = path.normalize(install.path);
 
-        return (
-          executablePathNormalized.toLowerCase().startsWith(
-            installPath.toLowerCase() + path.sep
-          )
-        );
-      });
+            return executablePathNormalized.toLowerCase().startsWith(
+              installPath.toLowerCase() + path.sep
+            );
+          })
+        : undefined;
 
       const commandLine = process.CommandLine ?? "";
 
@@ -326,31 +373,54 @@ public async getRunningGame(): Promise<FullscreenApp | null> {
         continue;
       }
 
+      const processNameKey = this.normalizeProcessName(processNameFromProcess);
       const install =
-        pathMatch ?? installsById.get(steamAppId ?? "");
+        pathMatch ??
+        installsById.get(steamAppId ?? "") ??
+        (processNameKey
+          ? installsByProcessName.get(processNameKey)
+          : undefined);
 
       if (!install) continue;
+      if (steamAppId && install.appId !== steamAppId) continue;
+      if (excludedGames.has(`steam:${install.appId}`)) continue;
 
-      const processName = path.basename(executablePath)
+      const processName = path.basename(
+        executablePath || processNameFromProcess
+      )
         .replace(/\.exe$/i, "");
 
       if (!processName) continue;
 
-      return {
-        processId: pid,
-        processName,
-        executablePath: executablePathNormalized,
-        windowTitle: "",
-        steamAppId: install.appId,
-      };
+      runningGames.push({
+        game: {
+          processId: pid,
+          processName,
+          executablePath: executablePathNormalized || install.path,
+          windowTitle: "",
+          steamAppId: install.appId,
+        },
+        hasMainWindow: process.HasMainWindow === true,
+      });
     }
 
-    return null;
+    return (
+      runningGames.find((candidate) => candidate.hasMainWindow)?.game ??
+      runningGames[0]?.game ??
+      null
+    );
   } catch {
     return null;
   }
 }
 
+  private normalizeProcessName(name: string): string {
+    return path
+      .basename(name)
+      .replace(/\.exe$/i, "")
+      .trim()
+      .toLowerCase();
+  }
 
   public async setGameMonitoring(
     game: SteamGame,
