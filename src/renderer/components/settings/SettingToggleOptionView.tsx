@@ -25,7 +25,6 @@ export function SettingToggleOptionView({ option }: Props): React.JSX.Element {
           id={option.id}
           type="checkbox"
           checked={option.value}
-          readOnly
           tabIndex={-1}
         />
         <span className="custom-switch-slider" />

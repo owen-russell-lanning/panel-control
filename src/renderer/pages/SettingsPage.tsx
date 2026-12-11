@@ -261,6 +261,7 @@ export function SettingsPage(): React.JSX.Element {
     ];
   }, [
     settings.isDebug,
+    settings.loadingAppMode,
     settings.runOnStartup,
     settings.startFullscreen,
     settings.systemInfoPollSeconds,
