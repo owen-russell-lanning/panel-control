@@ -1,45 +1,8 @@
 import type { FullscreenApp } from "../../../../../../shared/types/fullscreen-app";
 import * as fs from "node:fs/promises";
-import * as path from "path";
 import * as winston from "winston";
-
-interface MiscGameTarget {
-  name: string;
-  processNames: string[];
-  cmdlineKeywords: string[];
-  launchOptionsFile?: string;
-}
-
-export const MISC_GAME_TARGETS: MiscGameTarget[] = [
-  {
-    name: "Minecraft",
-    processNames: ["java"],
-    cmdlineKeywords: [
-      "minecraft",
-      "forge",
-      "neoforge",
-      "fabric-loader",
-      "quilt",
-    ],
-    launchOptionsFile: "${HOME}/.minecraft/options.txt",
-  },
-  {
-    name: "Minecraft (CurseForge)",
-    processNames: ["java"],
-    cmdlineKeywords: [
-      "curseforge",
-      ".curseclient",
-      "curse",
-    ],
-    launchOptionsFile: "${HOME}/.curseforge/settings.json",
-  },
-];
-
-function expandHome(value: string): string {
-  return value
-    .replace(/^~(?=$|[\\/])/, process.env.HOME ?? "/home")
-    .replace(/\$HOME(?=$|[\\/])/, process.env.HOME ?? "/home");
-}
+import { promisifyExecFile } from "../../../../../../shared/utils/process.util";
+import { MISC_GAME_TARGETS, type MiscGameTarget } from "../../../../../../shared/util/games/misc-game-targets";
 
 export class ArchMiscGames {
   private readonly logger: winston.Logger;
@@ -109,7 +72,7 @@ export class ArchMiscGames {
           steamAppId: undefined,
           nickname: target.name,
           launchOptionsFile: target.launchOptionsFile
-            ? expandHome(target.launchOptionsFile)
+            ? undefined
             : undefined,
         };
       }

@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Minecraft",
+    "processNames": ["java"],
+    "cmdlineKeywords": [
+      "minecraft",
+      "forge",
+      "neoforge",
+      "fabric-loader",
+      "quilt"
+    ]
+  },
+  {
+    "name": "Minecraft (CurseForge)",
+    "processNames": ["java"],
+    "cmdlineKeywords": [
+      "curseforge",
+      ".curseclient",
+      "curse"
+    ]
+  }
+]

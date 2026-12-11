@@ -16,6 +16,7 @@ import { WindowsGpu } from "./util/windows-gpu";
 import { WindowsMemory } from "./util/windows-memory";
 import { WindowsMusic } from "./util/windows-music";
 import { WindowsThisApp } from "./util/windows-this-app";
+import { WindowsMiscGames } from "./util/games/windows-misc-games";
 import { LibreHardwareWrapper } from "./util/libre-hardware-wrapper";
 import { OsService } from "../../os.service";
 import { promisifyExecFile } from "../../../../shared/utils/process.util";
@@ -32,6 +33,7 @@ export class WindowsOsService implements OsService {
   private readonly audio: WindowsAudio;
   private readonly thisApp: WindowsThisApp;
   private readonly libreHardwareWrapper: LibreHardwareWrapper;
+  private readonly miscGames: WindowsMiscGames;
 
   public constructor(logger?: winston.Logger) {
     this.logger = logger ?? winston.createLogger();
@@ -40,6 +42,7 @@ export class WindowsOsService implements OsService {
     this.disks = new WindowsDisks();
     this.gpu = new WindowsGpu(this.libreHardwareWrapper);
     this.game = new WindowsGame();
+    this.miscGames = new WindowsMiscGames(this.logger);
     this.memory = new WindowsMemory(this.libreHardwareWrapper);
     this.music = new WindowsMusic();
     this.audio = new WindowsAudio();
@@ -99,7 +102,7 @@ export class WindowsOsService implements OsService {
   }
 
   public getMiscGameNames(): string[] {
-    return [];
+    return this.miscGames.getMiscGameNames();
   }
 
   public async getGamesWithMonitoringInstalled(
@@ -123,10 +126,7 @@ export class WindowsOsService implements OsService {
     gameName: string,
     enabled: boolean
   ): Promise<void> {
-    // Windows doesn't support misc game monitoring in the same way
-    this.logger.debug(
-      `setMiscGameMonitoringEnabled called but not supported on Windows for game: ${gameName}`
-    );
+    await this.miscGames.setGameMonitoringEnabled(gameName, enabled);
   }
 
   public async getCurrentMusicTrack(): Promise<MusicTrack | null> {

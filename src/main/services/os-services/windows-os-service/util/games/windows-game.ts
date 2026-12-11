@@ -6,12 +6,15 @@ import type {
 import type { SteamGameInstall } from "../../../../../../shared/types/steam-game-install";
 import * as fs from "node:fs/promises";
 import { WindowsSteam } from "./windows-steam";
+import { WindowsMiscGames } from "./windows-misc-games";
 
 export class WindowsGame {
   private readonly steam: WindowsSteam;
+  private readonly miscGames: WindowsMiscGames;
 
   public constructor() {
     this.steam = new WindowsSteam();
+    this.miscGames = new WindowsMiscGames();
   }
 
   public async getSteamGameInstalls(): Promise<SteamGameInstall[]> {
@@ -27,7 +30,15 @@ export class WindowsGame {
   public async getRunningGame(
     excludedGameIds?: string[]
   ): Promise<FullscreenApp | null> {
-    return this.steam.getRunningGame(excludedGameIds);
+    // First check Steam games
+    const steamGame = await this.steam.getRunningGame(excludedGameIds);
+    if (steamGame) {
+      return steamGame;
+    }
+
+    // Fall back to misc games (non-Steam games)
+    const miscGame = await this.miscGames.getRunningGame();
+    return miscGame;
   }
 
   public async getMonitoringHelperStatus(): Promise<MonitoringHelperStatus> {
