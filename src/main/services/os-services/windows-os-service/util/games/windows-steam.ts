@@ -9,6 +9,7 @@ import {
   parseInstallDirectoryFromPath,
 } from "../../../util/steam.util";
 import { VdfNode, VdfParser } from "../../../util/vdf-parser";
+import path from "node:path";
 
 const STEAM_APP_ID_PREFIXES = [
   "STEAM_COMPAT_APP_ID=",
@@ -28,77 +29,201 @@ const STEAM_PATH_SUFFIXES = [
 const vdfParser = new VdfParser();
 
 export class WindowsSteam {
+
   public async getSteamGameInstalls(): Promise<SteamGameInstall[]> {
-    const steamPaths = await this.getSteamPaths();
+    const steamPaths: string[] = [];
+
+    if (process.env.STEAM_DIR) {
+      steamPaths.push(process.env.STEAM_DIR);
+    }
+
+    if (process.env["ProgramFiles(x86)"]) {
+      steamPaths.push(
+        path.join(process.env["ProgramFiles(x86)"]!, "Steam")
+      );
+    }
+
+    if (process.env.ProgramFiles) {
+      steamPaths.push(
+        path.join(process.env.ProgramFiles, "Steam")
+      );
+    }
+
+    // Discover additional Steam installations from the Windows registry.
+    try {
+      const script = `
+      $paths = @()
+
+      $keys = @(
+        "HKCU:\\Software\\Valve\\Steam",
+        "HKLM:\\SOFTWARE\\WOW6432Node\\Valve\\Steam",
+        "HKLM:\\SOFTWARE\\Valve\\Steam"
+      )
+
+      foreach ($key in $keys) {
+        $item = Get-ItemProperty -Path $key -ErrorAction SilentlyContinue
+
+        if ($item.SteamPath) {
+          $paths += $item.SteamPath
+        }
+
+        if ($item.InstallPath) {
+          $paths += $item.InstallPath
+        }
+      }
+
+      $paths | ConvertTo-Json -Compress
+    `;
+
+      const { stdout } = await promisifyExecFile("powershell.exe", [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        script,
+      ]);
+
+      if (stdout.trim()) {
+        const result = JSON.parse(stdout);
+        const registryPaths = Array.isArray(result) ? result : [result];
+
+        steamPaths.push(...registryPaths.filter(
+          (value): value is string => typeof value === "string"
+        ));
+      }
+    } catch {
+      // Registry lookup failed; continue with discovered paths.
+    }
+
+    // Normalize and remove duplicate Steam paths.
+    const uniqueSteamPaths = [
+      ...new Map(
+        steamPaths.map((steamPath) => [
+          path.resolve(steamPath).toLowerCase(),
+          path.resolve(steamPath),
+        ])
+      ).values(),
+    ];
+
     const installs: SteamGameInstall[] = [];
     const seen = new Set<string>();
 
-    for (const steamPath of steamPaths) {
-      const steamApps = `${steamPath}/steamapps`;
+    for (const steamPath of uniqueSteamPaths) {
+      const steamApps = path.join(steamPath, "steamapps");
+      const userdataPath = path.join(steamPath, "userdata");
+
+      // Get Steam user IDs from this installation.
+      let userIds: string[];
+
+      try {
+        userIds = (await fs.readdir(userdataPath, {
+          withFileTypes: true,
+        }))
+          .filter((entry) =>
+            entry.isDirectory() && /^\d+$/.test(entry.name)
+          )
+          .map((entry) => entry.name);
+      } catch {
+        continue;
+      }
+
+      if (userIds.length === 0) continue;
+
+      // Discover Steam library folders.
       const libraryFolders: string[] = [];
 
       const libraryFoldersText = await readText(
-        `${steamApps}/libraryfolders.vdf`
+        path.join(steamApps, "libraryfolders.vdf")
       );
+
       if (libraryFoldersText) {
-        for (const match of libraryFoldersText.matchAll(LIBRARY_PATH_REGEX)) {
+        for (const match of libraryFoldersText.matchAll(
+          LIBRARY_PATH_REGEX
+        )) {
           libraryFolders.push(vdfParser.decodeValue(match[1]));
         }
       }
+
       libraryFolders.push(steamApps);
 
-      for (const library of libraryFolders) {
-        let entries: string[];
-        try {
-          entries = await fs.readdir(library);
-        } catch {
-          continue;
-        }
-        for (const filename of entries) {
-          if (!MANIFEST_FILENAME_REGEX.test(filename)) continue;
-          const contents = await readText(`${library}/${filename}`);
-          if (!contents) continue;
+      for (const userId of userIds) {
+        for (const library of libraryFolders) {
+          let entries: string[];
 
-          const appIdStr =
-            this.getVdfValue(contents, "appid") ??
-            extractAppIdFromFilename(filename);
-          if (!appIdStr) continue;
-
-          const name = this.getVdfValue(contents, "name") ?? "";
-          const installDirectory =
-            this.getVdfValue(contents, "installdir") ?? "";
-          if (this.isSteamRuntime(name)) continue;
-
-          const installDirName =
-            parseInstallDirectoryFromPath(installDirectory);
-          if (!installDirName) continue;
-
-          const installPath = `${library}/common/${installDirName}`;
-          let isDirectory = false;
           try {
-            isDirectory = (await fs.stat(installPath)).isDirectory();
+            entries = await fs.readdir(library);
           } catch {
             continue;
           }
-          if (!isDirectory) continue;
 
-          const resolvedPath = await fs.realpath(installPath).catch(() => installPath);
+          for (const filename of entries) {
+            if (!MANIFEST_FILENAME_REGEX.test(filename)) continue;
 
-          const key = `${appIdStr}:${steamPath}`;
-          if (seen.has(key)) continue;
-          seen.add(key);
+            const contents = await readText(
+              path.join(library, filename)
+            );
 
-          installs.push({
-            path: resolvedPath,
-            appId: appIdStr,
-            name,
-          });
+            if (!contents) continue;
+
+            const appIdStr =
+              this.getVdfValue(contents, "appid") ??
+              extractAppIdFromFilename(filename);
+
+            if (!appIdStr) continue;
+
+            const name = this.getVdfValue(contents, "name") ?? "";
+            const installDirectory =
+              this.getVdfValue(contents, "installdir") ?? "";
+
+            if (this.isSteamRuntime(name)) continue;
+
+            const installDirName =
+              parseInstallDirectoryFromPath(installDirectory);
+
+            if (!installDirName) continue;
+
+            const installPath = path.join(
+              library,
+              "common",
+              installDirName
+            );
+
+            let isDirectory = false;
+
+            try {
+              isDirectory = (await fs.stat(installPath)).isDirectory();
+            } catch {
+              continue;
+            }
+
+            if (!isDirectory) continue;
+
+            let resolvedPath = installPath;
+
+            try {
+              resolvedPath = await fs.realpath(installPath);
+            } catch {
+              // Fall back to the install path as-is.
+            }
+
+            const key = `${appIdStr}:${userId}`;
+
+            if (seen.has(key)) continue;
+            seen.add(key);
+
+            installs.push({
+              path: resolvedPath,
+              appId: appIdStr,
+              name,
+              steamUserId: userId,
+            });
+          }
         }
       }
     }
 
     return installs;
   }
+
 
   public async getGamesWithMonitoringInstalled(
     games: SteamGame[]
@@ -135,90 +260,97 @@ export class WindowsSteam {
     return monitored;
   }
 
-  public async getRunningGame(): Promise<FullscreenApp | null> {
-    const installs = await this.getSteamGameInstalls();
-    const installsById = new Map(
-      installs.map((install) => [install.appId, install])
-    );
+public async getRunningGame(): Promise<FullscreenApp | null> {
+  const installs = await this.getSteamGameInstalls();
 
-    try {
-      const { stdout } = await promisifyExecFile("wmic", [
-        "process",
-        "get",
-        "ProcessId,ExecutablePath,CommandLine",
-        "/format:csv",
-      ]);
+  if (installs.length === 0) return null;
 
-      const lines = stdout.trim().split("\n");
-      if (lines.length < 2) return null;
+  const installsById = new Map(
+    installs.map((install) => [install.appId, install])
+  );
 
-      const headers = lines[0].split(",");
-      const pidIndex = headers.indexOf("ProcessId");
-      const pathIndex = headers.indexOf("ExecutablePath");
-      const cmdIndex = headers.indexOf("CommandLine");
+  try {
+    const script = `
+      Get-CimInstance Win32_Process |
+        Where-Object { $_.ExecutablePath } |
+        Select-Object ProcessId, Name, ExecutablePath, CommandLine |
+        ConvertTo-Json -Compress
+    `;
 
-      for (let i = 1; i < lines.length; i++) {
-        const values = lines[i].split(",");
-        if (values.length <= Math.max(pidIndex, pathIndex, cmdIndex)) continue;
+    const { stdout } = await promisifyExecFile("powershell.exe", [
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      script,
+    ]);
 
-        const pid = parseInt(values[pidIndex]?.trim() ?? "0", 10);
-        const executablePath = values[pathIndex]?.trim().replace(/\\/g, "/") ?? "";
-        const cmdLine = values[cmdIndex]?.trim() ?? "";
+    if (!stdout.trim()) return null;
 
-        if (!pid || !executablePath) continue;
+    const result = JSON.parse(stdout);
+    const processes = Array.isArray(result) ? result : [result];
 
-        const executablePathWithoutDeleted = executablePath.replace(
-          / \(deleted\)$/,
-          ""
+    for (const process of processes) {
+      const pid = Number(process.ProcessId);
+      if (!Number.isFinite(pid) || pid <= 0) continue;
+
+      const executablePath = process.ExecutablePath as string;
+      const executablePathNormalized = path.normalize(executablePath);
+
+      const pathMatch = installs.find((install) => {
+        const installPath = path.normalize(install.path);
+
+        return (
+          executablePathNormalized.toLowerCase().startsWith(
+            installPath.toLowerCase() + path.sep
+          )
         );
+      });
 
-        const pathMatch = installs.find((install) =>
-          executablePathWithoutDeleted.startsWith(install.path)
-        );
+      const commandLine = process.CommandLine ?? "";
 
-        let steamAppId: string | undefined;
-        const envMatch = cmdLine.match(/SteamAppId=(\d+)/);
-        if (envMatch) {
-          steamAppId = envMatch[1];
-        }
+      const appIdMatch = commandLine.match(
+        /(?:^|\s)-?steamappid(?:=|\s+)(\d+)/i
+      );
 
-        if (steamAppId && !installsById.has(steamAppId)) {
-          steamAppId = undefined;
-        }
+      let steamAppId: string | undefined = appIdMatch?.[1];
 
-        if (pathMatch && steamAppId && pathMatch.appId !== steamAppId) {
-          continue;
-        }
-
-        const install = pathMatch ?? installsById.get(steamAppId ?? "");
-        if (!install) continue;
-
-        let processName: string | undefined;
-        if (pathMatch) {
-          processName = executablePathWithoutDeleted.split("/").pop() ?? "";
-        } else {
-          processName = await this.gameExecutableProcessName(
-            install.path,
-            executablePathWithoutDeleted,
-            cmdLine
-          );
-        }
-        if (!processName) continue;
-
-        return {
-          processId: pid,
-          processName,
-          executablePath: executablePathWithoutDeleted,
-          windowTitle: "",
-          steamAppId: install.appId,
-        };
+      if (steamAppId && !installsById.has(steamAppId)) {
+        steamAppId = undefined;
       }
-    } catch {
-      return null;
+
+      if (
+        pathMatch &&
+        steamAppId &&
+        pathMatch.appId !== steamAppId
+      ) {
+        continue;
+      }
+
+      const install =
+        pathMatch ?? installsById.get(steamAppId ?? "");
+
+      if (!install) continue;
+
+      const processName = path.basename(executablePath)
+        .replace(/\.exe$/i, "");
+
+      if (!processName) continue;
+
+      return {
+        processId: pid,
+        processName,
+        executablePath: executablePathNormalized,
+        windowTitle: "",
+        steamAppId: install.appId,
+      };
     }
 
     return null;
+  } catch {
+    return null;
   }
+}
+
 
   public async setGameMonitoring(
     game: SteamGame,
