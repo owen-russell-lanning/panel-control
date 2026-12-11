@@ -19,7 +19,7 @@ export const clampResizedCellWidth = (
 export const clampResizedCellHeight = (
   height: number,
   minHeight: number,
-  maxHeight: number
+  maxHeight?: number
 ): number => {
-  return Math.max(minHeight, Math.min(height, maxHeight));
+  return Math.max(minHeight, Math.min(height, maxHeight ?? Infinity));
 };

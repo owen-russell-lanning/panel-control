@@ -2,7 +2,6 @@ import React, { useEffect, useLayoutEffect, useRef, useState, useMemo } from "re
 import { XLg } from "react-bootstrap-icons";
 import {
   LAYOUT_GRID_COLUMNS,
-  LAYOUT_GRID_ROWS,
   clampCellHeight,
   clampCellWidth,
   clampResizedCellHeight,
@@ -58,7 +57,7 @@ interface PendingResize {
   minWidth: number;
   maxWidth: number;
   minHeight: number;
-  maxHeight: number;
+  maxHeight?: number;
 }
 
 interface DragPosition {
@@ -563,7 +562,7 @@ export function LayoutGrid({
         LAYOUT_GRID_COLUMNS - (segment.gridColumn ?? 1) + 1
       );
       const minHeight = definition.minCellHeight ?? definition.cellHeight;
-      const maxHeight = definition.maxCellHeight ?? LAYOUT_GRID_ROWS;
+      const maxHeight = definition.maxCellHeight;
       pendingResizeRef.current = {
         pointerId: event.pointerId,
         segmentId: segment.id,
