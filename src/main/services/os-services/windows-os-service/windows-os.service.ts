@@ -155,7 +155,9 @@ export class WindowsOsService implements OsService {
   public async getAudioApplications(): Promise<
     { id: string; name: string; volume: number }[]
   > {
-    return this.audio.getAudioApplications();
+    var res = await this.audio.getAudioApplications();
+    console.log("getAudioApplications", res);
+    return res;
   }
 
   public async setAudioApplicationVolume(
