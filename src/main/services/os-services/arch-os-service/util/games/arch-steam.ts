@@ -35,15 +35,7 @@ const vdfParser = new VdfParser();
 
 export class ArchSteam {
   public async getSteamGameInstalls(): Promise<SteamGameInstall[]> {
-    const home = process.env.HOME ?? "/home";
-    const steamPaths: string[] = [];
-    if (process.env.STEAM_DIR) {
-      steamPaths.push(process.env.STEAM_DIR);
-    }
-    for (const suffix of STEAM_PATH_SUFFIXES) {
-      steamPaths.push(`${home}/${suffix}`);
-    }
-
+    const steamPaths = await this.getSteamPaths();
     const userIds = await this.getSteamUserIds(steamPaths);
     const installs: SteamGameInstall[] = [];
     const seen = new Set<string>();

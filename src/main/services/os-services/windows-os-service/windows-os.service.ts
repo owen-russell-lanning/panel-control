@@ -101,6 +101,10 @@ export class WindowsOsService implements OsService {
     return this.game.getSteamGameInstalls();
   }
 
+  public async getSteamPaths(): Promise<string[]> {
+    return this.game.getSteamPaths();
+  }
+
   public getMiscGameNames(): string[] {
     return this.miscGames.getMiscGameNames();
   }

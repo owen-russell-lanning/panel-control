@@ -20,89 +20,12 @@ const STEAM_APP_ID_PREFIXES = [
 const MANIFEST_FILENAME_REGEX = /^appmanifest_(\d+)\.acf$/i;
 const LIBRARY_PATH_REGEX = /"path"\s+"((?:\\.|[^"]*)*)"/g;
 
-const STEAM_PATH_SUFFIXES = [
-  "AppData/Local/Steam",
-  "Program Files (x86)/Steam",
-  "Program Files/Steam",
-];
-
 const vdfParser = new VdfParser();
 
 export class WindowsSteam {
 
   public async getSteamGameInstalls(): Promise<SteamGameInstall[]> {
-    const steamPaths: string[] = [];
-
-    if (process.env.STEAM_DIR) {
-      steamPaths.push(process.env.STEAM_DIR);
-    }
-
-    if (process.env["ProgramFiles(x86)"]) {
-      steamPaths.push(
-        path.join(process.env["ProgramFiles(x86)"]!, "Steam")
-      );
-    }
-
-    if (process.env.ProgramFiles) {
-      steamPaths.push(
-        path.join(process.env.ProgramFiles, "Steam")
-      );
-    }
-
-    // Discover additional Steam installations from the Windows registry.
-    try {
-      const script = `
-      $paths = @()
-
-      $keys = @(
-        "HKCU:\\Software\\Valve\\Steam",
-        "HKLM:\\SOFTWARE\\WOW6432Node\\Valve\\Steam",
-        "HKLM:\\SOFTWARE\\Valve\\Steam"
-      )
-
-      foreach ($key in $keys) {
-        $item = Get-ItemProperty -Path $key -ErrorAction SilentlyContinue
-
-        if ($item.SteamPath) {
-          $paths += $item.SteamPath
-        }
-
-        if ($item.InstallPath) {
-          $paths += $item.InstallPath
-        }
-      }
-
-      $paths | ConvertTo-Json -Compress
-    `;
-
-      const { stdout } = await promisifyExecFile("powershell.exe", [
-        "-NoProfile",
-        "-NonInteractive",
-        "-Command",
-        script,
-      ]);
-
-      if (stdout.trim()) {
-        const result = JSON.parse(stdout);
-        const registryPaths = Array.isArray(result) ? result : [result];
-
-        steamPaths.push(...registryPaths.filter(
-          (value): value is string => typeof value === "string"
-        ));
-      }
-    } catch {
-      // Registry lookup failed; continue with discovered paths.
-    }
-
-    // Normalize and remove duplicate Steam paths.
-    const uniqueSteamPaths = [
-      ...new Map(
-        steamPaths.map((steamPath) => [
-          path.resolve(steamPath).toLowerCase(),
-          path.resolve(steamPath),
-        ])
-      ).values(),
-    ];
+    const uniqueSteamPaths = await this.getSteamPaths();
 
     const installs: SteamGameInstall[] = [];
     const seen = new Set<string>();
@@ -525,17 +448,64 @@ public async getRunningGame(
   }
 
   public async getSteamPaths(): Promise<string[]> {
-    const steamPaths: string[] = [];
-    if (process.env.STEAM_DIR) {
-      steamPaths.push(process.env.STEAM_DIR);
+    const systemDrive = process.env.SYSTEMDRIVE ?? "C:";
+    const steamPaths = [
+      process.env.STEAM_DIR,
+      process.env.LOCALAPPDATA
+        ? path.join(process.env.LOCALAPPDATA, "Steam")
+        : undefined,
+      process.env["ProgramFiles(x86)"]
+        ? path.join(process.env["ProgramFiles(x86)"]!, "Steam")
+        : undefined,
+      process.env.ProgramFiles
+        ? path.join(process.env.ProgramFiles, "Steam")
+        : undefined,
+      path.join(systemDrive, "Program Files (x86)", "Steam"),
+      path.join(systemDrive, "Program Files", "Steam"),
+    ].filter((steamPath): steamPath is string => Boolean(steamPath));
+
+    try {
+      const script = `
+        $paths = @()
+        $keys = @(
+          "HKCU:\\Software\\Valve\\Steam",
+          "HKLM:\\SOFTWARE\\WOW6432Node\\Valve\\Steam",
+          "HKLM:\\SOFTWARE\\Valve\\Steam"
+        )
+        foreach ($key in $keys) {
+          $item = Get-ItemProperty -Path $key -ErrorAction SilentlyContinue
+          if ($item.SteamPath) { $paths += $item.SteamPath }
+          if ($item.InstallPath) { $paths += $item.InstallPath }
+        }
+        $paths | ConvertTo-Json -Compress
+      `;
+      const { stdout } = await promisifyExecFile("powershell.exe", [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        script,
+      ]);
+      if (stdout.trim()) {
+        const result: unknown = JSON.parse(stdout);
+        const registryPaths = Array.isArray(result) ? result : [result];
+        steamPaths.push(
+          ...registryPaths.filter(
+            (value): value is string => typeof value === "string"
+          )
+        );
+      }
+    } catch {
+      // Registry lookup is optional; environment and default paths remain available.
     }
-    for (const suffix of STEAM_PATH_SUFFIXES) {
-      const expanded = process.env[suffix.split("/")[0].toUpperCase().replace("-", "_")]
-        ? `${process.env[suffix.split("/")[0].toUpperCase().replace("-", "_")]}\\${suffix.split("/").slice(1).join("\\")}`
-        : `${process.env.SYSTEMDRIVE ?? "C:"}\\${suffix.replace(/\//g, "\\")}`;
-      steamPaths.push(expanded);
-    }
-    return steamPaths;
+
+    return [
+      ...new Map(
+        steamPaths.map((steamPath) => [
+          path.resolve(steamPath).toLowerCase(),
+          path.resolve(steamPath),
+        ])
+      ).values(),
+    ];
   }
 
   private async getSteamUserConfigPath(

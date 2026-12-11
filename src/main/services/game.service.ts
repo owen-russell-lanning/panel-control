@@ -15,6 +15,7 @@ import {
 import { OsService } from "./os.service";
 import { SettingsService } from "./settings.service";
 import { GameArtworkService } from "./game-artwork.service";
+import { createDefaultProviders } from "./artwork-providers";
 
 export class GameService {
   private readonly artworkService: GameArtworkService;
@@ -37,7 +38,9 @@ export class GameService {
     );
     this.artworkService = new GameArtworkService(
       logger.child({ service: "GameArtworkService" }),
-      undefined,
+      createDefaultProviders(
+        Promise.resolve(this.osService.getSteamPaths())
+      ),
       () => this.settingsService.getSettings().rawgApiKey
     );
   }

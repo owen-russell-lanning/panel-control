@@ -26,6 +26,10 @@ export class ArchGame {
     return this.steam.getSteamGameInstalls();
   }
 
+  public async getSteamPaths(): Promise<string[]> {
+    return this.steam.getSteamPaths();
+  }
+
   public async getGamesWithMonitoringInstalled(
     games: SteamGame[]
   ): Promise<SteamGame[]> {

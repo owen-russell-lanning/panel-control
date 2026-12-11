@@ -28,6 +28,7 @@ export interface OsService {
   getGpus(): OsResult<GpuInfo[]>;
   getRunningGame(excludedGameIds?: string[]): OsResult<FullscreenApp | null>;
   getSteamGameInstalls(apiKey?: string): OsResult<SteamGameInstall[]>;
+  getSteamPaths(): OsResult<string[]>;
   getMiscGameNames(): string[];
   setMiscGameMonitoringEnabled(
     gameName: string,

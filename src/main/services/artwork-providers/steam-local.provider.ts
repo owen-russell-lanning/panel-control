@@ -1,7 +1,5 @@
 import * as fs from "fs";
 import * as path from "path";
-import * as os from "os";
-import { execFileSync } from "child_process";
 import * as winston from "winston";
 import { GameArtworkProvider, GameArtworkUrls } from "../game-artwork-providers";
 
@@ -11,8 +9,13 @@ export class SteamLocalProvider implements GameArtworkProvider {
   private readonly steamGameIcons = new Map<string, string | undefined>();
   private readonly steamGameBackgrounds = new Map<string, string | undefined>();
   private readonly logger: winston.Logger;
+  private readonly steamPaths: Promise<string[]>;
 
-  constructor(logger?: winston.Logger) {
+  constructor(
+    steamPaths: string[] | Promise<string[]>,
+    logger?: winston.Logger
+  ) {
+    this.steamPaths = Promise.resolve(steamPaths);
     this.logger = logger ?? winston.createLogger();
   }
 
@@ -35,7 +38,7 @@ export class SteamLocalProvider implements GameArtworkProvider {
     return { icon, hero };
   }
 
-  private getSteamGameIconDataUrl(appId: string): string | undefined {
+  private getSteamGameIconDataUrl(appId: string): Promise<string | undefined> {
     const preferredNames = [
       "library_600x900.jpg",
       "library_600x900.png",
@@ -60,7 +63,9 @@ export class SteamLocalProvider implements GameArtworkProvider {
     );
   }
 
-  private getSteamGameBackgroundDataUrl(appId: string): string | undefined {
+  private getSteamGameBackgroundDataUrl(
+    appId: string
+  ): Promise<string | undefined> {
     const preferredNames = [
       "library_hero.jpg",
       "library_hero.png",
@@ -85,19 +90,19 @@ export class SteamLocalProvider implements GameArtworkProvider {
     );
   }
 
-  private getSteamGameArtworkDataUrl(
+  private async getSteamGameArtworkDataUrl(
     appId: string,
     cache: Map<string, string | undefined>,
     preferredNames: string[],
     maxFileSize: number,
     includeOtherArtwork = false
-  ): string | undefined {
+  ): Promise<string | undefined> {
     if (cache.has(appId)) {
       return cache.get(appId);
     }
 
     const imageExtensions = new Set([".jpg", ".jpeg", ".png", ".webp"]);
-    for (const steamPath of this.getSteamPaths()) {
+    for (const steamPath of await this.steamPaths) {
       const libraryCachePath = path.join(
         steamPath,
         "appcache",
@@ -186,57 +191,5 @@ export class SteamLocalProvider implements GameArtworkProvider {
     }
     cache.set(appId, undefined);
     return undefined;
-  }
-
-  private getSteamPaths(): string[] {
-    const paths = new Set<string>();
-    const home = os.homedir();
-
-    if (process.platform === "win32") {
-      for (const environmentPath of [
-        process.env["ProgramFiles(x86)"],
-        process.env.ProgramFiles,
-        process.env.LOCALAPPDATA,
-      ]) {
-        if (environmentPath) {
-          paths.add(path.join(environmentPath, "Steam"));
-        }
-      }
-      try {
-        const output = execFileSync(
-          "reg.exe",
-          ["query", "HKCU\\Software\\Valve\\Steam", "/v", "SteamPath"],
-          { encoding: "utf-8", timeout: 2000, stdio: ["ignore", "pipe", "ignore"] }
-        );
-        const installPath = /SteamPath\s+REG_SZ\s+(.+)/i.exec(output)?.[1]?.trim();
-        if (installPath) {
-          paths.add(installPath);
-        }
-      } catch {
-        this.logger.debug("Steam install path was not found in the registry");
-      }
-    } else {
-      for (const steamPath of [
-        process.env.STEAM_DIR,
-        path.join(home, ".steam", "steam"),
-        path.join(home, ".steam", "root"),
-        path.join(home, ".local", "share", "Steam"),
-        path.join(
-          home,
-          ".var",
-          "app",
-          "com.valvesoftware.Steam",
-          ".local",
-          "share",
-          "Steam"
-        ),
-      ]) {
-        if (steamPath) {
-          paths.add(steamPath);
-        }
-      }
-    }
-
-    return [...paths];
   }
 }
