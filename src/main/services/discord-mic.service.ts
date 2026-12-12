@@ -6,7 +6,7 @@ import * as os from "os";
 import * as path from "path";
 import * as winston from "winston";
 
-const DISCORD_CLIENT_ID = "1567995175748370472";
+const LEGACY_DISCORD_CLIENT_ID = "1567995175748370472";
 const DISCORD_REDIRECT_URI = "http://127.0.0.1";
 const RPC_TIMEOUT_MS = 15_000;
 const RPC_AUTHORIZE_TIMEOUT_MS = 120_000;
@@ -20,6 +20,7 @@ interface RpcResponse {
 }
 
 interface StoredCredentials {
+  clientId: string;
   clientSecret: string;
   accessToken: string;
   refreshToken: string;
@@ -99,10 +100,10 @@ class DiscordRpcClient {
     );
   }
 
-  public async handshake(): Promise<void> {
+  public async handshake(clientId: string): Promise<void> {
     this.writePacket(0, {
       v: 1,
-      client_id: DISCORD_CLIENT_ID,
+      client_id: clientId,
     });
     await this.withTimeout(
       this.readyPromise,
@@ -320,17 +321,25 @@ export class DiscordMicService {
     };
   }
 
-  public async authorize(clientSecret: string): Promise<boolean> {
+  public async authorize(
+    clientId: string,
+    clientSecret: string
+  ): Promise<boolean> {
+    if (!/^\d{1,32}$/.test(clientId.trim())) {
+      throw new TypeError("A valid Discord application client ID is required");
+    }
     if (!clientSecret.trim()) {
       throw new TypeError("Discord application client secret is required");
     }
     if (!safeStorage.isEncryptionAvailable()) {
       throw new Error("Secure storage is unavailable on this system");
     }
-    const client = await this.openClient();
+    const normalizedClientId = clientId.trim();
+    const normalizedClientSecret = clientSecret.trim();
+    const client = await this.openClient(normalizedClientId);
     try {
       const authorization = await client.request("AUTHORIZE", {
-        client_id: DISCORD_CLIENT_ID,
+        client_id: normalizedClientId,
         scopes: ["rpc"],
       }, RPC_AUTHORIZE_TIMEOUT_MS);
       const code = authorization.data?.code;
@@ -338,7 +347,8 @@ export class DiscordMicService {
         throw new Error("Discord did not return an authorization code");
       }
       const credentials = await this.exchangeToken(
-        clientSecret.trim(),
+        normalizedClientId,
+        normalizedClientSecret,
         "authorization_code",
         { code }
       );
@@ -419,6 +429,7 @@ export class DiscordMicService {
       let currentCredentials = credentials;
       if (currentCredentials.expiresAt <= Date.now() + 60_000) {
         currentCredentials = await this.exchangeToken(
+          currentCredentials.clientId,
           currentCredentials.clientSecret,
           "refresh_token",
           { refreshToken: currentCredentials.refreshToken }
@@ -433,7 +444,7 @@ export class DiscordMicService {
         return this.client;
       }
       this.client?.close();
-      this.client = await this.openClient();
+      this.client = await this.openClient(currentCredentials.clientId);
       await this.authenticate(this.client, currentCredentials.accessToken);
       return this.client;
     } finally {
@@ -441,10 +452,10 @@ export class DiscordMicService {
     }
   }
 
-  private async openClient(): Promise<DiscordRpcClient> {
+  private async openClient(clientId: string): Promise<DiscordRpcClient> {
     const client = await DiscordRpcClient.connect();
     try {
-      await client.handshake();
+      await client.handshake(clientId);
       this.client = client;
       return client;
     } catch (error) {
@@ -462,12 +473,13 @@ export class DiscordMicService {
   }
 
   private async exchangeToken(
+    clientId: string,
     clientSecret: string,
     grantType: "authorization_code" | "refresh_token",
     options: { code?: string; refreshToken?: string }
   ): Promise<StoredCredentials> {
     const body = new URLSearchParams({
-      client_id: DISCORD_CLIENT_ID,
+      client_id: clientId,
       client_secret: clientSecret,
       grant_type: grantType,
       ...(options.code ? { code: options.code } : {}),
@@ -511,6 +523,7 @@ export class DiscordMicService {
       throw new Error("Discord returned an invalid OAuth token response");
     }
     return {
+      clientId,
       clientSecret,
       accessToken: data.access_token,
       refreshToken: data.refresh_token,
@@ -531,17 +544,31 @@ export class DiscordMicService {
     const encrypted = fs.readFileSync(this.credentialPath);
     const parsed = JSON.parse(
       safeStorage.decryptString(encrypted)
-    ) as StoredCredentials;
+    ) as Partial<StoredCredentials>;
+    const clientSecret = parsed.clientSecret;
+    const accessToken = parsed.accessToken;
+    const refreshToken = parsed.refreshToken;
+    const expiresAt = parsed.expiresAt;
     if (
-      typeof parsed.clientSecret !== "string" ||
-      typeof parsed.accessToken !== "string" ||
-      typeof parsed.refreshToken !== "string" ||
-      typeof parsed.expiresAt !== "number"
+      (parsed.clientId !== undefined &&
+        (typeof parsed.clientId !== "string" ||
+          !/^\d{1,32}$/.test(parsed.clientId))) ||
+      typeof clientSecret !== "string" ||
+      typeof accessToken !== "string" ||
+      typeof refreshToken !== "string" ||
+      typeof expiresAt !== "number"
     ) {
       throw new Error("Stored Discord authorization data is invalid");
     }
-    this.credentials = parsed;
-    return parsed;
+    const credentials: StoredCredentials = {
+      clientId: parsed.clientId ?? LEGACY_DISCORD_CLIENT_ID,
+      clientSecret,
+      accessToken,
+      refreshToken,
+      expiresAt,
+    };
+    this.credentials = credentials;
+    return credentials;
   }
 
   private saveCredentials(credentials: StoredCredentials): void {

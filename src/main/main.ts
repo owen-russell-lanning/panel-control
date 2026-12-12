@@ -383,7 +383,7 @@ app.whenReady().then(async () => {
 
     const authWindow = new BrowserWindow({
       width: 460,
-      height: 420,
+      height: 500,
       parent,
       modal: true,
       show: false,
@@ -437,12 +437,14 @@ app.whenReady().then(async () => {
       </head>
       <body>
         <h1>Connect Discord</h1>
-        <p>Enter your Discord application client secret. It is stored encrypted on this device and used only for Discord authorization.</p>
+        <p>Enter your Discord application client ID and client secret. Both are stored encrypted on this device and used only for Discord authorization.</p>
         <p>If your app is not approved for RPC, add your Discord account as a tester in the Developer Portal.</p>
         <p>In the Developer Portal, add this OAuth2 redirect URL exactly: <code>http://127.0.0.1</code></p>
         <form id="form">
+          <label for="clientId">Application client ID</label>
+          <input id="clientId" type="text" inputmode="numeric" autocomplete="off" maxlength="32" pattern="[0-9]+" required autofocus>
           <label for="secret">Application client secret</label>
-          <input id="secret" type="password" autocomplete="off" required autofocus>
+          <input id="secret" type="password" autocomplete="off" required>
           <p id="error" role="alert"></p>
           <div class="actions">
             <button type="button" id="cancel">Cancel</button>
@@ -451,6 +453,7 @@ app.whenReady().then(async () => {
         </form>
         <script>
           const form = document.getElementById("form");
+          const clientIdInput = document.getElementById("clientId");
           const input = document.getElementById("secret");
           const submit = document.getElementById("submit");
           const error = document.getElementById("error");
@@ -461,7 +464,7 @@ app.whenReady().then(async () => {
             submit.textContent = "Waiting for Discord...";
             error.textContent = "";
             try {
-              await window.discordAuth.authorize(input.value);
+              await window.discordAuth.authorize(clientIdInput.value.trim(), input.value.trim());
               window.discordAuth.close();
             } catch (reason) {
               error.textContent = reason instanceof Error ? reason.message : String(reason);
@@ -1026,7 +1029,7 @@ app.whenReady().then(async () => {
     return getServices().discordMic.getCurrentCall();
   });
 
-  ipcMain.handle("discord-mic:authorize", (event, clientSecret: unknown) => {
+  ipcMain.handle("discord-mic:authorize", (event, clientId: unknown, clientSecret: unknown) => {
     if (
       !discordAuthWindow ||
       discordAuthWindow.isDestroyed() ||
@@ -1034,10 +1037,19 @@ app.whenReady().then(async () => {
     ) {
       throw new Error("Discord authorization must use the native dialog");
     }
-    if (typeof clientSecret !== "string" || clientSecret.length > 256) {
+    if (
+      typeof clientId !== "string" ||
+      !/^\d{1,32}$/.test(clientId.trim())
+    ) {
+      throw new TypeError("Invalid Discord application client ID");
+    }
+    if (
+      typeof clientSecret !== "string" ||
+      clientSecret.length > 256
+    ) {
       throw new TypeError("Invalid Discord application client secret");
     }
-    return getServices().discordMic.authorize(clientSecret);
+    return getServices().discordMic.authorize(clientId, clientSecret);
   });
 
   ipcMain.on("discord-mic:auth-window:close", (event) => {
