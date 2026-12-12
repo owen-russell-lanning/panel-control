@@ -1,236 +1,403 @@
 
-import type {
-  MusicCommand,
-  MusicTrack,
-} from "../../../../../shared/types/music-track";
+import type { MusicCommand, MusicTrack } from "../../../../../shared/types/music-track";
 import { PlaybackStatus } from "../../../../../shared/types/music-track";
 import { promisifyExecFile } from "../../../../../shared/utils/process.util";
 
 export class WindowsMusic {
+  private artworkTrackKey: string | undefined;
+  private artworkUrl: string | undefined;
+  private artworkLookup:
+    | {
+        key: string;
+        promise: Promise<string | undefined>;
+      }
+    | undefined;
+
   public async getCurrentMusicTrack(): Promise<MusicTrack | null> {
     try {
       const script = `
-        Add-Type -AssemblyName System.Runtime.WindowsRuntime
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
 
-        $managerType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType=WindowsRuntime]
-        $propertiesType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties, Windows.Media.Control, ContentType=WindowsRuntime]
+$managerType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType=WindowsRuntime]
+$mediaPropertiesType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties, Windows.Media.Control, ContentType=WindowsRuntime]
 
-        $asTaskGeneric = [System.WindowsRuntimeSystemExtensions].GetMethods() |
-          Where-Object {
-            $_.Name -eq 'AsTask' -and
-            $_.IsGenericMethod -and
-            $_.GetParameters().Count -eq 1 -and
-            $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation\`1'
-          } |
-          Select-Object -First 1
+$asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() |
+    Where-Object {
+        $_.Name -eq 'AsTask' -and
+        $_.GetParameters().Count -eq 1 -and
+        $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation\`1'
+    } |
+    Select-Object -First 1)
 
-        function Await-WinRT($operation, $resultType) {
-          $method = $asTaskGeneric.MakeGenericMethod($resultType)
-          $task = $method.Invoke($null, @($operation))
-          return $task.GetAwaiter().GetResult()
+function Await-WinRT($operation, $resultType) {
+    $task = $asTask.MakeGenericMethod($resultType).Invoke($null, @($operation))
+    $task.Wait(-1) | Out-Null
+    return $task.Result
+}
+
+try {
+    $manager = Await-WinRT ($managerType::RequestAsync()) $managerType
+
+    if ($null -eq $manager) {
+        return
+    }
+
+    $sessions = $manager.GetSessions()
+
+    if ($null -eq $sessions -or $sessions.Count -eq 0) {
+        return
+    }
+
+    $session = $null
+
+    foreach ($candidate in $sessions) {
+        $playbackInfo = $candidate.GetPlaybackInfo()
+
+        if ($playbackInfo.PlaybackStatus.ToString() -eq "Playing") {
+            $session = $candidate
+            break
         }
+    }
 
-        $manager = Await-WinRT ($managerType::RequestAsync()) $managerType
-        $sessions = $manager.GetSessions()
+    if ($null -eq $session) {
+        foreach ($candidate in $sessions) {
+            $playbackInfo = $candidate.GetPlaybackInfo()
 
-        $results = @()
-
-        foreach ($session in $sessions) {
-          try {
-            $properties = Await-WinRT ($session.TryGetMediaPropertiesAsync()) $propertiesType
-
-            $playback = $session.GetPlaybackInfo()
-            $timeline = $session.GetTimelineProperties()
-
-            $status = switch ($playback.PlaybackStatus.ToString()) {
-              'Playing' { 'Playing' }
-              'Paused'  { 'Paused' }
-              default   { 'Stopped' }
+            if ($playbackInfo.PlaybackStatus.ToString() -eq "Paused") {
+                $session = $candidate
+                break
             }
-
-            $title = $properties.Title
-            $artist = $properties.Artist
-
-            if ([string]::IsNullOrWhiteSpace($title) -and
-                [string]::IsNullOrWhiteSpace($artist)) {
-              continue
-            }
-
-            $position = $null
-            $duration = $null
-
-            if ($null -ne $timeline) {
-              if ($null -ne $timeline.Position) {
-                $position = [math]::Floor($timeline.Position.TotalSeconds)
-              }
-
-              if ($null -ne $timeline.EndTime) {
-                $duration = [math]::Floor($timeline.EndTime.TotalSeconds)
-              }
-            }
-
-            $results += [PSCustomObject]@{
-              Player = $session.SourceAppUserModelId
-              PlaybackStatus = $status
-              Title = if ($title) { $title } else { 'Unknown Title' }
-              Artist = if ($artist) { $artist } else { 'Unknown Artist' }
-              Album = $properties.AlbumTitle
-              ArtUrl = $null
-              PositionSeconds = $position
-              LengthSeconds = $duration
-            }
-          }
-          catch {
-            continue
-          }
         }
+    }
 
-        $selected = $results |
-          Where-Object { $_.PlaybackStatus -eq 'Playing' } |
-          Select-Object -First 1
+    if ($null -eq $session) {
+        return
+    }
 
-        if (-not $selected) {
-          $selected = $results |
-            Where-Object { $_.PlaybackStatus -eq 'Paused' } |
-            Select-Object -First 1
-        }
+    $playbackInfo = $session.GetPlaybackInfo()
 
-        if ($selected) {
-          $selected | ConvertTo-Json -Compress -Depth 3
-        }
-        else {
-          'null'
-        }
-      `;
+    $properties = Await-WinRT (
+        $session.TryGetMediaPropertiesAsync()
+    ) $mediaPropertiesType
 
-      const { stdout } = await promisifyExecFile("powershell", [
+    if ($null -eq $properties) {
+        return
+    }
+
+    $timeline = $session.GetTimelineProperties()
+
+    $result = @{
+        Player = $session.SourceAppUserModelId
+        PlaybackStatus = $playbackInfo.PlaybackStatus.ToString()
+        Title = $properties.Title
+        Artist = $properties.Artist
+        Album = $properties.AlbumTitle
+        PositionSeconds = $timeline.Position.TotalSeconds
+        LengthSeconds = $timeline.EndTime.TotalSeconds
+    }
+
+    ConvertTo-Json -InputObject $result -Compress -Depth 4
+}
+catch {
+    exit 1
+}
+`;
+
+      const { stdout } = await promisifyExecFile("powershell.exe", [
         "-NoProfile",
         "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
         "-Command",
         script,
       ]);
 
-      const output = stdout.trim();
-
-      if (!output || output === "null") {
+      if (!stdout.trim()) {
         return null;
       }
 
-      const track = JSON.parse(output) as Record<string, unknown>;
+      const data = JSON.parse(stdout.trim());
+
+      const artworkKey = JSON.stringify([
+        data.Player,
+        data.Title,
+        data.Artist,
+        data.Album,
+      ]);
+
+      const artUrl = await this.getArtworkForTrack(artworkKey);
 
       return {
-        player: String(track.Player ?? "Unknown"),
-        playbackStatus: this.parsePlaybackStatus(
-          String(track.PlaybackStatus ?? "Stopped")
-        ),
-        title: String(track.Title ?? "Unknown Title"),
-        artist: String(track.Artist ?? "Unknown Artist"),
-        album: track.Album ? String(track.Album) : undefined,
-        artUrl: track.ArtUrl ? String(track.ArtUrl) : undefined,
-        positionSeconds: this.parseNumber(track.PositionSeconds),
-        lengthSeconds: this.parseNumber(track.LengthSeconds),
+        player: data.Player,
+        playbackStatus: this.parsePlaybackStatus(data.PlaybackStatus),
+        title: data.Title ?? "",
+        artist: data.Artist ?? "",
+        album: data.Album || undefined,
+        artUrl,
+        positionSeconds: data.PositionSeconds ?? undefined,
+        lengthSeconds: data.LengthSeconds ?? undefined,
       };
-    } catch {
+    } catch (error) {
+      console.error("[WindowsMusic] Failed to get current music track:", error);
       return null;
+    }
+  }
+
+  private async getArtworkForTrack(
+    trackKey: string,
+  ): Promise<string | undefined> {
+    if (this.artworkLookup?.key === trackKey) {
+      return this.artworkLookup.promise;
+    }
+
+    if (this.artworkTrackKey === trackKey) {
+      return this.artworkUrl;
+    }
+
+    this.artworkTrackKey = trackKey;
+    this.artworkUrl = undefined;
+
+    const promise = this.getAlbumArt()
+      .then((artUrl) => {
+        if (this.artworkTrackKey === trackKey) {
+          this.artworkUrl = artUrl;
+        }
+
+        return artUrl;
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (this.artworkLookup?.key === trackKey) {
+          this.artworkLookup = undefined;
+        }
+      });
+
+    this.artworkLookup = {
+      key: trackKey,
+      promise,
+    };
+
+    return promise;
+  }
+
+  private async getAlbumArt(): Promise<string | undefined> {
+    const script = `
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+
+$managerType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType=WindowsRuntime]
+$mediaPropertiesType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties, Windows.Media.Control, ContentType=WindowsRuntime]
+$streamType = [Windows.Storage.Streams.IRandomAccessStreamWithContentType, Windows.Storage.Streams, ContentType=WindowsRuntime]
+
+$asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() |
+    Where-Object {
+        $_.Name -eq 'AsTask' -and
+        $_.GetParameters().Count -eq 1 -and
+        $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation\`1'
+    } |
+    Select-Object -First 1)
+
+function Await-WinRT($operation, $resultType) {
+    $task = $asTask.MakeGenericMethod($resultType).Invoke($null, @($operation))
+    $task.Wait(-1) | Out-Null
+    return $task.Result
+}
+
+try {
+    $manager = Await-WinRT ($managerType::RequestAsync()) $managerType
+    $session = $manager.GetCurrentSession()
+
+    if ($null -eq $session) {
+        return
+    }
+
+    $properties = Await-WinRT (
+        $session.TryGetMediaPropertiesAsync()
+    ) $mediaPropertiesType
+
+    if ($null -eq $properties -or $null -eq $properties.Thumbnail) {
+        return
+    }
+
+    $rawStream = Await-WinRT (
+        $properties.Thumbnail.OpenReadAsync()
+    ) $streamType
+
+    if ($null -eq $rawStream) {
+        return
+    }
+
+    $asStreamMethod = ([System.IO.WindowsRuntimeStreamExtensions].GetMethods() |
+        Where-Object {
+            $_.Name -eq 'AsStreamForRead' -and
+            $_.GetParameters().Count -eq 1
+        } |
+        Select-Object -First 1)
+
+    if ($null -eq $asStreamMethod) {
+        return
+    }
+
+    $netStream = $asStreamMethod.Invoke($null, @($rawStream))
+    $memoryStream = New-Object System.IO.MemoryStream
+
+    try {
+        $netStream.CopyTo($memoryStream)
+        $bytes = $memoryStream.ToArray()
+
+        if ($bytes.Length -eq 0) {
+            return
+        }
+
+        $mimeType = "image/jpeg"
+
+        if (
+            $bytes.Length -ge 8 -and
+            $bytes[0] -eq 137 -and
+            $bytes[1] -eq 80 -and
+            $bytes[2] -eq 78 -and
+            $bytes[3] -eq 71
+        ) {
+            $mimeType = "image/png"
+        }
+        elseif (
+            $bytes.Length -ge 3 -and
+            $bytes[0] -eq 255 -and
+            $bytes[1] -eq 216 -and
+            $bytes[2] -eq 255
+        ) {
+            $mimeType = "image/jpeg"
+        }
+        elseif (
+            $bytes.Length -ge 6 -and
+            [System.Text.Encoding]::ASCII.GetString($bytes, 0, 3) -eq "GIF"
+        ) {
+            $mimeType = "image/gif"
+        }
+        elseif (
+            $bytes.Length -ge 12 -and
+            [System.Text.Encoding]::ASCII.GetString($bytes, 0, 4) -eq "RIFF" -and
+            [System.Text.Encoding]::ASCII.GetString($bytes, 8, 4) -eq "WEBP"
+        ) {
+            $mimeType = "image/webp"
+        }
+
+        $base64 = [Convert]::ToBase64String($bytes)
+        "data:$mimeType;base64,$base64"
+    }
+    finally {
+        $netStream.Dispose()
+        $memoryStream.Dispose()
+    }
+}
+catch {
+    return
+}
+`;
+
+    try {
+      const { stdout } = await promisifyExecFile("powershell.exe", [
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-Command",
+        script,
+      ]);
+
+      const artUrl = stdout.trim();
+
+      return artUrl.startsWith("data:image/") ? artUrl : undefined;
+    } catch {
+      return undefined;
     }
   }
 
   public async sendMusicCommand(
     command: MusicCommand,
-    player?: string
+    player?: string,
   ): Promise<void> {
-    const playerBase64 = Buffer.from(player ?? "", "utf8").toString("base64");
-
-    const script = `
-      Add-Type -AssemblyName System.Runtime.WindowsRuntime
-
-      $managerType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType=WindowsRuntime]
-
-      $asTaskGeneric = [System.WindowsRuntimeSystemExtensions].GetMethods() |
-        Where-Object {
-          $_.Name -eq 'AsTask' -and
-          $_.IsGenericMethod -and
-          $_.GetParameters().Count -eq 1 -and
-          $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation\`1'
-        } |
-        Select-Object -First 1
-
-      function Await-WinRT($operation, $resultType) {
-        $method = $asTaskGeneric.MakeGenericMethod($resultType)
-        $task = $method.Invoke($null, @($operation))
-        return $task.GetAwaiter().GetResult()
-      }
-
-      $manager = Await-WinRT ($managerType::RequestAsync()) $managerType
-      $sessions = $manager.GetSessions()
-
-      $player = [System.Text.Encoding]::UTF8.GetString(
-        [System.Convert]::FromBase64String('${playerBase64}')
-      )
-
-      $target = $null
-
-      if (-not [string]::IsNullOrWhiteSpace($player)) {
-        $target = $sessions |
-          Where-Object {
-            $_.SourceAppUserModelId -like "*$player*"
-          } |
-          Select-Object -First 1
-      }
-
-      if (-not $target) {
-        $target = $sessions |
-          Where-Object {
-            $_.GetPlaybackInfo().PlaybackStatus.ToString() -eq 'Playing'
-          } |
-          Select-Object -First 1
-      }
-
-      if (-not $target -and $sessions.Count -gt 0) {
-        $target = $sessions[0]
-      }
-
-      if ($target) {
-        $operation = switch ('${command}') {
-          'playPause' { $target.TryTogglePlayPauseAsync() }
-          'next'      { $target.TrySkipNextAsync() }
-          'previous'  { $target.TrySkipPreviousAsync() }
-        }
-
-        if ($null -ne $operation) {
-          [void](Await-WinRT $operation ([bool]))
-        }
-      }
-    `;
-
     try {
-      await promisifyExecFile("powershell", [
+      const encodedPlayer = player
+        ? Buffer.from(player, "utf8").toString("base64")
+        : "";
+
+      const script = `
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+
+$managerType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType=WindowsRuntime]
+
+$asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() |
+    Where-Object {
+        $_.Name -eq 'AsTask' -and
+        $_.GetParameters().Count -eq 1 -and
+        $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation\`1'
+    } |
+    Select-Object -First 1)
+
+function Await-WinRT($operation, $resultType) {
+    $task = $asTask.MakeGenericMethod($resultType).Invoke($null, @($operation))
+    $task.Wait(-1) | Out-Null
+    return $task.Result
+}
+
+$manager = Await-WinRT ($managerType::RequestAsync()) $managerType
+$sessions = $manager.GetSessions()
+
+$player = [System.Text.Encoding]::UTF8.GetString(
+    [Convert]::FromBase64String("${encodedPlayer}")
+)
+
+$session = $null
+
+if ($player) {
+    foreach ($candidate in $sessions) {
+        if ($candidate.SourceAppUserModelId -eq $player) {
+            $session = $candidate
+            break
+        }
+    }
+}
+
+if ($null -eq $session) {
+    $session = $manager.GetCurrentSession()
+}
+
+if ($null -eq $session) {
+    exit 0
+}
+
+switch ("${command}") {
+    "playPause" {
+        Await-WinRT ($session.TryTogglePlayPauseAsync()) ([bool]) | Out-Null
+    }
+    "next" {
+        Await-WinRT ($session.TrySkipNextAsync()) ([bool]) | Out-Null
+    }
+    "previous" {
+        Await-WinRT ($session.TrySkipPreviousAsync()) ([bool]) | Out-Null
+    }
+}
+`;
+
+      await promisifyExecFile("powershell.exe", [
         "-NoProfile",
         "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
         "-Command",
         script,
       ]);
-    } catch {
-      // Ignore errors - media session may not be available.
+    } catch (error) {
+      console.error("[WindowsMusic] Failed to send music command:", error);
     }
-  }
-
-  private parseNumber(value: unknown): number | undefined {
-    if (value === undefined || value === null) {
-      return undefined;
-    }
-
-    const parsed = Number(value);
-
-    return Number.isFinite(parsed) ? Math.floor(parsed) : undefined;
   }
 
   private parsePlaybackStatus(status: string): PlaybackStatus {
-    switch (status.toLowerCase()) {
-      case "playing":
+    switch (status) {
+      case "Playing":
         return PlaybackStatus.Playing;
 
-      case "paused":
+      case "Paused":
         return PlaybackStatus.Paused;
 
       default:
