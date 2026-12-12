@@ -127,6 +127,45 @@ function NowPlayingControls({
   const hasArtwork = Boolean(artworkUrl && artworkUrl !== failedArtworkUrl);
   const trackPosition = track?.positionSeconds;
   const trackLength = track?.lengthSeconds;
+  const [displayedPositionSeconds, setDisplayedPositionSeconds] = useState(
+    trackPosition ?? 0
+  );
+
+  useEffect(() => {
+    const positionAtSync = trackPosition ?? 0;
+    setDisplayedPositionSeconds(positionAtSync);
+
+    if (
+      !isPlaying ||
+      typeof trackPosition !== "number" ||
+      typeof trackLength !== "number" ||
+      trackLength <= 0
+    ) {
+      return;
+    }
+
+    const syncedAt = performance.now();
+    let animationId: number;
+    const updatePosition = (now: number) => {
+      const position = positionAtSync + (now - syncedAt) / 1000;
+      setDisplayedPositionSeconds(Math.min(position, trackLength));
+
+      if (position < trackLength) {
+        animationId = requestAnimationFrame(updatePosition);
+      }
+    };
+
+    animationId = requestAnimationFrame(updatePosition);
+    return () => cancelAnimationFrame(animationId);
+  }, [
+    isPlaying,
+    track?.artist,
+    track?.player,
+    track?.title,
+    trackLength,
+    trackPosition,
+  ]);
+
   const hasTrackProgress =
     typeof trackPosition === "number" &&
     typeof trackLength === "number" &&
@@ -134,7 +173,7 @@ function NowPlayingControls({
   const progressPercent = hasTrackProgress
     ? Math.max(
       0,
-      Math.min(100, ((trackPosition ?? 0) / (trackLength ?? 1)) * 100)
+      Math.min(100, (displayedPositionSeconds / (trackLength ?? 1)) * 100)
     )
     : 0;
 
@@ -186,7 +225,7 @@ function NowPlayingControls({
           />
         </div>
         <div className="now-playing-controls-progress-times">
-          <span>{formatTime(trackPosition)}</span>
+          <span>{formatTime(displayedPositionSeconds)}</span>
           <span>{formatTime(trackLength)}</span>
         </div>
       </div>
