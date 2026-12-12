@@ -245,10 +245,7 @@ export function App(): React.JSX.Element {
     let active = true;
     const unsubscribe = window.panel.app.onMetrics((metrics) => {
       latestAppMetricsRef.current = metrics;
-      if (!hasReceivedInitialAppMetricsRef.current) {
-        hasReceivedInitialAppMetricsRef.current = true;
-        dispatch(setAppMetrics(metrics));
-      }
+      dispatch(setAppMetrics(metrics));
     });
     void window.panel.app.getMetrics().then((metrics) => {
       if (active && !hasReceivedInitialAppMetricsRef.current) {
