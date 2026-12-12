@@ -310,10 +310,14 @@ export function LayoutEditorPage(): React.JSX.Element {
           <button
             type="button"
             className={`page-action-btn ${isGameLayout ? "active" : ""}`}
-            disabled={!editingLayout || isGameLayout}
+            disabled={!editingLayout}
             onClick={() =>
               editingLayout &&
-              dispatch(updateSettings({ gameLayoutId: editingLayout.id }))
+              dispatch(
+                updateSettings({
+                  gameLayoutId: isGameLayout ? undefined : editingLayout.id,
+                })
+              )
             }
             aria-pressed={isGameLayout}
           >
