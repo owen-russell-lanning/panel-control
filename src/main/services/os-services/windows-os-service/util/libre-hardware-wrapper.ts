@@ -1,4 +1,3 @@
-
 export interface LHMSensor {
   Text?: string;
   Type?: string;
@@ -31,11 +30,19 @@ export interface GpuSensorReadings {
   memoryUsagePercent: number | null;
 }
 
+export interface MemorySensorReadings {
+  usedMB: number | null;
+  availableMB: number | null;
+  totalMB: number | null;
+  usagePercent: number | null;
+}
+
 export class LibreHardwareWrapper {
   private readonly url: string;
 
   private cpuCache: CpuSensorReadings | null = null;
   private gpuCache: GpuSensorReadings[] = [];
+  private memoryCache: MemorySensorReadings | null = null;
 
   constructor(url: string = "http://127.0.0.1:8085/data.json") {
     this.url = url;
@@ -54,6 +61,7 @@ export class LibreHardwareWrapper {
 
     this.cpuCache = this.parseCpuSensors(data);
     this.gpuCache = this.parseGpuSensors(data);
+    this.memoryCache = this.parseMemorySensors(data);
   }
 
   public getCpuSensors(): CpuSensorReadings {
@@ -71,6 +79,17 @@ export class LibreHardwareWrapper {
     return this.gpuCache;
   }
 
+  public getMemorySensors(): MemorySensorReadings {
+    return (
+      this.memoryCache ?? {
+        usedMB: null,
+        availableMB: null,
+        totalMB: null,
+        usagePercent: null,
+      }
+    );
+  }
+
   private getValue(sensor?: LHMSensor): number | null {
     const value = sensor?.RawValue ?? sensor?.Value;
 
@@ -81,6 +100,39 @@ export class LibreHardwareWrapper {
     const parsed = parseFloat(String(value));
 
     return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  /**
+   * Converts a LibreHardwareMonitor memory Data sensor to MB.
+   * Uses the displayed unit to determine the conversion.
+   */
+  private getMemoryValueMB(sensor?: LHMSensor): number | null {
+    if (!sensor) {
+      return null;
+    }
+
+    const value = this.getValue(sensor);
+
+    if (value === null) {
+      return null;
+    }
+
+    const displayValue = String(sensor.Value ?? "").toUpperCase();
+
+    if (displayValue.includes("GB")) {
+      return value * 1024;
+    }
+
+    if (displayValue.includes("KB")) {
+      return value / 1024;
+    }
+
+    if (/\bB\b/.test(displayValue)) {
+      return value / (1024 * 1024);
+    }
+
+    // Assume MB if no unit is provided.
+    return value;
   }
 
   private findSensor(
@@ -126,7 +178,7 @@ export class LibreHardwareWrapper {
     const averageClockMHz =
       coreClocks.length > 0
         ? coreClocks.reduce((total, clock) => total + clock, 0) /
-        coreClocks.length
+          coreClocks.length
         : null;
 
     const coreUsage: CpuCoreReading[] = sensors
@@ -165,6 +217,47 @@ export class LibreHardwareWrapper {
       ),
 
       coreUsage,
+    };
+  }
+
+  private parseMemorySensors(
+    data: LHMSensor
+  ): MemorySensorReadings {
+    const sensors = this.collectSensors(data);
+
+    const usedMB = this.getMemoryValueMB(
+      this.findSensor(sensors, "Data", "Memory Used")
+    );
+
+    const availableMB = this.getMemoryValueMB(
+      this.findSensor(sensors, "Data", "Memory Available")
+    );
+
+    const reportedTotalMB = this.getMemoryValueMB(
+      this.findSensor(sensors, "Data", "Memory Total")
+    );
+
+    const totalMB =
+      reportedTotalMB ??
+      (usedMB !== null && availableMB !== null
+        ? usedMB + availableMB
+        : null);
+
+    const reportedUsage = this.getValue(
+      this.findSensor(sensors, "Load", "Memory")
+    );
+
+    const usagePercent =
+      reportedUsage ??
+      (usedMB !== null && totalMB !== null && totalMB > 0
+        ? (usedMB / totalMB) * 100
+        : null);
+
+    return {
+      usedMB,
+      availableMB,
+      totalMB,
+      usagePercent,
     };
   }
 
@@ -230,8 +323,8 @@ export class LibreHardwareWrapper {
 
         memoryUsagePercent:
           memoryUsedMB !== null &&
-            memoryTotalMB !== null &&
-            memoryTotalMB > 0
+          memoryTotalMB !== null &&
+          memoryTotalMB > 0
             ? (memoryUsedMB / memoryTotalMB) * 100
             : null,
       });

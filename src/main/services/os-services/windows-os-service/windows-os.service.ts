@@ -40,7 +40,7 @@ export class WindowsOsService implements OsService {
     this.disks = new WindowsDisks();
     this.gpu = new WindowsGpu(this.libreHardwareWrapper);
     this.game = new WindowsGame();
-    this.memory = new WindowsMemory();
+    this.memory = new WindowsMemory(this.libreHardwareWrapper);
     this.music = new WindowsMusic();
     this.audio = new WindowsAudio();
     this.thisApp = new WindowsThisApp();
