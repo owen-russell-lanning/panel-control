@@ -173,6 +173,30 @@ if ($cliSrc -and (Test-Path $cliSrc)) {
   [System.IO.File]::WriteAllText($wrapperPath, $wrapperContent)
 
   Write-Host "    panelctl installed at $wrapperPath"
+
+  $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+  $binPathAlreadyPresent = $false
+  foreach ($pathEntry in ($userPath -split ";")) {
+    if (-not [string]::IsNullOrWhiteSpace($pathEntry) -and
+      [string]::Equals($pathEntry.TrimEnd("\"), $binDir.TrimEnd("\"), [StringComparison]::OrdinalIgnoreCase)) {
+      $binPathAlreadyPresent = $true
+      break
+    }
+  }
+
+  if (-not $binPathAlreadyPresent) {
+    if ([string]::IsNullOrWhiteSpace($userPath)) {
+      $userPath = $binDir
+    }
+    else {
+      $userPath = "$($userPath.TrimEnd(';'));$binDir"
+    }
+    [Environment]::SetEnvironmentVariable("Path", $userPath, "User")
+    Write-Host "    Added $binDir to your user PATH."
+  }
+  else {
+    Write-Host "    $binDir is already in your user PATH."
+  }
 }
 else {
   Write-Host "    WARNING: CLI files not found; panelctl CLI not installed"
@@ -339,6 +363,7 @@ Write-Host "      panelctl stop     - Stop the app/service"
 Write-Host "      panelctl restart  - Restart the app/service"
 Write-Host "      panelctl status   - Check status"
 Write-Host "      panelctl uninstall - Uninstall Panel Control"
+Write-Host "    Open a new PowerShell window before running panelctl."
 Write-Host ""
 Write-Host "    App files: $installDir"
 Write-Host "    Service:   $serviceName"
