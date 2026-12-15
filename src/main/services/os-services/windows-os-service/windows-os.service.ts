@@ -12,7 +12,7 @@ import { WindowsAudio } from "./util/windows-audio";
 import { WindowsCpu } from "./util/windows-cpu";
 import { WindowsDisks } from "./util/windows-disks";
 import { WindowsGame } from "./util/games/windows-game";
-import { WindowsGameStats } from "./util/games/windows-game-stats";
+import { WindowsGameStats, resolvePresentMonExecutable } from "./util/games/windows-game-stats";
 import { WindowsGpu } from "./util/windows-gpu";
 import { WindowsMemory } from "./util/windows-memory";
 import { WindowsMusic } from "./util/windows-music";
@@ -221,11 +221,6 @@ export class WindowsOsService implements OsService {
   }
 
   private async isPresentMonInstalled(): Promise<boolean> {
-    try {
-      const { stdout } = await promisifyExecFile("where", ["PresentMon.exe"]);
-      return stdout.trim().length > 0;
-    } catch {
-      return false;
-    }
+    return resolvePresentMonExecutable() !== undefined;
   }
 }

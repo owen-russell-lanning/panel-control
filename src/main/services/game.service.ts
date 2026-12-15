@@ -383,29 +383,22 @@ export class GameService {
     steamGame: SteamGame | null,
     includeFps = false
   ): Promise<CurrentGame> {
+    const excludedIds = new Set(
+      this.settingsService.getSettings().excludedGameIds ?? []
+    );
     let fpsEnabled = false;
     let gameName = app.nickname ?? app.processName;
 
     if (steamGame) {
-      const excludedIds = new Set(
-        this.settingsService.getSettings().excludedGameIds ?? []
-      );
-      fpsEnabled =
-        includeFps &&
-        !excludedIds.has(`steam:${steamGame.appId}`);
+      fpsEnabled = !excludedIds.has(`steam:${steamGame.appId}`);
       gameName = steamGame.name;
     } else {
-      const excludedIds = new Set(
-        this.settingsService.getSettings().excludedGameIds ?? []
-      );
       const gameKeys = [
         `non-steam:${gameName}`,
         app.nickname ? `non-steam:${app.nickname}` : "",
         `non-steam:${app.processName}`,
       ].filter(Boolean);
-      fpsEnabled =
-        includeFps &&
-        !gameKeys.some((key) => excludedIds.has(key));
+      fpsEnabled = !gameKeys.some((key) => excludedIds.has(key));
     }
 
     if (!fpsEnabled) {
