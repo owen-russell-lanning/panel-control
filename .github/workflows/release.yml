@@ -133,7 +133,9 @@ jobs:
           $ernv = "${{ steps.get-version.outputs.version }}"
           
           # Stage the release bundle
-          rm -Recurse -Force dist-stage
+          if (Test-Path dist-stage) {
+            Remove-Item -Recurse -Force dist-stage
+          }
           New-Item -ItemType Directory -Path dist-stage
           
           # Copy the Windows install and uninstall scripts
