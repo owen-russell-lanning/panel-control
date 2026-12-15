@@ -166,13 +166,11 @@ if ($cliSrc -and (Test-Path $cliSrc)) {
 
   # Create .cmd wrapper at $binDir\panelctl.cmd
   $wrapperPath = Join-Path $binDir "panelctl.cmd"
-  $wrapperContent = @"
-@echo off
-node "$installDir\cli\index.js" %*
-"@
-  $wrapperContent | Out-File -FilePath $wrapperPath -Encoding utf8
-  # Ensure the file is not read-only
-  Set-Item -Path $wrapperPath -Force
+  $wrapperContent = "@echo off`r`nnode `"$installDir\cli\index.js`" %*`r`n"
+  if (Test-Path $wrapperPath) {
+    Set-ItemProperty -Path $wrapperPath -Name IsReadOnly -Value $false
+  }
+  [System.IO.File]::WriteAllText($wrapperPath, $wrapperContent)
 
   Write-Host "    panelctl installed at $wrapperPath"
 }
@@ -192,6 +190,7 @@ New-Item -ItemType Directory -Path $servicesDir -Force | Out-Null
 # --- Write environment file ---
 
 Write-Host "==> Writing environment file (if missing)..."
+New-Item -ItemType Directory -Path $envDir -Force | Out-Null
 if (-not (Test-Path $envFile)) {
   $envContent = @"
 # Panel Control Windows environment.
@@ -209,6 +208,8 @@ else {
 
 Write-Host "==> Creating Windows service..."
 
+$installedElectron = $electronCheck
+
 # Create the service wrapper script
 $serviceWrapper = Join-Path $installDir "panelctl-service-wrapper.cmd"
 $wrapperContent2 = @"
@@ -222,18 +223,20 @@ set DISPLAY=
 set WAYLAND_DISPLAY=
 
 :: Launch Electron app
-start /wait "" "$electronBin" "$installDir"
+start /wait "" "$installedElectron" "$installDir"
 
 exit %ERRORLEVEL%
 "@
-  $wrapperContent2 | Out-File -FilePath $serviceWrapper -Encoding utf8
+if (Test-Path $serviceWrapper) {
+  Set-ItemProperty -Path $serviceWrapper -Name IsReadOnly -Value $false
+}
+[System.IO.File]::WriteAllText($serviceWrapper, $wrapperContent2)
 
 # Create the Windows service using sc.exe
-& sc.exe create $serviceName ^
-  binPath= "\"$serviceWrapper\"" ^
-  start= auto ^
-  DisplayName= "Panel Control" ^
-  Description= "Panel Control desktop panel"
+& sc.exe create $serviceName `
+  binPath= "`"$serviceWrapper`"" `
+  start= auto `
+  DisplayName= "Panel Control"
 
 if ($LASTEXITCODE -ne 0) {
   Write-Warning "  sc.exe service creation returned error $LASTEXITCODE"
@@ -241,12 +244,13 @@ if ($LASTEXITCODE -ne 0) {
 
   # Fallback: create a startup shortcut
   $startupDir = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Startup"
+  New-Item -ItemType Directory -Path $startupDir -Force | Out-Null
   $shortcutPath = Join-Path $startupDir "panel-control.lnk"
 
   # Use PowerShell to create the shortcut
   $shell = New-Object -ComObject WScript.Shell
   $lnk = $shell.CreateShortcut($shortcutPath)
-  $lnk.TargetPath = "$electronBin"
+  $lnk.TargetPath = "$installedElectron"
   $lnk.Arguments = "$installDir"
   $lnk.WorkingDirectory = "$installDir"
   $lnk.Save()
@@ -259,6 +263,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 else {
   $serviceMode = "service"
+  & sc.exe description $serviceName "Panel Control desktop panel" | Out-Null
   # Enable service to start with Windows
   & sc.exe config $serviceName start= auto
 
@@ -267,44 +272,47 @@ else {
 
 # --- Refresh service configuration ---
 
-Write-Host "==> Refreshing service configuration..."
-& sc.exe query $serviceName > $null 2>&1 | Out-Null
+if ($serviceMode -eq "service") {
+  Write-Host "==> Refreshing service configuration..."
+  & sc.exe query $serviceName | Out-Null
+}
 
 # --- Start/Enable service (if not --no-start) ---
 
 if ($noStart -eq $false) {
-  Write-Host "==> Enabling and starting $serviceName..."
+  if ($serviceMode -eq "service") {
+    Write-Host "==> Enabling and starting $serviceName..."
 
-  # Enable the service to start automatically
-  & sc.exe config $serviceName start= auto
+    # Enable the service to start automatically
+    & sc.exe config $serviceName start= auto
 
-  # Start the service
-  $startResult = & sc.exe start $serviceName
+    # Start the service
+    $startResult = & sc.exe start $serviceName
 
-  if ($LASTEXITCODE -ne 0) {
-    Write-Warning "  Service start returned error $LASTEXITCODE"
-    # If service start failed (likely due to desktop interaction), 
-    # the startup shortcut mode may already be active
-    if ($serviceMode -eq "shortcut") {
-      Write-Host "  Service start failed; the app will launch via startup shortcut on next login."
-    }
-    else {
+    if ($LASTEXITCODE -ne 0) {
+      Write-Warning "  Service start returned error $LASTEXITCODE"
       Write-Host "  To start the app manually later, use: panelctl start"
     }
+    else {
+      Write-Host "    Service started successfully"
+    }
+
+    # Show status
+    Write-Host "==> Status:"
+    & sc.exe query $serviceName
   }
   else {
-    Write-Host "    Service started successfully"
+    Write-Host "==> Startup shortcut configured; app will launch on next login."
+    Write-Host "    To start now: panelctl start"
   }
-
-  # Show status
-  Write-Host "==> Status:"
-  & sc.exe query $serviceName
 }
 else {
   Write-Host "==> Skipping start (--no-start)."
   Write-Host "    To start later: panelctl start"
-  # Still ensure service is enabled for auto-start
-  & sc.exe config $serviceName start= auto 2>$null
+  if ($serviceMode -eq "service") {
+    # Still ensure service is enabled for auto-start
+    & sc.exe config $serviceName start= auto | Out-Null
+  }
 }
 
 Write-Host ""
