@@ -1,4 +1,4 @@
-import { execSync } from "child_process";
+import { execSync, spawn } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { PanelBackend, StatusResult, SERVICE_NAME, APP_NAME } from "./types";
@@ -97,4 +97,40 @@ export class LocalSystemdBackend implements PanelBackend {
     const uninstallScript = this.findScript("uninstall-arch.sh");
     execSync(`bash ${uninstallScript}`, { stdio: "inherit" });
   }
+}
+
+export async function startWindowsApp(verbose: boolean): Promise<void> {
+  const localAppData = process.env.LOCALAPPDATA;
+  if (!localAppData) {
+    throw new Error("LOCALAPPDATA is not set; cannot locate the Panel Control installation.");
+  }
+
+  const installDir = path.join(localAppData, APP_NAME);
+  const electronPath = path.join(
+    installDir,
+    "node_modules",
+    "electron",
+    "dist",
+    "electron.exe"
+  );
+  if (!fs.existsSync(electronPath)) {
+    throw new Error(`Panel Control's Electron executable was not found at ${electronPath}`);
+  }
+
+  if (verbose) {
+    process.stderr.write(`[panelctl] Launching Panel Control from ${installDir}\n`);
+  }
+
+  await new Promise<void>((resolve, reject) => {
+    const child = spawn(electronPath, [installDir], {
+      cwd: installDir,
+      detached: true,
+      stdio: "ignore",
+    });
+    child.once("error", reject);
+    child.once("spawn", () => {
+      child.unref();
+      resolve();
+    });
+  });
 }

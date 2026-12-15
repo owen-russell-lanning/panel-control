@@ -8,7 +8,7 @@ import {
   PanelCommand,
   PanelBackend,
 } from "./types";
-import { LocalSystemdBackend } from "./local";
+import { LocalSystemdBackend, startWindowsApp } from "./local";
 import { RemoteHttpBackend } from "./remote";
 import { update } from "./update";
 
@@ -139,10 +139,13 @@ async function main(): Promise<void> {
   try {
     switch (parsed.command) {
       case "start": {
-        const backend = host
-          ? new RemoteHttpBackend(host, verbose)
-          : new LocalSystemdBackend(verbose);
-        await backend.start();
+        if (host) {
+          await new RemoteHttpBackend(host, verbose).start();
+        } else if (process.platform === "win32") {
+          await startWindowsApp(verbose);
+        } else {
+          await new LocalSystemdBackend(verbose).start();
+        }
         console.log(output === "json" ? formatAction("start", output) : `${APP_NAME} started.`);
         break;
       }
