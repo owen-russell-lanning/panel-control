@@ -116,15 +116,17 @@ jobs:
 
       - name: Get version and tag
         id: get-version
-        run: |-
-          TAG="${GITHUB_REF#refs/tags/}"
-          # Strip release/ prefix to get the version number
-          VERSION="${TAG#release/}"
-          if [ -z "$VERSION" ] || [ "$VERSION" = "$TAG" ]; then
-            VERSION=$(node -p "require('./package.json').version")
-          fi
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "tag=$TAG" >> $GITHUB_OUTPUT
+        run: |
+          $releasename = "${{ github.ref_name }}"
+          $ernv = "${{ steps.get-version.outputs.version }}"
+          
+          # On Windows, use node to get version
+          if (-not $ernv) {
+            $ernv = (node -p "require('./package.json').version")
+          }
+          
+          echo "version=$ernv" >> $env:GITHUB_OUTPUT
+          echo "tag=$releasename" >> $env:GITHUB_OUTPUT
 
       - name: Create Windows bundle
         run: |
