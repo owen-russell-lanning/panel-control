@@ -64,26 +64,26 @@ jobs:
           cp scripts/arch/install-arch.sh dist-stage/
           cp scripts/arch/uninstall-arch.sh dist-stage/
           cp scripts/arch/panel-control.service dist-stage/
-          cp scripts/arch/panel-control.environment.example dist-stage()
+          cp scripts/arch/panel-control.environment.example dist-stage/
           
           # App files under app/
-          cp -r dist dist-stage/app()
-          cp index.html dist-stage/app()
-          cp -r node_modules dist-stage/app()
-          cp package.json dist-stage/app()
+          cp -r dist dist-stage/app/
+          cp index.html dist-stage/app/
+          cp -r node_modules dist-stage/app/
+          cp package.json dist-stage/app/
           
           # Inject release version into package.json
           sed -i "s/\"version\": \".*\"/\"version\": \"${VERSION}\"/" dist-stage/app/package.json
           
           # Compiled TypeScript CLI under cli/
-          cp dist/cli/*.js dist-stage/cli()
+          cp dist/cli/*.js dist-stage/cli/
           
           # panelctl wrapper at root pointing to cli/index.js
           printf '#!/usr/bin/env bash\nexec node "$(dirname "$0")/cli/index.js" "$@"\n' > dist-stage/panelctl
-          chmod +x dist-stage/panelctl()
+          chmod +x dist-stage/panelctl
           
           tar czf "dist-release/panel-control-arch-${VERSION}.tar.gz" \
-            -C dist-stage()
+            -C dist-stage .
           
       - name: Upload Arch artifact
         uses: actions/upload-artifact@v4
@@ -117,52 +117,56 @@ jobs:
       - name: Get version and tag
         id: get-version
         run: |
-          $releasename = "${{ github.ref_name }}"
-          $ernv = "${{ steps.get-version.outputs.version }}"
-          
-          # On Windows, use node to get version
-          if (-not $ernv) {
-            $ernv = (node -p "require('./package.json').version")
+          $tag = "${{ github.ref }}" -replace '^refs/tags/', ''
+          $version = $tag -replace '^release/', ''
+          if ([string]::IsNullOrWhiteSpace($version) -or $version -eq $tag) {
+            $version = (node -p "require('./package.json').version").Trim()
           }
-          
-          echo "version=$ernv" >> $env:GITHUB_OUTPUT
-          echo "tag=$releasename" >> $env:GITHUB_OUTPUT
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "version=$version"
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "tag=$tag"
 
       - name: Create Windows bundle
         run: |
-          $ernv = "${{ steps.get-version.outputs.version }}"
-          
+          $ErrorActionPreference = "Stop"
+          $version = "${{ steps.get-version.outputs.version }}"
+
+          $releaseDir = Join-Path $env:GITHUB_WORKSPACE "dist-release"
+          New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
+
           # Stage the release bundle
           $stageDir = Join-Path $env:GITHUB_WORKSPACE "dist-stage"
           if (Test-Path $stageDir) { Remove-Item -Recurse -Force $stageDir }
-          New-Item -ItemType Directory -Path $stageDir
-          
-          # Copy the Windows install and uninstall scripts
-          Copy-Item -Path "scripts/windows\install-windows.ps1" -Destination (Join-Path $stageDir "install-windows.ps1")
-          Copy-Item -Path "scripts/windows\uninstall-windows.ps1" -Destination (Join-Path $stageDir "uninstall-windows.ps1")
-          
-          # Copy app files to stage directory
-          $distDir = Join-Path $stageDir "dist"
-          Copy-Item -Path "dist" -Destination $distDir -Recurse
-          Copy-Item -Path "index.html" -Destination $stageDir
-          $nodeDir = Join-Path $stageDir "node_modules"
-          Copy-Item -Path "node_modules" -Destination $nodeDir -Recurse
-          Copy-Item -Path "package.json" -Destination $stageDir
-          
-          # Compiled TypeScript CLI under cli/
+          $appStageDir = Join-Path $stageDir "app"
           $cliStageDir = Join-Path $stageDir "cli"
-          Copy-Item -Path "dist\cli\*.js" -Destination $cliStageDir -Recurse
-          
-          # panelctl.cmd wrapper
+          New-Item -ItemType Directory -Path $appStageDir -Force | Out-Null
+          New-Item -ItemType Directory -Path $cliStageDir -Force | Out-Null
+
+          # Copy the Windows install and uninstall scripts
+          Copy-Item -Path "scripts\windows\install-windows.ps1" -Destination (Join-Path $stageDir "install-windows.ps1")
+          Copy-Item -Path "scripts\windows\uninstall-windows.ps1" -Destination (Join-Path $stageDir "uninstall-windows.ps1")
+
+          # Copy app files to stage/app directory
+          Copy-Item -Path "dist" -Destination (Join-Path $appStageDir "dist") -Recurse
+          Copy-Item -Path "index.html" -Destination $appStageDir
+          Copy-Item -Path "node_modules" -Destination (Join-Path $appStageDir "node_modules") -Recurse
+          Copy-Item -Path "package.json" -Destination $appStageDir
+
+          # Inject release version into staged package.json
+          $stagedPkgPath = Join-Path $appStageDir "package.json"
+          node -e "const fs=require('fs'),p=process.argv[1],pkg=JSON.parse(fs.readFileSync(p,'utf8'));pkg.version=process.argv[2];fs.writeFileSync(p,JSON.stringify(pkg,null,2)+'\n');" $stagedPkgPath $version
+
+          # Compiled TypeScript CLI under cli/
+          Copy-Item -Path "dist\cli\*.js" -Destination $cliStageDir
+
+          # panelctl.cmd wrapper at root pointing to cli/index.js
           $cmdPath = Join-Path $stageDir "panelctl.cmd"
-          Write-Output " @echo off" > $cmdPath
-          Write-Output " node $cliStageDir\cli\index.js %*" >> $cmdPath
-          
+          [System.IO.File]::WriteAllText($cmdPath, "@echo off`r`nnode `"%~dp0cli\index.js`" %*`r`n")
+
           # Create the zip package from the stage directory
-          Set-Location $stageDir
-          $zipPath = Join-Path $env:GITHUB_WORKSPACE "dist-release" "panel-control-windows-$ernv.zip"
-          Compress-Archive -Path * -DestinationPath $zipPath
-          
+          $zipPath = Join-Path $releaseDir "panel-control-windows-$version.zip"
+          if (Test-Path $zipPath) { Remove-Item -Force $zipPath }
+          Compress-Archive -Path (Join-Path $stageDir "*") -DestinationPath $zipPath
+
           # Clean up
           if (Test-Path $stageDir) { Remove-Item -Recurse -Force $stageDir }
 
