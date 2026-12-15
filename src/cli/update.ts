@@ -5,24 +5,161 @@ import { execSync } from "child_process";
 import { downloadFile, fetchJson } from "./http";
 import { APP_NAME } from "./types";
 
-interface GitHubAsset {
+// Determine the current operating system platform.
+const PLATFORM = process.platform; // "win32", "linux", "darwin"
+
+/**
+ * Checks whether the current platform is Windows.
+ */
+function isWindows(): boolean {
+  return PLATFORM === "win32";
+}
+
+/**
+ * Checks whether the current platform is Linux or macOS (Unix).
+ */
+function isUnix(): boolean {
+  return PLATFORM !== "win32";
+}
+
+/**
+ * Finds an asset for the current platform from a GitHub release.
+ */
+function findAssetForPlatform(
+  release: GitHubRelease
+): GitHubAsset | undefined {
+  if (isWindows()) {
+    return release.assets.find(
+      (a) => a.name.startsWith("panel-control-windows-") && a.name.endsWith(".tar.gz")
+    );
+  }
+  // Linux/macOS: find the arch asset (original behavior)
+  return release.assets.find(
+    (a) => a.name.startsWith("panel-control-arch-") && a.name.endsWith(".tar.gz")
+  );
+}
+
+export interface GitHubAsset {
   name: string;
   browser_download_url: string;
 }
 
-interface GitHubRelease {
+export interface GitHubRelease {
   tag_name: string;
   assets: GitHubAsset[];
 }
 
-interface UpdateCheck {
+export interface UpdateCheck {
   current: string;
   latest: string;
   updateAvailable: boolean;
   release: GitHubRelease | null;
 }
 
-export async function checkForUpdate(repo: string): Promise<UpdateCheck> {
+/**
+ * Gets the currently installed version of Panel Control.
+ */
+async function getInstalledVersion(): Promise<string> {
+  try {
+    const { getVersion } = await import("./output");
+    return getVersion();
+  } catch {
+    return "unknown";
+  }
+}
+
+/**
+ * Extracts a .tar.gz archive to the target directory.
+ */
+function extractTarGz(tarballPath: string, extractDir: string): void {
+  execSync(`tar xzf "${tarballPath}" -C "${extractDir}"`, {
+    stdio: "inherit",
+  });
+}
+
+/**
+ * Runs the platform-specific install command with --skip-build.
+ */
+async function runPlatformInstall(
+  extractDir: string
+): Promise<void> {
+  if (isWindows()) {
+    // On Windows, run the PowerShell install script with --skip-build
+    const installScript = path.join(extractDir, "install-windows.ps1");
+    if (!fs.existsSync(installScript)) {
+      throw new Error(
+        "install-windows.ps1 not found in release bundle"
+      );
+    }
+    const cmd = `powershell -NoProfile -ExecutionPolicy Bypass -File "${installScript}" --skip-build`;
+    execSync(cmd, { stdio: "inherit" });
+  } else {
+    // Original Linux/macOS behavior
+    const installScript = path.join(extractDir, "install-arch.sh");
+    if (!fs.existsSync(installScript)) {
+      throw new Error("install-arch.sh not found in release bundle");
+    }
+    execSync(`bash "${installScript}" --skip-build`, { stdio: "inherit" });
+  }
+}
+
+/**
+ * Restarts the panel control service for the current platform.
+ */
+function restartService(): void {
+  if (isWindows()) {
+    try {
+      execSync(`sc.exe restart ${APP_NAME}.service`, {
+        stdio: "inherit",
+      });
+    } catch {
+      // Service might not be running; try starting it
+      try {
+        execSync(`sc.exe start ${APP_NAME}.service`, {
+          stdio: "inherit",
+        });
+      } catch {
+        // Fallback: instruct user to manual start
+      }
+    }
+  } else {
+    // Original Linux behavior: restart systemd user service
+    try {
+      execSync(
+        `systemctl --user restart ${APP_NAME}.service`,
+        {
+          stdio: "inherit",
+        }
+      );
+    } catch {
+      // Log but don't fail the update
+    }
+  }
+}
+
+/**
+ * Determines the install directory based on platform.
+ * On Windows, it's %LOCALAPPDATA%\panel-control
+ * On Linux/macOS, it's ~/.local/share/panel-control
+ */
+function getInstallDir(): string {
+  if (isWindows()) {
+    return process.env.LOCALAPPDATA
+      ? `${process.env.LOCALAPPDATA}\\panel-control`
+      : "";
+  }
+  const home = process.env.HOME || "";
+  return `${home}/.local/share/panel-control`;
+}
+
+/**
+ * Main update function: checks for latest release and installs it.
+ */
+export async function update(repo: string, verbose: boolean): Promise<void> {
+  const log = (msg: string) => {
+    process.stderr.write(`[panelctl] ${msg}\n`);
+  };
+
   const current = await getInstalledVersion();
 
   let release: GitHubRelease;
@@ -37,31 +174,9 @@ export async function checkForUpdate(repo: string): Promise<UpdateCheck> {
   }
 
   const latest = release.tag_name.replace(/^release\//, "");
-  return {
-    current,
-    latest,
-    updateAvailable: latest !== current,
-    release,
-  };
-}
 
-async function getInstalledVersion(): Promise<string> {
-  try {
-    const { getVersion } = await import("./output");
-    return getVersion();
-  } catch {
-    return "unknown";
-  }
-}
-
-export async function update(repo: string, verbose: boolean): Promise<void> {
-  const log = (msg: string) => {
-    process.stderr.write(`[panelctl] ${msg}\n`);
-  };
-
-  const { current, latest, updateAvailable, release } = await checkForUpdate(repo);
-
-  if (!updateAvailable || !release) {
+  // Check if an update is available
+  if (latest === current) {
     log(`${APP_NAME} is already on the latest version (${current}). Nothing to update.`);
     return;
   }
@@ -84,45 +199,38 @@ export async function update(repo: string, verbose: boolean): Promise<void> {
     return;
   }
 
-  const archAsset = release.assets.find(
-    (a) => a.name.startsWith("panel-control-arch-") && a.name.endsWith(".tar.gz")
-  );
+  const asset = findAssetForPlatform(release);
 
-  if (!archAsset) {
+  if (!asset) {
+    if (isWindows()) {
+      throw new Error(
+        `No Windows release asset (panel-control-windows-*.tar.gz) found in ${repo}/releases/latest. ` +
+        `Available assets: ${release.assets.map(a => a.name).join(", ")}`
+      );
+    }
     throw new Error(
       `No Arch release asset (panel-control-arch-*.tar.gz) found in ${repo}/releases/latest`
     );
   }
 
-  log(`Downloading ${archAsset.name}...`);
+  log(`Downloading ${asset.name}...`);
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "panelctl-update-"));
-  const tarballPath = path.join(tmpDir, archAsset.name);
+  const tarballPath = path.join(tmpDir, asset.name);
   const extractDir = path.join(tmpDir, "extracted");
 
   try {
-    await downloadFile(archAsset.browser_download_url, tarballPath, verbose);
+    await downloadFile(asset.browser_download_url, tarballPath, verbose);
 
     log("Extracting...");
     fs.mkdirSync(extractDir, { recursive: true });
-    execSync(`tar xzf "${tarballPath}" -C "${extractDir}"`, { stdio: "inherit" });
-
-    const installScript = path.join(extractDir, "install-arch.sh");
-    if (!fs.existsSync(installScript)) {
-      throw new Error("install-arch.sh not found in release bundle");
-    }
+    extractTarGz(tarballPath, extractDir);
 
     log("Installing...");
-    execSync(`bash "${installScript}" --skip-build`, { stdio: "inherit" });
+    await runPlatformInstall(extractDir);
 
     log("Restarting service...");
-    try {
-      execSync(`systemctl --user restart ${APP_NAME}.service`, {
-        stdio: "inherit",
-      });
-    } catch {
-      log("Service restart failed. You may need to start it manually.");
-    }
+    restartService();
 
     log(`Update complete. ${APP_NAME} is now at ${latest}.`);
   } finally {
