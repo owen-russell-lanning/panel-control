@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { execSync } from "child_process";
+import { execFileSync, execSync } from "child_process";
 import { downloadFile, fetchJson } from "./http";
 import { WindowsLocalBackend } from "./local";
 import { APP_NAME } from "./types";
@@ -75,10 +75,11 @@ async function getInstalledVersion(): Promise<string> {
 function extractReleaseArchive(archivePath: string, extractDir: string): void {
   if (isWindows()) {
     const quote = (value: string) => `'${value.replace(/'/g, "''")}'`;
-    const script = `Expand-Archive -LiteralPath ${quote(archivePath)} -DestinationPath ${quote(extractDir)} -Force`;
+    const script = `$ProgressPreference = 'SilentlyContinue'\nExpand-Archive -LiteralPath ${quote(archivePath)} -DestinationPath ${quote(extractDir)} -Force`;
     const encodedScript = Buffer.from(script, "utf16le").toString("base64");
-    execSync(
-      `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand ${encodedScript}`,
+    execFileSync(
+      "powershell.exe",
+      ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encodedScript],
       { stdio: "inherit" }
     );
     return;

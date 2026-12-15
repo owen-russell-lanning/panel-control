@@ -1,4 +1,4 @@
-import { execSync, spawn } from "child_process";
+import { execFileSync, execSync, spawn } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { PanelBackend, StatusResult, SERVICE_NAME, APP_NAME } from "./types";
@@ -104,9 +104,11 @@ function powershellQuote(value: string): string {
 }
 
 function runPowerShell(script: string): string {
-  const encodedScript = Buffer.from(script, "utf16le").toString("base64");
-  return execSync(
-    `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand ${encodedScript}`,
+  const scriptWithQuietProgress = `$ProgressPreference = 'SilentlyContinue'\n${script}`;
+  const encodedScript = Buffer.from(scriptWithQuietProgress, "utf16le").toString("base64");
+  return execFileSync(
+    "powershell.exe",
+    ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encodedScript],
     { encoding: "utf8" }
   ).trim();
 }
@@ -282,8 +284,9 @@ $shortcut.Save()
     }
     await this.stop();
     await this.disable();
-    execSync(
-      `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${uninstaller}"`,
+    execFileSync(
+      "powershell.exe",
+      ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", uninstaller],
       { stdio: "inherit" }
     );
   }
