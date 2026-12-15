@@ -133,34 +133,38 @@ jobs:
           $ernv = "${{ steps.get-version.outputs.version }}"
           
           # Stage the release bundle
-          if (Test-Path dist-stage) {
-            Remove-Item -Recurse -Force dist-stage
-          }
-          New-Item -ItemType Directory -Path dist-stage
+          $stageDir = Join-Path $env:GITHUB_WORKSPACE "dist-stage"
+          if (Test-Path $stageDir) { Remove-Item -Recurse -Force $stageDir }
+          New-Item -ItemType Directory -Path $stageDir
           
           # Copy the Windows install and uninstall scripts
-          Copy-Item -Path "scripts/windows\install-windows.ps1" -Destination "dist-stage\install-windows.ps1"
-          Copy-Item -Path "scripts/windows\uninstall-windows.ps1" -Destination "dist-stage\uninstall-windows.ps1"
+          Copy-Item -Path "scripts/windows\install-windows.ps1" -Destination (Join-Path $stageDir "install-windows.ps1")
+          Copy-Item -Path "scripts/windows\uninstall-windows.ps1" -Destination (Join-Path $stageDir "uninstall-windows.ps1")
           
-          # App files
-          Copy-Item -Path "dist" -Destination "dist-stage\dist" -Recurse
-          Copy-Item -Path "index.html" -Destination "dist-stage"
-          Copy-Item -Path "node_modules" -Destination "dist-stage" -Recurse
-          Copy-Item -Path "package.json" -Destination "dist-stage"
+          # Copy app files to stage directory
+          $distDir = Join-Path $stageDir "dist"
+          Copy-Item -Path "dist" -Destination $distDir -Recurse
+          Copy-Item -Path "index.html" -Destination $stageDir
+          $nodeDir = Join-Path $stageDir "node_modules"
+          Copy-Item -Path "node_modules" -Destination $nodeDir -Recurse
+          Copy-Item -Path "package.json" -Destination $stageDir
           
           # Compiled TypeScript CLI under cli/
-          Copy-Item -Path "dist\cli\*.js" -Destination "dist-stage\cli" -Recurse
+          $cliStageDir = Join-Path $stageDir "cli"
+          Copy-Item -Path "dist\cli\*.js" -Destination $cliStageDir -Recurse
           
           # panelctl.cmd wrapper
-          Write-Output " @echo off" > dist-stage\panelctl.cmd
-          Write-Output " node dist-stage\cli\index.js %*" >> dist-stage\panelctl.cmd
+          $cmdPath = Join-Path $stageDir "panelctl.cmd"
+          Write-Output " @echo off" > $cmdPath
+          Write-Output " node $cliStageDir\cli\index.js %*" >> $cmdPath
           
-          # Create the zip package
-          Set-Location dist-stage
-          Compress-Archive -Path * -DestinationPath "..\dist-release\panel-control-windows-$ernv.zip"
+          # Create the zip package from the stage directory
+          Set-Location $stageDir
+          $zipPath = Join-Path $env:GITHUB_WORKSPACE "dist-release" "panel-control-windows-$ernv.zip"
+          Compress-Archive -Path * -DestinationPath $zipPath
           
           # Clean up
-          Remove-Item -Path "dist-stage" -Recurse -Force
+          if (Test-Path $stageDir) { Remove-Item -Recurse -Force $stageDir }
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
