@@ -4,6 +4,7 @@ import * as os from "os";
 import * as path from "path";
 import * as winston from "winston";
 import { imageBufferToDataUrl } from "../../shared/utils";
+import { getWallpaperEngineBackgroundPath } from "./os-services/windows-os-service/wallpaper-engine";
 
 const COMMAND_TIMEOUT_MS = 5000;
 
@@ -144,6 +145,11 @@ export class DesktopBackgroundService {
   }
 
   private getWindowsBackgroundPath(): string | null {
+    const wallpaperEngineBackground = getWallpaperEngineBackgroundPath(this.logger);
+    if (wallpaperEngineBackground) {
+      return wallpaperEngineBackground;
+    }
+
     const script = [
       "$wallpaper = (Get-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name WallPaper -ErrorAction SilentlyContinue).WallPaper",
       "if ($wallpaper -and (Test-Path -LiteralPath $wallpaper)) { (Resolve-Path -LiteralPath $wallpaper).Path }",
