@@ -3,6 +3,7 @@ import * as os from "os";
 import * as path from "path";
 import { execSync } from "child_process";
 import { downloadFile, fetchJson } from "./http";
+import { WindowsLocalBackend } from "./local";
 import { APP_NAME } from "./types";
 
 // Determine the current operating system platform.
@@ -30,7 +31,7 @@ function findAssetForPlatform(
 ): GitHubAsset | undefined {
   if (isWindows()) {
     return release.assets.find(
-      (a) => a.name.startsWith("panel-control-windows-") && a.name.endsWith(".tar.gz")
+      (a) => a.name.startsWith("panel-control-windows-") && a.name.endsWith(".zip")
     );
   }
   // Linux/macOS: find the arch asset (original behavior)
@@ -69,10 +70,20 @@ async function getInstalledVersion(): Promise<string> {
 }
 
 /**
- * Extracts a .tar.gz archive to the target directory.
+ * Extracts a platform release archive to the target directory.
  */
-function extractTarGz(tarballPath: string, extractDir: string): void {
-  execSync(`tar xzf "${tarballPath}" -C "${extractDir}"`, {
+function extractReleaseArchive(archivePath: string, extractDir: string): void {
+  if (isWindows()) {
+    const quote = (value: string) => `'${value.replace(/'/g, "''")}'`;
+    const script = `Expand-Archive -LiteralPath ${quote(archivePath)} -DestinationPath ${quote(extractDir)} -Force`;
+    const encodedScript = Buffer.from(script, "utf16le").toString("base64");
+    execSync(
+      `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand ${encodedScript}`,
+      { stdio: "inherit" }
+    );
+    return;
+  }
+  execSync(`tar xzf "${archivePath}" -C "${extractDir}"`, {
     stdio: "inherit",
   });
 }
@@ -104,36 +115,20 @@ async function runPlatformInstall(
 }
 
 /**
- * Restarts the panel control service for the current platform.
+ * Restarts Panel Control after an update.
  */
-function restartService(): void {
+async function restartService(): Promise<void> {
   if (isWindows()) {
-    try {
-      execSync(`sc.exe restart ${APP_NAME}.service`, {
-        stdio: "inherit",
-      });
-    } catch {
-      // Service might not be running; try starting it
-      try {
-        execSync(`sc.exe start ${APP_NAME}.service`, {
-          stdio: "inherit",
-        });
-      } catch {
-        // Fallback: instruct user to manual start
-      }
-    }
-  } else {
-    // Original Linux behavior: restart systemd user service
-    try {
-      execSync(
-        `systemctl --user restart ${APP_NAME}.service`,
-        {
-          stdio: "inherit",
-        }
-      );
-    } catch {
-      // Log but don't fail the update
-    }
+    await new WindowsLocalBackend(false).start();
+    return;
+  }
+
+  try {
+    execSync(`systemctl --user restart ${APP_NAME}.service`, {
+      stdio: "inherit",
+    });
+  } catch {
+    // Log but don't fail the update
   }
 }
 
@@ -204,7 +199,7 @@ export async function update(repo: string, verbose: boolean): Promise<void> {
   if (!asset) {
     if (isWindows()) {
       throw new Error(
-        `No Windows release asset (panel-control-windows-*.tar.gz) found in ${repo}/releases/latest. ` +
+        `No Windows release asset (panel-control-windows-*.zip) found in ${repo}/releases/latest. ` +
         `Available assets: ${release.assets.map(a => a.name).join(", ")}`
       );
     }
@@ -224,13 +219,16 @@ export async function update(repo: string, verbose: boolean): Promise<void> {
 
     log("Extracting...");
     fs.mkdirSync(extractDir, { recursive: true });
-    extractTarGz(tarballPath, extractDir);
+    extractReleaseArchive(tarballPath, extractDir);
 
     log("Installing...");
+    if (isWindows()) {
+      await new WindowsLocalBackend(verbose).stop();
+    }
     await runPlatformInstall(extractDir);
 
-    log("Restarting service...");
-    restartService();
+    log("Restarting Panel Control...");
+    await restartService();
 
     log(`Update complete. ${APP_NAME} is now at ${latest}.`);
   } finally {

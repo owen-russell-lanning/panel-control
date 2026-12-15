@@ -8,11 +8,17 @@ import {
   PanelCommand,
   PanelBackend,
 } from "./types";
-import { LocalSystemdBackend, startWindowsApp } from "./local";
+import { LocalSystemdBackend, WindowsLocalBackend } from "./local";
 import { RemoteHttpBackend } from "./remote";
 import { update } from "./update";
 
 const DEFAULT_REPO = "owen-russell-lanning/panel-control";
+
+function getLocalBackend(verbose: boolean): PanelBackend {
+  return process.platform === "win32"
+    ? new WindowsLocalBackend(verbose)
+    : new LocalSystemdBackend(verbose);
+}
 
 function usage(): void {
   console.log(`
@@ -141,10 +147,8 @@ async function main(): Promise<void> {
       case "start": {
         if (host) {
           await new RemoteHttpBackend(host, verbose).start();
-        } else if (process.platform === "win32") {
-          await startWindowsApp(verbose);
         } else {
-          await new LocalSystemdBackend(verbose).start();
+          await getLocalBackend(verbose).start();
         }
         console.log(output === "json" ? formatAction("start", output) : `${APP_NAME} started.`);
         break;
@@ -152,7 +156,7 @@ async function main(): Promise<void> {
       case "stop": {
         const backend = host
           ? new RemoteHttpBackend(host, verbose)
-          : new LocalSystemdBackend(verbose);
+          : getLocalBackend(verbose);
         await backend.stop();
         console.log(output === "json" ? formatAction("stop", output) : `${APP_NAME} stopped.`);
         break;
@@ -160,7 +164,7 @@ async function main(): Promise<void> {
       case "restart": {
         const backend = host
           ? new RemoteHttpBackend(host, verbose)
-          : new LocalSystemdBackend(verbose);
+          : getLocalBackend(verbose);
         await backend.restart();
         console.log(output === "json" ? formatAction("restart", output) : `${APP_NAME} restarted.`);
         break;
@@ -168,35 +172,35 @@ async function main(): Promise<void> {
       case "status": {
         const backend = host
           ? new RemoteHttpBackend(host, verbose)
-          : new LocalSystemdBackend(verbose);
+          : getLocalBackend(verbose);
         const status = await backend.status();
         console.log(formatStatus(status, output));
         break;
       }
       case "enable": {
-        const backend = new LocalSystemdBackend(verbose);
+        const backend = getLocalBackend(verbose);
         await backend.enable();
         console.log(`${APP_NAME} enabled.`);
         break;
       }
       case "disable": {
-        const backend = new LocalSystemdBackend(verbose);
+        const backend = getLocalBackend(verbose);
         await backend.disable();
         console.log(`${APP_NAME} disabled.`);
         break;
       }
       case "logs": {
-        const backend = new LocalSystemdBackend(verbose);
+        const backend = getLocalBackend(verbose);
         await backend.logs();
         break;
       }
       case "install": {
-        const backend = new LocalSystemdBackend(verbose);
+        const backend = getLocalBackend(verbose);
         await backend.install();
         break;
       }
       case "uninstall": {
-        const backend = new LocalSystemdBackend(verbose);
+        const backend = getLocalBackend(verbose);
         await backend.uninstall();
         break;
       }

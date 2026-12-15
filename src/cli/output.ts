@@ -56,7 +56,7 @@ export function formatStatus(
   if (status.installed === "no") {
     return `${status.app} is not installed.`;
   }
-  return `${status.app}: ${status.active} (service ${status.enabled})`;
+  return `${status.app}: ${status.active} (autostart ${status.enabled})`;
 }
 
 export function formatAction(

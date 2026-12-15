@@ -99,38 +99,192 @@ export class LocalSystemdBackend implements PanelBackend {
   }
 }
 
-export async function startWindowsApp(verbose: boolean): Promise<void> {
-  const localAppData = process.env.LOCALAPPDATA;
-  if (!localAppData) {
-    throw new Error("LOCALAPPDATA is not set; cannot locate the Panel Control installation.");
+function powershellQuote(value: string): string {
+  return `'${value.replace(/'/g, "''")}'`;
+}
+
+function runPowerShell(script: string): string {
+  const encodedScript = Buffer.from(script, "utf16le").toString("base64");
+  return execSync(
+    `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand ${encodedScript}`,
+    { encoding: "utf8" }
+  ).trim();
+}
+
+export class WindowsLocalBackend implements PanelBackend {
+  constructor(private readonly verbose: boolean) {}
+
+  private get installDir(): string {
+    const localAppData = process.env.LOCALAPPDATA;
+    if (!localAppData) {
+      throw new Error("LOCALAPPDATA is not set; cannot locate the Panel Control installation.");
+    }
+    return path.join(localAppData, APP_NAME);
   }
 
-  const installDir = path.join(localAppData, APP_NAME);
-  const electronPath = path.join(
-    installDir,
-    "node_modules",
-    "electron",
-    "dist",
-    "electron.exe"
-  );
-  if (!fs.existsSync(electronPath)) {
-    throw new Error(`Panel Control's Electron executable was not found at ${electronPath}`);
+  private get electronPath(): string {
+    return path.join(
+      this.installDir,
+      "node_modules",
+      "electron",
+      "dist",
+      "electron.exe"
+    );
   }
 
-  if (verbose) {
-    process.stderr.write(`[panelctl] Launching Panel Control from ${installDir}\n`);
+  private get startupShortcutPath(): string {
+    const appData = process.env.APPDATA;
+    if (!appData) {
+      throw new Error("APPDATA is not set; cannot locate the Startup folder.");
+    }
+    return path.join(
+      appData,
+      "Microsoft",
+      "Windows",
+      "Start Menu",
+      "Programs",
+      "Startup",
+      `${APP_NAME}.lnk`
+    );
   }
 
-  await new Promise<void>((resolve, reject) => {
-    const child = spawn(electronPath, [installDir], {
-      cwd: installDir,
-      detached: true,
-      stdio: "ignore",
+  private getRunningProcessIds(): number[] {
+    if (!fs.existsSync(this.electronPath)) {
+      return [];
+    }
+
+    const script = `
+$electronPath = ${powershellQuote(this.electronPath)}
+Get-CimInstance -ClassName Win32_Process -Filter "Name = 'electron.exe'" |
+  Where-Object {
+    $_.ExecutablePath -and
+    [string]::Equals($_.ExecutablePath, $electronPath, [System.StringComparison]::OrdinalIgnoreCase) -and
+    $_.CommandLine -and
+    $_.CommandLine -notmatch '(?i)(^|\\s)--type='
+  } |
+  ForEach-Object { $_.ProcessId }
+`;
+    const output = runPowerShell(script);
+    if (!output) {
+      return [];
+    }
+    return output.split(/\r?\n/).map((processId) => {
+      const parsed = Number(processId);
+      if (!Number.isInteger(parsed) || parsed <= 0) {
+        throw new Error(`Invalid process ID returned by Windows: ${processId}`);
+      }
+      return parsed;
     });
-    child.once("error", reject);
-    child.once("spawn", () => {
-      child.unref();
-      resolve();
+  }
+
+  public log(message: string): void {
+    if (this.verbose) {
+      process.stderr.write(`[panelctl] ${message}\n`);
+    }
+  }
+
+  public async start(): Promise<void> {
+    if (!fs.existsSync(this.electronPath)) {
+      throw new Error(`Panel Control's Electron executable was not found at ${this.electronPath}`);
+    }
+    if (this.getRunningProcessIds().length > 0) {
+      this.log("Panel Control is already running.");
+      return;
+    }
+
+    this.log(`Launching Panel Control from ${this.installDir}`);
+    await new Promise<void>((resolve, reject) => {
+      const child = spawn(this.electronPath, [this.installDir], {
+        cwd: this.installDir,
+        detached: true,
+        stdio: "ignore",
+      });
+      child.once("error", reject);
+      child.once("spawn", () => {
+        child.unref();
+        resolve();
+      });
     });
-  });
+  }
+
+  public async stop(): Promise<void> {
+    const processIds = this.getRunningProcessIds();
+    for (const processId of processIds) {
+      this.log(`Stopping Panel Control process ${processId}.`);
+      execSync(`taskkill.exe /PID ${processId} /T /F`, { stdio: "ignore" });
+    }
+  }
+
+  public async restart(): Promise<void> {
+    await this.stop();
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      if (this.getRunningProcessIds().length === 0) {
+        await this.start();
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    throw new Error("Panel Control did not stop in time to restart.");
+  }
+
+  public async status(): Promise<StatusResult> {
+    const installed = fs.existsSync(this.electronPath);
+    const running = installed && this.getRunningProcessIds().length > 0;
+    return {
+      app: APP_NAME,
+      installed: installed ? "yes" : "no",
+      active: running ? "active" : "inactive",
+      enabled: fs.existsSync(this.startupShortcutPath) ? "enabled" : "disabled",
+    };
+  }
+
+  public async enable(): Promise<void> {
+    if (!fs.existsSync(this.electronPath)) {
+      throw new Error(`Panel Control's Electron executable was not found at ${this.electronPath}`);
+    }
+
+    const shortcutPath = this.startupShortcutPath;
+    const script = `
+$startupDirectory = ${powershellQuote(path.dirname(shortcutPath))}
+New-Item -ItemType Directory -Path $startupDirectory -Force | Out-Null
+$shell = New-Object -ComObject WScript.Shell
+$shortcut = $shell.CreateShortcut(${powershellQuote(shortcutPath)})
+$shortcut.TargetPath = ${powershellQuote(this.electronPath)}
+$shortcut.Arguments = '"' + ${powershellQuote(this.installDir)} + '"'
+$shortcut.WorkingDirectory = ${powershellQuote(this.installDir)}
+$shortcut.Save()
+`;
+    runPowerShell(script);
+  }
+
+  public async disable(): Promise<void> {
+    if (fs.existsSync(this.startupShortcutPath)) {
+      fs.unlinkSync(this.startupShortcutPath);
+    }
+  }
+
+  public async logs(): Promise<never> {
+    throw new Error("Following application logs is not supported on Windows.");
+  }
+
+  public async install(): Promise<void> {
+    throw new Error("On Windows, install Panel Control using install-windows.ps1.");
+  }
+
+  public async uninstall(): Promise<void> {
+    const uninstaller = path.join(
+      process.env.LOCALAPPDATA ?? "",
+      "bin",
+      "uninstall-windows.ps1"
+    );
+    if (!fs.existsSync(uninstaller)) {
+      throw new Error(`Windows uninstaller not found at ${uninstaller}`);
+    }
+    await this.stop();
+    await this.disable();
+    execSync(
+      `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${uninstaller}"`,
+      { stdio: "inherit" }
+    );
+  }
 }

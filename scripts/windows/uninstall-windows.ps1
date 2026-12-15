@@ -47,6 +47,7 @@ $envDir = Join-Path $env:APPDATA $appName
 $envFile = Join-Path $envDir "environment"
 $serviceName = "$appName.service"
 $cliCmd = Join-Path $binDir "panelctl.cmd"
+$startupShortcut = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Startup\panel-control.lnk"
 
 Write-Host "==> Panel Control Windows uninstaller"
 
@@ -95,6 +96,17 @@ else {
 Write-Host "==> Removing panelctl CLI: $cliCmd"
 if (Test-Path $cliCmd) {
   Remove-Item -Force -Path $cliCmd
+  Write-Host "    removed."
+}
+else {
+  Write-Host "    not found, skipping."
+}
+
+# --- Remove startup shortcut ---
+
+Write-Host "==> Removing startup shortcut: $startupShortcut"
+if (Test-Path $startupShortcut) {
+  Remove-Item -Force -Path $startupShortcut
   Write-Host "    removed."
 }
 else {

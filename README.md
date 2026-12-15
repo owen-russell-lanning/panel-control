@@ -121,7 +121,9 @@ scripts/arch/uninstall-arch.sh --purge
 
 ### CLI (`panelctl`)
 
-The `panelctl` CLI wraps `systemctl --user` and the remote OS host API.
+The `panelctl` CLI manages the local app (using a systemd user service on
+Linux and the installed app plus its login shortcut on Windows) or controls a
+remote OS host through its API. Windows log streaming is not supported.
 It is written in TypeScript and compiled to `dist/cli/index.js`.
 
 ```bash

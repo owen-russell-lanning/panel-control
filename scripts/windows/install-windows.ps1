@@ -202,8 +202,10 @@ else {
   Write-Host "    WARNING: CLI files not found; panelctl CLI not installed"
 }
 
-# Also install uninstall script next to panelctl so `panelctl uninstall` can find it.
-# We'll just reference the Windows uninstall script; no need to copy.
+$uninstallerSource = Join-Path $scriptDir "uninstall-windows.ps1"
+if (Test-Path $uninstallerSource) {
+  Copy-Item -Path $uninstallerSource -Destination (Join-Path $binDir "uninstall-windows.ps1") -Force
+}
 
 # --- Create runtime directories for service ---
 
@@ -291,7 +293,7 @@ if ($serviceCreationFailed) {
   $shell = New-Object -ComObject WScript.Shell
   $lnk = $shell.CreateShortcut($shortcutPath)
   $lnk.TargetPath = "$installedElectron"
-  $lnk.Arguments = "$installDir"
+  $lnk.Arguments = "`"$installDir`""
   $lnk.WorkingDirectory = "$installDir"
   $lnk.Save()
 
