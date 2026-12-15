@@ -233,14 +233,30 @@ if (Test-Path $serviceWrapper) {
 [System.IO.File]::WriteAllText($serviceWrapper, $wrapperContent2)
 
 # Create the Windows service using sc.exe
-& sc.exe create $serviceName `
-  binPath= "`"$serviceWrapper`"" `
-  start= auto `
-  DisplayName= "Panel Control"
+$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+$principal = New-Object Security.Principal.WindowsPrincipal($identity)
+$isAdministrator = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+$serviceCreationFailed = $false
 
-if ($LASTEXITCODE -ne 0) {
-  Write-Warning "  sc.exe service creation returned error $LASTEXITCODE"
+if (-not $isAdministrator) {
+  Write-Host "    Administrator privileges are not available; skipping Windows service creation."
+  $serviceCreationFailed = $true
+}
+else {
+  & sc.exe create $serviceName `
+    binPath= "`"$serviceWrapper`"" `
+    start= auto `
+    DisplayName= "Panel Control"
+
+  if ($LASTEXITCODE -ne 0) {
+    Write-Warning "  sc.exe service creation returned error $LASTEXITCODE"
+    $serviceCreationFailed = $true
+  }
+}
+
+if ($serviceCreationFailed) {
   Write-Host "  Attempting fallback: creating startup shortcut instead..."
+  Write-Host "  To attempt Windows service installation, run this script as Administrator."
 
   # Fallback: create a startup shortcut
   $startupDir = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Startup"
