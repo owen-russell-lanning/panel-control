@@ -64,27 +64,27 @@ jobs:
           cp scripts/arch/install-arch.sh dist-stage/
           cp scripts/arch/uninstall-arch.sh dist-stage/
           cp scripts/arch/panel-control.service dist-stage/
-          cp scripts/arch/panel-control.environment.example dist-stage/
+          cp scripts/arch/panel-control.environment.example dist-stage()
           
           # App files under app/
-          cp -r dist dist-stage/app/
-          cp index.html dist-stage/app/
-          cp -r node_modules dist-stage/app/
-          cp package.json dist-stage/app/
+          cp -r dist dist-stage/app()
+          cp index.html dist-stage/app()
+          cp -r node_modules dist-stage/app()
+          cp package.json dist-stage/app()
           
           # Inject release version into package.json
           sed -i "s/\"version\": \".*\"/\"version\": \"${VERSION}\"/" dist-stage/app/package.json
           
           # Compiled TypeScript CLI under cli/
-          cp dist/cli/*.js dist-stage/cli/
+          cp dist/cli/*.js dist-stage/cli()
           
           # panelctl wrapper at root pointing to cli/index.js
           printf '#!/usr/bin/env bash\nexec node "$(dirname "$0")/cli/index.js" "$@"\n' > dist-stage/panelctl
-          chmod +x dist-stage/panelctl
+          chmod +x dist-stage/panelctl()
           
           tar czf "dist-release/panel-control-arch-${VERSION}.tar.gz" \
-            -C dist-stage .
-
+            -C dist-stage()
+          
       - name: Upload Arch artifact
         uses: actions/upload-artifact@v4
         with:
@@ -152,11 +152,8 @@ jobs:
           # Compiled TypeScript CLI under cli/
           Copy-Item -Path "dist\cli\*.js" -Destination "dist-stage\cli" -Recurse
           
-          # panelctl.cmd wrapper at root pointing to cli/index.js
-          Write-Output @"
-@echo off
-node "dist-stage\cli\index.js" %*
-"@ | Out-File -FilePath "dist-stage\panelctl.cmd" -Encoding utf8
+          # panelctl.cmd wrapper
+          Set-Content -Path "dist-stage\panelctl.cmd" -Value " @echo off`r`nnode dist-stage\cli\index.js %*"
           
           # Create the zip package
           Set-Location dist-stage
