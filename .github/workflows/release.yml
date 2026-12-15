@@ -146,16 +146,12 @@ jobs:
           Copy-Item -Path "node_modules" -Destination "dist-stage" -Recurse
           Copy-Item -Path "package.json" -Destination "dist-stage"
           
-          # Inject release version into package.json
-          $pkg = Get-Content "dist-stage\package.json"
-          $pkg[0] = $pkg[0].Replace('"version": "0.2.3"', `"version": "$ernv"')
-          $pkg | Set-Content "dist-stage\package.json"
-          
           # Compiled TypeScript CLI under cli/
           Copy-Item -Path "dist\cli\*.js" -Destination "dist-stage\cli" -Recurse
           
           # panelctl.cmd wrapper
-          Set-Content -Path "dist-stage\panelctl.cmd" -Value " @echo off`r`nnode dist-stage\cli\index.js %*"
+          Write-Output " @echo off" > dist-stage\panelctl.cmd
+          Write-Output " node dist-stage\cli\index.js %*" >> dist-stage\panelctl.cmd
           
           # Create the zip package
           Set-Location dist-stage
