@@ -202,25 +202,12 @@ export function GameSettingsPage(): React.JSX.Element {
             )}
           </>
         )}
-        {window.panel?.platform === "win32" && (
+          {window.panel?.platform === "win32" && (
           <>
             <p className="text-body-secondary mb-3">
               PresentMon monitors selected games without changing Steam launch
               options.
             </p>
-            {helperStatus && (
-              <div
-                className={`alert mb-0 ${
-                  helperStatus.installed ? "alert-success" : "alert-warning"
-                }`}
-                role="status"
-              >
-                PresentMon is{" "}
-                {helperStatus.installed ? "installed" : "not installed"}.
-                {!helperStatus.installed &&
-                  " Install PresentMon and add it to PATH or set PRESENTMON_PATH."}
-              </div>
-            )}
           </>
         )}
       </section>
@@ -356,50 +343,14 @@ export function GameSettingsPage(): React.JSX.Element {
                     ) : (
                       <button
                         type="button"
-                        className="game-monitoring-switch"
-                        role="switch"
-                        aria-checked={game.monitoringEnabled}
-                        aria-label={`Monitoring for ${game.name}${
-                          game.steamUserId
-                            ? ` for Steam user ${game.steamUserName ?? game.steamUserId}`
-                            : ""
-                        }`}
-                        disabled={
-                          savingGameKeys.has(gameKey) ||
-                          savingExcludedGameKeys.has(gameKey)
-                        }
-                        onClick={() =>
-                          void setGameEnabled(game, !game.monitoringEnabled)
-                        }
+                        className="btn btn-sm btn-outline-secondary"
+                        aria-label={`${game.excluded ? "Include" : "Exclude"} ${game.name}`}
+                        disabled={savingExcludedGameKeys.has(gameKey)}
+                        onClick={() => void setGameExcluded(game, !game.excluded)}
                       >
-                        <span
-                          className="custom-switch mb-0 pointer-events-none"
-                          aria-hidden="true"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={game.monitoringEnabled}
-                            readOnly
-                            tabIndex={-1}
-                          />
-                          <span className="custom-switch-slider" />
-                        </span>
+                        Exclude
                       </button>
                     )}
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-outline-secondary"
-                      aria-label={`${game.excluded ? "Include" : "Exclude"} ${game.name}`}
-                      disabled={
-                        savingGameKeys.has(gameKey) ||
-                        savingExcludedGameKeys.has(gameKey)
-                      }
-                      onClick={() =>
-                        void setGameExcluded(game, !game.excluded)
-                      }
-                    >
-                      {game.excluded ? "Include" : "Exclude"}
-                    </button>
                   </div>
                 </div>
               );

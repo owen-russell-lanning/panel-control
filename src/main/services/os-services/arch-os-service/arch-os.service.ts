@@ -14,11 +14,12 @@ import { ArchAudio } from "./util/arch-audio";
 import { ArchCpu } from "./util/arch-cpu";
 import { ArchDisks } from "./util/arch-disks";
 import { ArchGame } from "./util/games/arch-game";
+import { ArchGameStats } from "./util/games/arch-game-stats";
 import { ArchGpu } from "./util/arch-gpu";
 import { ArchMemory } from "./util/arch-memory";
 import { ArchMusic } from "./util/arch-music";
 import { ArchThisApp } from "./util/arch-this-app";
-import { OsService } from "../../os.service";
+import { GamePerformanceMetrics, OsService } from "../../os.service";
 
 export class ArchOsService  implements OsService   {
   public readonly logger: winston.Logger;
@@ -26,6 +27,7 @@ export class ArchOsService  implements OsService   {
   private readonly disks: ArchDisks;
   private readonly gpu: ArchGpu;
   private readonly game: ArchGame;
+  private readonly gameStats: ArchGameStats;
   private readonly memory: ArchMemory;
   private readonly music: ArchMusic;
   private readonly audio: ArchAudio;
@@ -37,6 +39,9 @@ export class ArchOsService  implements OsService   {
     this.disks = new ArchDisks();
     this.gpu = new ArchGpu();
     this.game = new ArchGame(this.logger);
+    this.gameStats = new ArchGameStats(
+      this.logger.child({ service: "ArchGameStats" })
+    );
     this.memory = new ArchMemory();
     this.music = new ArchMusic();
     this.audio = new ArchAudio();
@@ -90,6 +95,17 @@ export class ArchOsService  implements OsService   {
     excludedGameIds?: string[]
   ): Promise<FullscreenApp | null> {
     return this.game.getRunningGame(excludedGameIds);
+  }
+
+  public getGamePerformanceMetrics(
+    app: FullscreenApp,
+    gameName: string | undefined
+  ): GamePerformanceMetrics {
+    return this.gameStats.getMetrics(app, gameName);
+  }
+
+  public stopGamePerformanceMetrics(): void {
+    this.gameStats.stop();
   }
 
   public async getSteamGameInstalls(): Promise<SteamGameInstall[]> {

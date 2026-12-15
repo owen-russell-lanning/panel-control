@@ -8,11 +8,10 @@ import {
   SteamGame,
   SteamGameInstall,
 } from "../../shared/types";
-import {
-  GameFpsService,
+import type {
   GamePerformanceMetrics,
-} from "./game-fps.service";
-import { OsService } from "./os.service";
+  OsService,
+} from "./os.service";
 import { SettingsService } from "./settings.service";
 import { GameArtworkService } from "./game-artwork.service";
 import { createDefaultProviders } from "./artwork-providers";
@@ -23,7 +22,6 @@ export class GameService {
     string,
     Promise<string | undefined>
   >();
-  private readonly fpsService: GameFpsService;
   private lastBroadcastPerformance:
     | { gameKey: string; metrics: GamePerformanceMetrics }
     | undefined;
@@ -33,9 +31,6 @@ export class GameService {
     private readonly settingsService: SettingsService,
     public readonly logger: winston.Logger
   ) {
-    this.fpsService = new GameFpsService(
-      logger.child({ service: "GameFpsService" })
-    );
     this.artworkService = new GameArtworkService(
       logger.child({ service: "GameArtworkService" }),
       createDefaultProviders(
@@ -125,7 +120,7 @@ export class GameService {
   }
 
   public stop(): void {
-    this.fpsService.stop();
+    this.osService.stopGamePerformanceMetrics();
     this.lastBroadcastPerformance = undefined;
   }
 
@@ -340,7 +335,7 @@ export class GameService {
       );
       if (steamGame) {
         if (this.isGameExcluded(this.getSteamGameExclusionKey(steamGame.appId))) {
-          this.fpsService.stop();
+          this.osService.stopGamePerformanceMetrics();
           return null;
         }
         return await this.createCurrentGame(runningGame, steamGame, includeFps);
@@ -350,7 +345,7 @@ export class GameService {
       return await this.createCurrentGame(runningGame, null, includeFps);
     }
 
-    this.fpsService.stop();
+    this.osService.stopGamePerformanceMetrics();
     return null;
   }
 
@@ -392,29 +387,33 @@ export class GameService {
     let gameName = app.nickname ?? app.processName;
 
     if (steamGame) {
-      fpsEnabled = (
-        this.settingsService.getSettings().gameMonitoringEnabledAppIds ?? []
-      ).some(
-        (key) =>
-          key === steamGame.appId || key.endsWith(`:${steamGame.appId}`)
-      );
-      gameName = steamGame.name;
-    } else {
-      const enabledIds = new Set(
-        this.settingsService.getSettings().gameMonitoringEnabledAppIds ?? []
+      const excludedIds = new Set(
+        this.settingsService.getSettings().excludedGameIds ?? []
       );
       fpsEnabled =
-        enabledIds.has(`non-steam:${gameName}`) ||
-        (app.nickname ? enabledIds.has(`non-steam:${app.nickname}`) : false) ||
-        enabledIds.has(`non-steam:${app.processName}`);
+        includeFps &&
+        !excludedIds.has(`steam:${steamGame.appId}`);
+      gameName = steamGame.name;
+    } else {
+      const excludedIds = new Set(
+        this.settingsService.getSettings().excludedGameIds ?? []
+      );
+      const gameKeys = [
+        `non-steam:${gameName}`,
+        app.nickname ? `non-steam:${app.nickname}` : "",
+        `non-steam:${app.processName}`,
+      ].filter(Boolean);
+      fpsEnabled =
+        includeFps &&
+        !gameKeys.some((key) => excludedIds.has(key));
     }
 
     if (!fpsEnabled) {
-      this.fpsService.stop();
+      this.osService.stopGamePerformanceMetrics();
     }
     const metrics =
       includeFps && fpsEnabled
-        ? this.fpsService.getMetrics(app, gameName)
+        ? await this.osService.getGamePerformanceMetrics(app, gameName)
         : { fps: null, frameTimeSamples: [] };
 
     const artwork = await this.artworkService.getGameArtwork(

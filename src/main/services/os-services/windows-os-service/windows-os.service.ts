@@ -12,13 +12,14 @@ import { WindowsAudio } from "./util/windows-audio";
 import { WindowsCpu } from "./util/windows-cpu";
 import { WindowsDisks } from "./util/windows-disks";
 import { WindowsGame } from "./util/games/windows-game";
+import { WindowsGameStats } from "./util/games/windows-game-stats";
 import { WindowsGpu } from "./util/windows-gpu";
 import { WindowsMemory } from "./util/windows-memory";
 import { WindowsMusic } from "./util/windows-music";
 import { WindowsThisApp } from "./util/windows-this-app";
 import { WindowsMiscGames } from "./util/games/windows-misc-games";
 import { LibreHardwareWrapper } from "./util/libre-hardware-wrapper";
-import { OsService } from "../../os.service";
+import { GamePerformanceMetrics, OsService } from "../../os.service";
 import { promisifyExecFile } from "../../../../shared/utils/process.util";
 import fs from "node:fs";
 
@@ -28,6 +29,7 @@ export class WindowsOsService implements OsService {
   private readonly disks: WindowsDisks;
   private readonly gpu: WindowsGpu;
   private readonly game: WindowsGame;
+  private readonly gameStats: WindowsGameStats;
   private readonly memory: WindowsMemory;
   private readonly music: WindowsMusic;
   private readonly audio: WindowsAudio;
@@ -42,6 +44,9 @@ export class WindowsOsService implements OsService {
     this.disks = new WindowsDisks();
     this.gpu = new WindowsGpu(this.libreHardwareWrapper);
     this.game = new WindowsGame();
+    this.gameStats = new WindowsGameStats(
+      this.logger.child({ service: "WindowsGameStats" })
+    );
     this.miscGames = new WindowsMiscGames(this.logger);
     this.memory = new WindowsMemory(this.libreHardwareWrapper);
     this.music = new WindowsMusic();
@@ -95,6 +100,17 @@ export class WindowsOsService implements OsService {
     excludedGameIds?: string[]
   ): Promise<FullscreenApp | null> {
     return this.game.getRunningGame(excludedGameIds);
+  }
+
+  public getGamePerformanceMetrics(
+    app: FullscreenApp,
+    gameName: string | undefined
+  ): GamePerformanceMetrics {
+    return this.gameStats.getMetrics(app, gameName);
+  }
+
+  public stopGamePerformanceMetrics(): void {
+    this.gameStats.stop();
   }
 
   public async getSteamGameInstalls(): Promise<SteamGameInstall[]> {
@@ -177,6 +193,9 @@ export class WindowsOsService implements OsService {
     if (!await this.isLibreHardwareMonitorInstalled()) {
       throw new Error("LibreHardwareMonitor is not installed. Please install it before running this application.");
     }
+    if (!await this.isPresentMonInstalled()) {
+      throw new Error("PresentMon is not installed. Please install it before running this application.");
+    }
   }
 
   public async updateBackgroundData(): Promise<void> {
@@ -199,5 +218,14 @@ export class WindowsOsService implements OsService {
   } catch {
     return false;
   }
+  }
+
+  private async isPresentMonInstalled(): Promise<boolean> {
+    try {
+      const { stdout } = await promisifyExecFile("where", ["PresentMon.exe"]);
+      return stdout.trim().length > 0;
+    } catch {
+      return false;
+    }
   }
 }

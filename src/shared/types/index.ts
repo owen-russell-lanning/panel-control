@@ -15,5 +15,6 @@ export * from "./objects";
 export * from "./segment-type";
 export * from "./settings-framework";
 export * from "./steam-game-install";
+export * from "./game-performance-metrics";
 export * from "./system-metrics";
 export * from "./static-page";

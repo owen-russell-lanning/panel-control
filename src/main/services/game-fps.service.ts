@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as winston from "winston";
-import { FullscreenApp } from "../../shared/types";
+import { FullscreenApp, GamePerformanceMetrics } from "../../shared/types";
 
 const FPS_SAMPLE_MAX_AGE_MS = 2000;
 const FPS_WINDOW_MS = 1500;
@@ -14,11 +14,6 @@ const METRICS_UNAVAILABLE_GRACE_MS = 3000;
 interface FpsSample {
   timestamp: number;
   frameTimeMs: number;
-}
-
-export interface GamePerformanceMetrics {
-  fps: number | null;
-  frameTimeSamples: number[];
 }
 
 export class GameFpsService {

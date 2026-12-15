@@ -20,6 +20,11 @@ import { WindowsOsService } from "./os-services/windows-os-service/windows-os.se
 
 export type OsResult<T> = T | Promise<T>;
 
+export interface GamePerformanceMetrics {
+  fps: number | null;
+  frameTimeSamples: number[];
+}
+
 export interface OsService {
   getUIConstants(): OsUIConstants;
   getBrowserWindowOptions(): Partial<BrowserWindowConstructorOptions>;
@@ -27,6 +32,11 @@ export interface OsService {
   getHostname(): OsResult<string | undefined>;
   getGpus(): OsResult<GpuInfo[]>;
   getRunningGame(excludedGameIds?: string[]): OsResult<FullscreenApp | null>;
+  getGamePerformanceMetrics(
+    app: FullscreenApp,
+    gameName: string | undefined
+  ): OsResult<GamePerformanceMetrics>;
+  stopGamePerformanceMetrics(): void;
   getSteamGameInstalls(apiKey?: string): OsResult<SteamGameInstall[]>;
   getSteamPaths(): OsResult<string[]>;
   getMiscGameNames(): string[];
