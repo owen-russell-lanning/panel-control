@@ -40,7 +40,7 @@ jobs:
 
       - name: Get version and tag
         id: get-version
-        run: |
+        run: |-
           TAG="${GITHUB_REF#refs/tags/}"
           # Strip release/ prefix to get the version number
           VERSION="${TAG#release/}"
@@ -51,7 +51,7 @@ jobs:
           echo "tag=$TAG" >> $GITHUB_OUTPUT
 
       - name: Create Arch bundle
-        run: |
+        run: |-
           mkdir -p dist-release
           VERSION="${{ steps.get-version.outputs.version }}"
           
@@ -91,13 +91,88 @@ jobs:
           name: panel-control-arch
           path: dist-release/panel-control-arch-*.tar.gz
 
-  # TODO: add Windows build here when ready
-  #   - os: windows-latest
-  #     target: windows
-  #     artifact-name: panel-control-windows
+  build-windows:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.get-version.outputs.version }}
+      tag: ${{ steps.get-version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Get version and tag
+        id: get-version
+        run: |-
+          TAG="${GITHUB_REF#refs/tags/}"
+          # Strip release/ prefix to get the version number
+          VERSION="${TAG#release/}"
+          if [ -z "$VERSION" ] || [ "$VERSION" = "$TAG" ]; then
+            VERSION=$(node -p "require('./package.json').version")
+          fi
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
+
+      - name: Create Windows bundle
+        run: |
+          $ernv = "${{ steps.get-version.outputs.version }}"
+          
+          # Stage the release bundle
+          rm -Recurse -Force dist-stage
+          New-Item -ItemType Directory -Path dist-stage
+          
+          # Copy the Windows install and uninstall scripts
+          Copy-Item -Path "scripts/windows\install-windows.ps1" -Destination "dist-stage\install-windows.ps1"
+          Copy-Item -Path "scripts/windows\uninstall-windows.ps1" -Destination "dist-stage\uninstall-windows.ps1"
+          
+          # App files
+          Copy-Item -Path "dist" -Destination "dist-stage\dist" -Recurse
+          Copy-Item -Path "index.html" -Destination "dist-stage"
+          Copy-Item -Path "node_modules" -Destination "dist-stage" -Recurse
+          Copy-Item -Path "package.json" -Destination "dist-stage"
+          
+          # Inject release version into package.json
+          $pkg = Get-Content "dist-stage\package.json"
+          $pkg[0] = $pkg[0].Replace('"version": "0.2.3"', `"version": "$ernv"')
+          $pkg | Set-Content "dist-stage\package.json"
+          
+          # Compiled TypeScript CLI under cli/
+          Copy-Item -Path "dist\cli\*.js" -Destination "dist-stage\cli" -Recurse
+          
+          # panelctl.cmd wrapper at root pointing to cli/index.js
+          Write-Output @"
+@echo off
+node "dist-stage\cli\index.js" %*
+"@ | Out-File -FilePath "dist-stage\panelctl.cmd" -Encoding utf8
+          
+          # Create the zip package
+          Set-Location dist-stage
+          Compress-Archive -Path * -DestinationPath "..\dist-release\panel-control-windows-$ernv.zip"
+          
+          # Clean up
+          Remove-Item -Path "dist-stage" -Recurse -Force
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: panel-control-windows
+          path: dist-release/panel-control-windows-*.zip
 
   release:
-    needs: build-arch
+    needs: [build-arch, build-windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -108,15 +183,21 @@ jobs:
           name: panel-control-arch
           path: dist-release
 
+      - name: Download Windows artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: panel-control-windows
+          path: dist-release
+
       - name: Get version and tag
         id: get-version
-        run: |
+        run: |-
           echo "version=${{ needs.build-arch.outputs.version }}" >> $GITHUB_OUTPUT
           echo "tag=${{ needs.build-arch.outputs.tag }}" >> $GITHUB_OUTPUT
 
       - name: Ensure tag exists (manual dispatches)
         if: github.event_name == 'workflow_dispatch'
-        run: |
+        run: |-
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           if ! git rev-parse "${{ steps.get-version.outputs.tag }}" >/dev/null 2>&1; then
@@ -127,7 +208,7 @@ jobs:
       - name: Create GitHub release (if not exists)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
+        run: |-
           TAG="${{ steps.get-version.outputs.tag }}"
           VERSION="${{ steps.get-version.outputs.version }}"
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
@@ -140,7 +221,15 @@ jobs:
       - name: Upload Arch release asset
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
+        run: |-
           gh release upload "${{ steps.get-version.outputs.tag }}" \
             --repo "${{ github.repository }}" \
             "dist-release/panel-control-arch-${{ steps.get-version.outputs.version }}.tar.gz"
+
+      - name: Upload Windows release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |-
+          gh release upload "${{ steps.get-version.outputs.tag }}" \
+            --repo "${{ github.repository }}" \
+            "dist-release/panel-control-windows-${{ steps.get-version.outputs.version }}.zip"
