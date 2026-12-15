@@ -116,9 +116,17 @@ function createWindow(osService?: OsService): BrowserWindow {
 function createTray(window: BrowserWindow): Tray {
   const iconSvg =
     '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22"><rect x="1" y="1" width="20" height="20" rx="4" fill="#3584e4"/><path d="M5 6h12v2H5zm0 4h12v2H5zm0 4h8v2H5z" fill="#fff"/></svg>';
-  const icon = nativeImage.createFromDataURL(
-    `data:image/svg+xml;base64,${Buffer.from(iconSvg).toString("base64")}`
-  );
+  const icon =
+    process.platform === "win32"
+      ? nativeImage.createFromBuffer(
+          Buffer.from(
+            "iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAYAAADEtGw7AAAAWUlEQVR42mNgoDXgktQ2UImeu9605cl/cjBIL8gMDEONaq69J9dQGAaZgWI4JS7F5nK4wdQyFIbpbzCpYOANHg3j0TAmPSgGn8GDP4xpVmzSrKCnWdVECwAAMblJcbOAgaAAAAAASUVORK5CYII=",
+            "base64"
+          )
+        )
+      : nativeImage.createFromDataURL(
+          `data:image/svg+xml;base64,${Buffer.from(iconSvg).toString("base64")}`
+        );
   const appTray = new Tray(icon);
   appTray.setToolTip("Panel Control");
   appTray.setContextMenu(
@@ -1177,7 +1185,7 @@ app.whenReady().then(async () => {
   services = new Services();
   const window = createWindow(services.os);
   mainWindow = window;
-  if (process.platform === "linux") {
+  if (process.platform === "linux" || process.platform === "win32") {
     tray = createTray(window);
   }
   try {
