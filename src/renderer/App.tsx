@@ -1,46 +1,33 @@
-import React, { useEffect, useRef } from "react";
-import { useAppDispatch, useAppSelector } from "./store/hooks";
-import {
-  loadDesktopBackground,
-  loadSettings,
-  setAppMetrics,
-  setCurrentGame,
-  setCurrentGameBackgroundArtwork,
-  setDesktopBackground,
-  setSystemMetrics,
-  setLoadingAppModeActive,
-  clearLoadingAppModeTimeout,
-  setLoadingAppModeFadingOut,
-  showLayout,
-} from "./store";
+import React from "react";
+import { useAppSelector } from "./store/hooks";
 import { ColorPickerPanel } from "./components/ColorPickerPanel";
 import { SideMenu } from "./components/SideMenu";
 import { DashboardPage, LayoutEditorPage, LayoutsPage, SettingsPage, StaticPageHost } from "./pages";
-import { AppMetrics, AppPage, CurrentGame, SystemMetrics, StaticPageId } from "../shared/types";
-import { DEFAULT_HIGHLIGHT_COLOR, hexToRgbTriplet } from "../shared/utils/color.util";
-import { getGameIdentifier } from "../shared/utils/game-identifier.util";
+import { AppPage, StaticPageId } from "../shared/types";
 import {
-  DEFAULT_SEGMENT_BACKGROUND_OPACITY,
-  DEFAULT_SEGMENT_OUTLINE_THICKNESS,
-  DEFAULT_FONT_FAMILY,
   MIN_SYSTEM_INFO_POLL_SECONDS,
   clampSegmentBackgroundOpacity,
 } from "../shared/utils/settings.util";
-import { startMusicListener } from "./store/music.listener";
-import { store } from "./store";
 import { useWindowFocus } from "./hooks/use-window-focus";
+import { useCustomization } from "./hooks/use-customization";
+import { useTheme } from "./hooks/use-theme";
+import { useMusicListener } from "./hooks/use-music-listener";
+import { useLoadSettings } from "./hooks/use-settings";
+import { useSystemMetrics, useAppMetrics } from "./hooks/use-system-metrics";
+import { useLoadingAppMode } from "./hooks/use-loading-app-mode";
+import { useGameBackground } from "./hooks/use-game-background";
 
 export function App(): React.JSX.Element {
   useWindowFocus();
-  const dispatch = useAppDispatch();
+  useCustomization();
+  useTheme();
+  useMusicListener();
+  useLoadSettings();
+  useSystemMetrics();
+  useAppMetrics();
+  useLoadingAppMode();
+  useGameBackground();
 
-  const latestMetricsRef = useRef<SystemMetrics | undefined>(undefined);
-  const hasReceivedInitialMetricsRef = useRef(false);
-  const latestAppMetricsRef = useRef<AppMetrics | undefined>(undefined);
-  const hasReceivedInitialAppMetricsRef = useRef(false);
-  const loadingSessionStartedRef = useRef(false);
-  const loadingArtworkRef = useRef<HTMLImageElement>(null);
-  const highlightColorRef = useRef<string>("#ffffff");
   const isMenuOpen = useAppSelector((state) => state.ui.isMenuOpen);
   const currentPage = useAppSelector((state) => state.ui.currentPage);
   const staticPageId = useAppSelector((state) => state.ui.staticPageId);
@@ -53,44 +40,7 @@ export function App(): React.JSX.Element {
   const activeSubPageId = useAppSelector(
     (state) => state.settings.activeSubPageId
   );
-  const currentGameIdentifier = useAppSelector(
-    (state) => getGameIdentifier(state.game.currentGame)
-  );
   const isColorPickerOpen = useAppSelector((state) => state.ui.isColorPickerOpen);
-  const highlightColor = useAppSelector(
-    (state) => state.settings.settings.theme?.highlightColor
-  );
-  const useDesktopBackground = useAppSelector(
-    (state) => state.settings.settings.theme?.useDesktopBackground
-  );
-  const desktopBackground = useAppSelector((state) => state.ui.desktopBackground);
-  const segmentBackgroundOpacity = useAppSelector(
-    (state) => state.settings.settings.theme?.segmentBackgroundOpacity
-  );
-  const segmentOutlineThickness = useAppSelector(
-    (state) => state.settings.settings.theme?.segmentOutlineThickness
-  );
-  const fontFamily = useAppSelector(
-    (state) => state.settings.settings.theme?.fontFamily
-  );
-  const loadingAppMode = useAppSelector(
-    (state) => state.settings.settings.loadingAppMode
-  );
-  const loadingAppModeActive = useAppSelector(
-    (state) => state.ui.loadingAppModeActive
-  );
-  const mainLayoutId = useAppSelector(
-    (state) => state.settings.settings.mainLayoutId
-  );
-  const gameLayoutId = useAppSelector(
-    (state) => state.settings.settings.gameLayoutId
-  );
-  const dashboardLayoutId = useAppSelector(
-    (state) => state.ui.dashboardLayoutId
-  );
-  const loadingAppModeFadingOut = useAppSelector(
-    (state) => state.ui.loadingAppModeFadingOut
-  );
   const pageTransitionKey = staticPageId
     ? `static:${staticPageId}`
     : currentPage === AppPage.Dashboard
@@ -100,245 +50,6 @@ export function App(): React.JSX.Element {
         : currentPage === AppPage.Settings
           ? `settings:${activeSubPageId ?? "main"}`
           : currentPage;
-
-  useEffect(() => {
-    dispatch(loadSettings());
-  }, [dispatch]);
-
-  useEffect(() => {
-    const unsubscribe = startMusicListener(dispatch, store.getState);
-    return () => unsubscribe?.();
-  }, [dispatch]);
-
-  useEffect(() => {
-    const color = highlightColor ?? DEFAULT_HIGHLIGHT_COLOR;
-    const rootStyle = document.documentElement.style;
-    rootStyle.setProperty("--bs-primary", color);
-    rootStyle.setProperty("--bs-primary-rgb", hexToRgbTriplet(color));
-    rootStyle.setProperty("--theme-highlight-color", color);
-  }, [highlightColor]);
-
-  useEffect(() => {
-    const opacity = (segmentBackgroundOpacity ?? DEFAULT_SEGMENT_BACKGROUND_OPACITY) / 100;
-    document.documentElement.style.setProperty(
-      "--segment-background-opacity",
-      String(opacity)
-    );
-  }, [segmentBackgroundOpacity]);
-
-  useEffect(() => {
-    const thickness = segmentOutlineThickness ?? DEFAULT_SEGMENT_OUTLINE_THICKNESS;
-    document.documentElement.style.setProperty(
-      "--segment-outline-thickness",
-      `${thickness}px`
-    );
-  }, [segmentOutlineThickness]);
-
-  useEffect(() => {
-    const font = fontFamily ?? DEFAULT_FONT_FAMILY;
-    document.documentElement.style.setProperty("--font-family", font);
-  }, [fontFamily]);
-
-  useEffect(() => {
-    if (!useDesktopBackground) {
-      dispatch(setDesktopBackground(null));
-      return;
-    }
-    if (desktopBackground || !window.panel?.desktopBackground) {
-      return;
-    }
-
-    let active = true;
-    const refreshBackground = (): void => {
-      void dispatch(loadDesktopBackground())
-        .unwrap()
-        .catch((error: unknown) => {
-          if (active) {
-            console.warn("Failed to load desktop background:", error);
-          }
-        });
-    };
-    refreshBackground();
-    const retryTimer = window.setInterval(refreshBackground, 10_000);
-    return () => {
-      active = false;
-      window.clearInterval(retryTimer);
-    };
-  }, [desktopBackground, dispatch, useDesktopBackground]);
-
-  useEffect(() => {
-    if (!window.panel) {
-      return;
-    }
-    let active = true;
-    const unsubscribe = window.panel.system.onMetrics((metrics) => {
-      latestMetricsRef.current = metrics;
-      dispatch(setSystemMetrics(metrics));
-    });
-    void window.panel.system.getMetrics().then((metrics) => {
-      if (active && !hasReceivedInitialMetricsRef.current) {
-        hasReceivedInitialMetricsRef.current = true;
-        latestMetricsRef.current = metrics;
-        dispatch(setSystemMetrics(metrics));
-      }
-    });
-    return () => {
-      active = false;
-      latestMetricsRef.current = undefined;
-      hasReceivedInitialMetricsRef.current = false;
-      unsubscribe();
-    };
-  }, [dispatch]);
-
-  useEffect(() => {
-    if (!window.panel) {
-      return;
-    }
-    let active = true;
-    const unsubscribe = window.panel.app.onMetrics((metrics) => {
-      latestAppMetricsRef.current = metrics;
-      dispatch(setAppMetrics(metrics));
-    });
-    void window.panel.app.getMetrics().then((metrics) => {
-      if (active && !hasReceivedInitialAppMetricsRef.current) {
-        hasReceivedInitialAppMetricsRef.current = true;
-        latestAppMetricsRef.current = metrics;
-        dispatch(setAppMetrics(metrics));
-      }
-    });
-    return () => {
-      active = false;
-      latestAppMetricsRef.current = undefined;
-      hasReceivedInitialAppMetricsRef.current = false;
-      unsubscribe();
-    };
-  }, [dispatch]);
-
-  useEffect(() => {
-    if (!window.panel) {
-      return;
-    }
-    let active = true;
-    let timeoutId: NodeJS.Timeout | null = null;
-    let initialized = false;
-    let lastKnownGame: CurrentGame | null = null;
-
-    const onCurrent = (game: CurrentGame | null) => {
-      dispatch(setCurrentGame(game));
-
-      if (!initialized) {
-        initialized = true;
-        lastKnownGame = game;
-        return;
-      }
-
-      const gameIsRunning = game && game.steamGame;
-      const wasGameRunning = lastKnownGame && lastKnownGame.steamGame;
-
-      if (
-        gameIsRunning &&
-        !wasGameRunning &&
-        loadingAppMode &&
-        !loadingSessionStartedRef.current
-      ) {
-        loadingSessionStartedRef.current = true;
-        dispatch(setLoadingAppModeActive(true));
-        if (timeoutId) {
-          clearTimeout(timeoutId);
-          dispatch(clearLoadingAppModeTimeout());
-        }
-        const newTimeout = setTimeout(() => {
-          if (!active) return;
-          dispatch(setLoadingAppModeFadingOut(true));
-          setTimeout(() => {
-            if (!active) return;
-            dispatch(clearLoadingAppModeTimeout());
-            dispatch(setLoadingAppModeActive(false));
-            dispatch(setLoadingAppModeFadingOut(false));
-            if (
-              gameLayoutId &&
-              gameLayoutId !== mainLayoutId &&
-              dashboardLayoutId !== gameLayoutId
-            ) {
-              dispatch(showLayout(gameLayoutId));
-            }
-          }, 1_000);
-        }, 3_000);
-        timeoutId = newTimeout;
-      }
-
-      if (wasGameRunning && !gameIsRunning) {
-        loadingSessionStartedRef.current = false;
-      }
-
-      if (!gameIsRunning && loadingAppModeActive) {
-        if (timeoutId) {
-          clearTimeout(timeoutId);
-          timeoutId = null;
-        }
-        dispatch(setLoadingAppModeFadingOut(true));
-        setTimeout(() => {
-          if (!active) return;
-          dispatch(clearLoadingAppModeTimeout());
-          dispatch(setLoadingAppModeActive(false));
-          dispatch(setLoadingAppModeFadingOut(false));
-          if (
-            gameLayoutId &&
-            dashboardLayoutId === gameLayoutId &&
-            mainLayoutId
-          ) {
-            dispatch(showLayout(mainLayoutId));
-          }
-        }, 1_000);
-      }
-
-      lastKnownGame = game;
-    };
-
-    const unsubscribe = window.panel.game.onCurrent(onCurrent);
-
-    void window.panel.game.getCurrent().then((currentGame) => {
-      if (active) {
-        onCurrent(currentGame);
-      }
-    }, (error: unknown) => {
-      console.error("Failed to get current game:", error);
-    });
-
-    return () => {
-      active = false;
-      unsubscribe();
-      if (timeoutId) {
-        clearTimeout(timeoutId);
-      }
-    };
-  }, [dispatch, loadingAppMode]);
-
-  useEffect(() => {
-    if (!window.panel?.game || !currentGameIdentifier) {
-      return;
-    }
-    let active = true;
-    void window.panel.game.getBackgroundArtwork(currentGameIdentifier).then(
-      (artwork) => {
-        if (active) {
-          dispatch(
-            setCurrentGameBackgroundArtwork({
-              appId: currentGameIdentifier,
-              artwork,
-            })
-          );
-        }
-      },
-      (error: unknown) => {
-        console.error("Failed to get current game artwork:", error);
-      }
-    );
-
-    return () => {
-      active = false;
-    };
-  }, [dispatch, currentGameIdentifier]);
 
   return (
     <div className="vh-100 vw-100 position-relative overflow-hidden d-flex flex-column">
