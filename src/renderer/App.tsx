@@ -1,11 +1,8 @@
 import React, { useEffect, useRef } from "react";
 import { useAppDispatch, useAppSelector } from "./store/hooks";
 import {
-  loadSettings,
-  setAppMetrics,
   setCurrentGame,
   setCurrentGameBackgroundArtwork,
-  setSystemMetrics,
   setLoadingAppModeActive,
   clearLoadingAppModeTimeout,
   setLoadingAppModeFadingOut,
@@ -14,7 +11,7 @@ import {
 import { ColorPickerPanel } from "./components/ColorPickerPanel";
 import { SideMenu } from "./components/SideMenu";
 import { DashboardPage, LayoutEditorPage, LayoutsPage, SettingsPage, StaticPageHost } from "./pages";
-import { AppMetrics, AppPage, CurrentGame, SystemMetrics, StaticPageId } from "../shared/types";
+import { AppPage, CurrentGame, StaticPageId } from "../shared/types";
 import { getGameIdentifier } from "../shared/utils/game-identifier.util";
 import {
   MIN_SYSTEM_INFO_POLL_SECONDS,
@@ -24,18 +21,19 @@ import { useWindowFocus } from "./hooks/use-window-focus";
 import { useCustomization } from "./hooks/use-customization";
 import { useTheme } from "./hooks/use-theme";
 import { useMusicListener } from "./hooks/use-music-listener";
+import { useLoadSettings } from "./hooks/use-settings";
+import { useSystemMetrics, useAppMetrics } from "./hooks/use-system-metrics";
 
 export function App(): React.JSX.Element {
   useWindowFocus();
   useCustomization();
   useTheme();
   useMusicListener();
+  useLoadSettings();
+  useSystemMetrics();
+  useAppMetrics();
   const dispatch = useAppDispatch();
 
-  const latestMetricsRef = useRef<SystemMetrics | undefined>(undefined);
-  const hasReceivedInitialMetricsRef = useRef(false);
-  const latestAppMetricsRef = useRef<AppMetrics | undefined>(undefined);
-  const hasReceivedInitialAppMetricsRef = useRef(false);
   const loadingSessionStartedRef = useRef(false);
   const isMenuOpen = useAppSelector((state) => state.ui.isMenuOpen);
   const currentPage = useAppSelector((state) => state.ui.currentPage);
@@ -77,53 +75,6 @@ export function App(): React.JSX.Element {
         : currentPage === AppPage.Settings
           ? `settings:${activeSubPageId ?? "main"}`
           : currentPage;
-
-  useEffect(() => {
-    // load settings
-    dispatch(loadSettings());
-
-    // system metrics
-    if (!window.panel) {
-      return;
-    }
-    let systemActive = true;
-    const unsubscribeSystem = window.panel.system.onMetrics((metrics) => {
-      latestMetricsRef.current = metrics;
-      dispatch(setSystemMetrics(metrics));
-    });
-    void window.panel.system.getMetrics().then((metrics) => {
-      if (systemActive && !hasReceivedInitialMetricsRef.current) {
-        hasReceivedInitialMetricsRef.current = true;
-        latestMetricsRef.current = metrics;
-        dispatch(setSystemMetrics(metrics));
-      }
-    });
-
-    // app metrics
-    let appActive = true;
-    const unsubscribeApp = window.panel.app.onMetrics((metrics) => {
-      latestAppMetricsRef.current = metrics;
-      dispatch(setAppMetrics(metrics));
-    });
-    void window.panel.app.getMetrics().then((metrics) => {
-      if (appActive && !hasReceivedInitialAppMetricsRef.current) {
-        hasReceivedInitialAppMetricsRef.current = true;
-        latestAppMetricsRef.current = metrics;
-        dispatch(setAppMetrics(metrics));
-      }
-    });
-
-    return () => {
-      systemActive = false;
-      appActive = false;
-      latestMetricsRef.current = undefined;
-      hasReceivedInitialMetricsRef.current = false;
-      latestAppMetricsRef.current = undefined;
-      hasReceivedInitialAppMetricsRef.current = false;
-      unsubscribeSystem();
-      unsubscribeApp();
-    };
-  }, [dispatch]);
 
   useEffect(() => {
     if (!window.panel) {
