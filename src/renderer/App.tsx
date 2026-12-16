@@ -1,12 +1,10 @@
 import React, { useEffect, useRef } from "react";
 import { useAppDispatch, useAppSelector } from "./store/hooks";
 import {
-  loadDesktopBackground,
   loadSettings,
   setAppMetrics,
   setCurrentGame,
   setCurrentGameBackgroundArtwork,
-  setDesktopBackground,
   setSystemMetrics,
   setLoadingAppModeActive,
   clearLoadingAppModeTimeout,
@@ -55,10 +53,6 @@ export function App(): React.JSX.Element {
     (state) => getGameIdentifier(state.game.currentGame)
   );
   const isColorPickerOpen = useAppSelector((state) => state.ui.isColorPickerOpen);
-  const useDesktopBackground = useAppSelector(
-    (state) => state.settings.settings.theme?.useDesktopBackground
-  );
-  const desktopBackground = useAppSelector((state) => state.ui.desktopBackground);
   const loadingAppMode = useAppSelector(
     (state) => state.settings.settings.loadingAppMode
   );
@@ -83,33 +77,6 @@ export function App(): React.JSX.Element {
         : currentPage === AppPage.Settings
           ? `settings:${activeSubPageId ?? "main"}`
           : currentPage;
-
-  useEffect(() => {
-    if (!useDesktopBackground) {
-      dispatch(setDesktopBackground(null));
-      return;
-    }
-    if (desktopBackground || !window.panel?.desktopBackground) {
-      return;
-    }
-
-    let active = true;
-    const refreshBackground = (): void => {
-      void dispatch(loadDesktopBackground())
-        .unwrap()
-        .catch((error: unknown) => {
-          if (active) {
-            console.warn("Failed to load desktop background:", error);
-          }
-        });
-    };
-    refreshBackground();
-    const retryTimer = window.setInterval(refreshBackground, 10_000);
-    return () => {
-      active = false;
-      window.clearInterval(retryTimer);
-    };
-  }, [desktopBackground, dispatch, useDesktopBackground]);
 
   useEffect(() => {
     // load settings

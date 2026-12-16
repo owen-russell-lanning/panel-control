@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { useAppSelector } from "../store/hooks";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { setDesktopBackground, loadDesktopBackground } from "../store";
 import {
   DEFAULT_SEGMENT_BACKGROUND_OPACITY,
   DEFAULT_SEGMENT_OUTLINE_THICKNESS,
@@ -45,8 +46,44 @@ export function useFontFamily(): void {
   }, [fontFamily]);
 }
 
+export function useDesktopBackground(): void {
+  const dispatch = useAppDispatch();
+  const useDesktopBackgroundSetting = useAppSelector(
+    (state) => state.settings.settings.theme?.useDesktopBackground
+  );
+  const desktopBackground = useAppSelector((state) => state.ui.desktopBackground);
+
+  useEffect(() => {
+    if (!useDesktopBackgroundSetting) {
+      dispatch(setDesktopBackground(null));
+      return;
+    }
+    if (desktopBackground || !window.panel?.desktopBackground) {
+      return;
+    }
+
+    let active = true;
+    const refreshBackground = (): void => {
+      void dispatch(loadDesktopBackground())
+        .unwrap()
+        .catch((error: unknown) => {
+          if (active) {
+            console.warn("Failed to load desktop background:", error);
+          }
+        });
+    };
+    refreshBackground();
+    const retryTimer = window.setInterval(refreshBackground, 10_000);
+    return () => {
+      active = false;
+      window.clearInterval(retryTimer);
+    };
+  }, [desktopBackground, dispatch, useDesktopBackgroundSetting]);
+}
+
 export function useTheme(): void {
   useSegmentBackgroundOpacity();
   useSegmentOutlineThickness();
   useFontFamily();
+  useDesktopBackground();
 }
