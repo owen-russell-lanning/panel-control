@@ -27,8 +27,20 @@ export function useLoadingAppMode(): void {
     (state) => state.settings.settings.gameLayoutId
   );
   const dashboardLayoutId = useAppSelector(
-    (state) => state.ui.dashboardLayoutId
+      (state) => state.ui.dashboardLayoutId
   );
+
+  const loadingAppModeRef = useRef(loadingAppMode);
+  const loadingAppModeActiveRef = useRef(loadingAppModeActive);
+  const mainLayoutIdRef = useRef(mainLayoutId);
+  const gameLayoutIdRef = useRef(gameLayoutId);
+  const dashboardLayoutIdRef = useRef(dashboardLayoutId);
+
+  loadingAppModeRef.current = loadingAppMode;
+  loadingAppModeActiveRef.current = loadingAppModeActive;
+  mainLayoutIdRef.current = mainLayoutId;
+  gameLayoutIdRef.current = gameLayoutId;
+  dashboardLayoutIdRef.current = dashboardLayoutId;
 
   const loadingSessionStartedRef = useRef(false);
 
@@ -66,11 +78,11 @@ export function useLoadingAppMode(): void {
           dispatch(setLoadingAppModeFadingOut(false));
 
           if (
-            gameLayoutId &&
-            gameLayoutId !== mainLayoutId &&
-            dashboardLayoutId !== gameLayoutId
+            gameLayoutIdRef.current &&
+            gameLayoutIdRef.current !== mainLayoutIdRef.current &&
+            dashboardLayoutIdRef.current !== gameLayoutIdRef.current
           ) {
-            dispatch(showLayout(gameLayoutId));
+            dispatch(showLayout(gameLayoutIdRef.current));
           }
         }, LAYOUT_SWITCH_DELAY_MS);
       }, LOADING_FADE_DELAY_MS);
@@ -91,11 +103,11 @@ export function useLoadingAppMode(): void {
         dispatch(setLoadingAppModeFadingOut(false));
 
         if (
-          gameLayoutId &&
-          dashboardLayoutId === gameLayoutId &&
-          mainLayoutId
+          gameLayoutIdRef.current &&
+          dashboardLayoutIdRef.current === gameLayoutIdRef.current &&
+          mainLayoutIdRef.current
         ) {
-          dispatch(showLayout(mainLayoutId));
+          dispatch(showLayout(mainLayoutIdRef.current));
         }
       }, LAYOUT_SWITCH_DELAY_MS);
     };
@@ -112,7 +124,11 @@ export function useLoadingAppMode(): void {
       const gameIsRunning = game && game.steamGame;
       const wasGameRunning = lastKnownGame && lastKnownGame.steamGame;
 
-      if (gameIsRunning && !wasGameRunning && loadingAppMode) {
+      if (
+        gameIsRunning &&
+        !wasGameRunning &&
+        loadingAppModeRef.current
+      ) {
         startLoadingSession();
       }
 
@@ -120,7 +136,7 @@ export function useLoadingAppMode(): void {
         endLoadingSession();
       }
 
-      if (!gameIsRunning && loadingAppModeActive) {
+      if (!gameIsRunning && loadingAppModeActiveRef.current) {
         fadeOutLoadingMode();
       }
 
@@ -142,12 +158,5 @@ export function useLoadingAppMode(): void {
       clearPendingTimeout();
       unsubscribe();
     };
-  }, [
-    dispatch,
-    loadingAppMode,
-    loadingAppModeActive,
-    mainLayoutId,
-    gameLayoutId,
-    dashboardLayoutId,
-  ]);
+  }, [dispatch]);
 }
