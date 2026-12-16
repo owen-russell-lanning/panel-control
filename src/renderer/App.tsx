@@ -20,16 +20,16 @@ import {
   MIN_SYSTEM_INFO_POLL_SECONDS,
   clampSegmentBackgroundOpacity,
 } from "../shared/utils/settings.util";
-import { startMusicListener } from "./store/music.listener";
-import { store } from "./store";
 import { useWindowFocus } from "./hooks/use-window-focus";
 import { useCustomization } from "./hooks/use-customization";
 import { useTheme } from "./hooks/use-theme";
+import { useMusicListener } from "./hooks/use-music-listener";
 
 export function App(): React.JSX.Element {
   useWindowFocus();
   useCustomization();
   useTheme();
+  useMusicListener();
   const dispatch = useAppDispatch();
 
   const latestMetricsRef = useRef<SystemMetrics | undefined>(undefined);
@@ -82,9 +82,6 @@ export function App(): React.JSX.Element {
     // load settings
     dispatch(loadSettings());
 
-    // music listener
-    const unsubscribeMusic = startMusicListener(dispatch, store.getState);
-
     // system metrics
     if (!window.panel) {
       return;
@@ -123,7 +120,6 @@ export function App(): React.JSX.Element {
       hasReceivedInitialMetricsRef.current = false;
       latestAppMetricsRef.current = undefined;
       hasReceivedInitialAppMetricsRef.current = false;
-      unsubscribeMusic?.();
       unsubscribeSystem();
       unsubscribeApp();
     };

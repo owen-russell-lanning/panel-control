@@ -7,7 +7,7 @@ import { systemReducer } from "./system.slice";
 import { appReducer } from "./app.slice";
 import { gameReducer } from "./game.slice";
 import { musicReducer } from "./music.slice";
-import { musicListenerMiddleware } from "./music.listener";
+import { musicListener } from "./music.listener";
 
 export const store = configureStore({
   reducer: {
@@ -21,7 +21,7 @@ export const store = configureStore({
     music: musicReducer,
   },
   middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware().prepend(musicListenerMiddleware.middleware),
+    getDefaultMiddleware().prepend(musicListener.middleware),
 });
 
 export type RootState = ReturnType<typeof store.getState>;
