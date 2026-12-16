@@ -1,15 +1,11 @@
 import React, { useEffect, useRef } from "react";
-import { Gear, Grid, Speedometer2, XLg } from "react-bootstrap-icons";
 import { useAppDispatch, useAppSelector } from "./store/hooks";
 import {
-  closeMenu,
   loadDesktopBackground,
   loadSettings,
-  setCurrentPage,
   setAppMetrics,
   setCurrentGame,
   setCurrentGameBackgroundArtwork,
-  setCurrentTrack,
   setDesktopBackground,
   setSystemMetrics,
   setLoadingAppModeActive,
@@ -37,50 +33,6 @@ import { useWindowFocus } from "./hooks/use-window-focus";
 export function App(): React.JSX.Element {
   useWindowFocus();
   const dispatch = useAppDispatch();
-
-  const getHighlightColorFromImage = async (imageUrl: string): Promise<string> => {
-    return new Promise((resolve) => {
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.min(img.width, 200);
-        canvas.height = Math.min(img.height, 200);
-        const ctx = canvas.getContext("2d");
-        if (!ctx) {
-          resolve("#ffffff");
-          return;
-        }
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const data = imageData.data;
-
-        const colorCount: Record<string, number> = {};
-        for (let i = 0; i < data.length; i += 40) {
-          const r = data[i];
-          const g = data[i + 1];
-          const b = data[i + 2];
-          const a = data[i + 3];
-          if (a > 100 && r > 30 && g > 30 && b > 30) {
-            const key = r + "," + g + "," + b;
-            colorCount[key] = (colorCount[key] || 0) + 1;
-          }
-        }
-
-        let maxCount = 0;
-        let dominantColor = "#ffffff";
-        for (const [color, count] of Object.entries(colorCount)) {
-          if (count > maxCount) {
-            maxCount = count;
-            dominantColor = "rgb(" + color + ")";
-          }
-        }
-
-        resolve(dominantColor);
-      };
-      img.src = imageUrl;
-    });
-  };
 
   const latestMetricsRef = useRef<SystemMetrics | undefined>(undefined);
   const hasReceivedInitialMetricsRef = useRef(false);
