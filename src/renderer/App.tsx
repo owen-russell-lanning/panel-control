@@ -39,8 +39,6 @@ export function App(): React.JSX.Element {
   const latestAppMetricsRef = useRef<AppMetrics | undefined>(undefined);
   const hasReceivedInitialAppMetricsRef = useRef(false);
   const loadingSessionStartedRef = useRef(false);
-  const loadingArtworkRef = useRef<HTMLImageElement>(null);
-  const highlightColorRef = useRef<string>("#ffffff");
   const isMenuOpen = useAppSelector((state) => state.ui.isMenuOpen);
   const currentPage = useAppSelector((state) => state.ui.currentPage);
   const staticPageId = useAppSelector((state) => state.ui.staticPageId);
@@ -88,9 +86,6 @@ export function App(): React.JSX.Element {
   const dashboardLayoutId = useAppSelector(
     (state) => state.ui.dashboardLayoutId
   );
-  const loadingAppModeFadingOut = useAppSelector(
-    (state) => state.ui.loadingAppModeFadingOut
-  );
   const pageTransitionKey = staticPageId
     ? `static:${staticPageId}`
     : currentPage === AppPage.Dashboard
@@ -100,15 +95,6 @@ export function App(): React.JSX.Element {
         : currentPage === AppPage.Settings
           ? `settings:${activeSubPageId ?? "main"}`
           : currentPage;
-
-  useEffect(() => {
-    dispatch(loadSettings());
-  }, [dispatch]);
-
-  useEffect(() => {
-    const unsubscribe = startMusicListener(dispatch, store.getState);
-    return () => unsubscribe?.();
-  }, [dispatch]);
 
   useEffect(() => {
     const color = highlightColor ?? DEFAULT_HIGHLIGHT_COLOR;
@@ -167,50 +153,53 @@ export function App(): React.JSX.Element {
   }, [desktopBackground, dispatch, useDesktopBackground]);
 
   useEffect(() => {
+    // load settings
+    dispatch(loadSettings());
+
+    // music listener
+    const unsubscribeMusic = startMusicListener(dispatch, store.getState);
+
+    // system metrics
     if (!window.panel) {
       return;
     }
-    let active = true;
-    const unsubscribe = window.panel.system.onMetrics((metrics) => {
+    let systemActive = true;
+    const unsubscribeSystem = window.panel.system.onMetrics((metrics) => {
       latestMetricsRef.current = metrics;
       dispatch(setSystemMetrics(metrics));
     });
     void window.panel.system.getMetrics().then((metrics) => {
-      if (active && !hasReceivedInitialMetricsRef.current) {
+      if (systemActive && !hasReceivedInitialMetricsRef.current) {
         hasReceivedInitialMetricsRef.current = true;
         latestMetricsRef.current = metrics;
         dispatch(setSystemMetrics(metrics));
       }
     });
-    return () => {
-      active = false;
-      latestMetricsRef.current = undefined;
-      hasReceivedInitialMetricsRef.current = false;
-      unsubscribe();
-    };
-  }, [dispatch]);
 
-  useEffect(() => {
-    if (!window.panel) {
-      return;
-    }
-    let active = true;
-    const unsubscribe = window.panel.app.onMetrics((metrics) => {
+    // app metrics
+    let appActive = true;
+    const unsubscribeApp = window.panel.app.onMetrics((metrics) => {
       latestAppMetricsRef.current = metrics;
       dispatch(setAppMetrics(metrics));
     });
     void window.panel.app.getMetrics().then((metrics) => {
-      if (active && !hasReceivedInitialAppMetricsRef.current) {
+      if (appActive && !hasReceivedInitialAppMetricsRef.current) {
         hasReceivedInitialAppMetricsRef.current = true;
         latestAppMetricsRef.current = metrics;
         dispatch(setAppMetrics(metrics));
       }
     });
+
     return () => {
-      active = false;
+      systemActive = false;
+      appActive = false;
+      latestMetricsRef.current = undefined;
+      hasReceivedInitialMetricsRef.current = false;
       latestAppMetricsRef.current = undefined;
       hasReceivedInitialAppMetricsRef.current = false;
-      unsubscribe();
+      unsubscribeMusic?.();
+      unsubscribeSystem();
+      unsubscribeApp();
     };
   }, [dispatch]);
 
