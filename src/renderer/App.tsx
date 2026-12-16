@@ -17,7 +17,6 @@ import { ColorPickerPanel } from "./components/ColorPickerPanel";
 import { SideMenu } from "./components/SideMenu";
 import { DashboardPage, LayoutEditorPage, LayoutsPage, SettingsPage, StaticPageHost } from "./pages";
 import { AppMetrics, AppPage, CurrentGame, SystemMetrics, StaticPageId } from "../shared/types";
-import { DEFAULT_HIGHLIGHT_COLOR, hexToRgbTriplet } from "../shared/utils/color.util";
 import { getGameIdentifier } from "../shared/utils/game-identifier.util";
 import {
   DEFAULT_SEGMENT_BACKGROUND_OPACITY,
@@ -29,9 +28,11 @@ import {
 import { startMusicListener } from "./store/music.listener";
 import { store } from "./store";
 import { useWindowFocus } from "./hooks/use-window-focus";
+import { useCustomization } from "./hooks/use-customization";
 
 export function App(): React.JSX.Element {
   useWindowFocus();
+  useCustomization();
   const dispatch = useAppDispatch();
 
   const latestMetricsRef = useRef<SystemMetrics | undefined>(undefined);
@@ -55,9 +56,6 @@ export function App(): React.JSX.Element {
     (state) => getGameIdentifier(state.game.currentGame)
   );
   const isColorPickerOpen = useAppSelector((state) => state.ui.isColorPickerOpen);
-  const highlightColor = useAppSelector(
-    (state) => state.settings.settings.theme?.highlightColor
-  );
   const useDesktopBackground = useAppSelector(
     (state) => state.settings.settings.theme?.useDesktopBackground
   );
@@ -95,14 +93,6 @@ export function App(): React.JSX.Element {
         : currentPage === AppPage.Settings
           ? `settings:${activeSubPageId ?? "main"}`
           : currentPage;
-
-  useEffect(() => {
-    const color = highlightColor ?? DEFAULT_HIGHLIGHT_COLOR;
-    const rootStyle = document.documentElement.style;
-    rootStyle.setProperty("--bs-primary", color);
-    rootStyle.setProperty("--bs-primary-rgb", hexToRgbTriplet(color));
-    rootStyle.setProperty("--theme-highlight-color", color);
-  }, [highlightColor]);
 
   useEffect(() => {
     const opacity = (segmentBackgroundOpacity ?? DEFAULT_SEGMENT_BACKGROUND_OPACITY) / 100;
