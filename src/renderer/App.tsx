@@ -19,9 +19,6 @@ import { DashboardPage, LayoutEditorPage, LayoutsPage, SettingsPage, StaticPageH
 import { AppMetrics, AppPage, CurrentGame, SystemMetrics, StaticPageId } from "../shared/types";
 import { getGameIdentifier } from "../shared/utils/game-identifier.util";
 import {
-  DEFAULT_SEGMENT_BACKGROUND_OPACITY,
-  DEFAULT_SEGMENT_OUTLINE_THICKNESS,
-  DEFAULT_FONT_FAMILY,
   MIN_SYSTEM_INFO_POLL_SECONDS,
   clampSegmentBackgroundOpacity,
 } from "../shared/utils/settings.util";
@@ -29,10 +26,12 @@ import { startMusicListener } from "./store/music.listener";
 import { store } from "./store";
 import { useWindowFocus } from "./hooks/use-window-focus";
 import { useCustomization } from "./hooks/use-customization";
+import { useTheme } from "./hooks/use-theme";
 
 export function App(): React.JSX.Element {
   useWindowFocus();
   useCustomization();
+  useTheme();
   const dispatch = useAppDispatch();
 
   const latestMetricsRef = useRef<SystemMetrics | undefined>(undefined);
@@ -60,15 +59,6 @@ export function App(): React.JSX.Element {
     (state) => state.settings.settings.theme?.useDesktopBackground
   );
   const desktopBackground = useAppSelector((state) => state.ui.desktopBackground);
-  const segmentBackgroundOpacity = useAppSelector(
-    (state) => state.settings.settings.theme?.segmentBackgroundOpacity
-  );
-  const segmentOutlineThickness = useAppSelector(
-    (state) => state.settings.settings.theme?.segmentOutlineThickness
-  );
-  const fontFamily = useAppSelector(
-    (state) => state.settings.settings.theme?.fontFamily
-  );
   const loadingAppMode = useAppSelector(
     (state) => state.settings.settings.loadingAppMode
   );
@@ -93,27 +83,6 @@ export function App(): React.JSX.Element {
         : currentPage === AppPage.Settings
           ? `settings:${activeSubPageId ?? "main"}`
           : currentPage;
-
-  useEffect(() => {
-    const opacity = (segmentBackgroundOpacity ?? DEFAULT_SEGMENT_BACKGROUND_OPACITY) / 100;
-    document.documentElement.style.setProperty(
-      "--segment-background-opacity",
-      String(opacity)
-    );
-  }, [segmentBackgroundOpacity]);
-
-  useEffect(() => {
-    const thickness = segmentOutlineThickness ?? DEFAULT_SEGMENT_OUTLINE_THICKNESS;
-    document.documentElement.style.setProperty(
-      "--segment-outline-thickness",
-      `${thickness}px`
-    );
-  }, [segmentOutlineThickness]);
-
-  useEffect(() => {
-    const font = fontFamily ?? DEFAULT_FONT_FAMILY;
-    document.documentElement.style.setProperty("--font-family", font);
-  }, [fontFamily]);
 
   useEffect(() => {
     if (!useDesktopBackground) {
