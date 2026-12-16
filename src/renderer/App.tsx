@@ -1,18 +1,9 @@
-import React, { useEffect, useRef } from "react";
-import { useAppDispatch, useAppSelector } from "./store/hooks";
-import {
-  setCurrentGame,
-  setCurrentGameBackgroundArtwork,
-  setLoadingAppModeActive,
-  clearLoadingAppModeTimeout,
-  setLoadingAppModeFadingOut,
-  showLayout,
-} from "./store";
+import React from "react";
+import { useAppSelector } from "./store/hooks";
 import { ColorPickerPanel } from "./components/ColorPickerPanel";
 import { SideMenu } from "./components/SideMenu";
 import { DashboardPage, LayoutEditorPage, LayoutsPage, SettingsPage, StaticPageHost } from "./pages";
-import { AppPage, CurrentGame, StaticPageId } from "../shared/types";
-import { getGameIdentifier } from "../shared/utils/game-identifier.util";
+import { AppPage, StaticPageId } from "../shared/types";
 import {
   MIN_SYSTEM_INFO_POLL_SECONDS,
   clampSegmentBackgroundOpacity,
@@ -23,6 +14,8 @@ import { useTheme } from "./hooks/use-theme";
 import { useMusicListener } from "./hooks/use-music-listener";
 import { useLoadSettings } from "./hooks/use-settings";
 import { useSystemMetrics, useAppMetrics } from "./hooks/use-system-metrics";
+import { useLoadingAppMode } from "./hooks/use-loading-app-mode";
+import { useGameBackground } from "./hooks/use-game-background";
 
 export function App(): React.JSX.Element {
   useWindowFocus();
@@ -32,9 +25,9 @@ export function App(): React.JSX.Element {
   useLoadSettings();
   useSystemMetrics();
   useAppMetrics();
-  const dispatch = useAppDispatch();
+  useLoadingAppMode();
+  useGameBackground();
 
-  const loadingSessionStartedRef = useRef(false);
   const isMenuOpen = useAppSelector((state) => state.ui.isMenuOpen);
   const currentPage = useAppSelector((state) => state.ui.currentPage);
   const staticPageId = useAppSelector((state) => state.ui.staticPageId);
@@ -47,25 +40,7 @@ export function App(): React.JSX.Element {
   const activeSubPageId = useAppSelector(
     (state) => state.settings.activeSubPageId
   );
-  const currentGameIdentifier = useAppSelector(
-    (state) => getGameIdentifier(state.game.currentGame)
-  );
   const isColorPickerOpen = useAppSelector((state) => state.ui.isColorPickerOpen);
-  const loadingAppMode = useAppSelector(
-    (state) => state.settings.settings.loadingAppMode
-  );
-  const loadingAppModeActive = useAppSelector(
-    (state) => state.ui.loadingAppModeActive
-  );
-  const mainLayoutId = useAppSelector(
-    (state) => state.settings.settings.mainLayoutId
-  );
-  const gameLayoutId = useAppSelector(
-    (state) => state.settings.settings.gameLayoutId
-  );
-  const dashboardLayoutId = useAppSelector(
-    (state) => state.ui.dashboardLayoutId
-  );
   const pageTransitionKey = staticPageId
     ? `static:${staticPageId}`
     : currentPage === AppPage.Dashboard
@@ -75,132 +50,6 @@ export function App(): React.JSX.Element {
         : currentPage === AppPage.Settings
           ? `settings:${activeSubPageId ?? "main"}`
           : currentPage;
-
-  useEffect(() => {
-    if (!window.panel) {
-      return;
-    }
-    let active = true;
-    let timeoutId: NodeJS.Timeout | null = null;
-    let initialized = false;
-    let lastKnownGame: CurrentGame | null = null;
-
-    const onCurrent = (game: CurrentGame | null) => {
-      dispatch(setCurrentGame(game));
-
-      if (!initialized) {
-        initialized = true;
-        lastKnownGame = game;
-        return;
-      }
-
-      const gameIsRunning = game && game.steamGame;
-      const wasGameRunning = lastKnownGame && lastKnownGame.steamGame;
-
-      if (
-        gameIsRunning &&
-        !wasGameRunning &&
-        loadingAppMode &&
-        !loadingSessionStartedRef.current
-      ) {
-        loadingSessionStartedRef.current = true;
-        dispatch(setLoadingAppModeActive(true));
-        if (timeoutId) {
-          clearTimeout(timeoutId);
-          dispatch(clearLoadingAppModeTimeout());
-        }
-        const newTimeout = setTimeout(() => {
-          if (!active) return;
-          dispatch(setLoadingAppModeFadingOut(true));
-          setTimeout(() => {
-            if (!active) return;
-            dispatch(clearLoadingAppModeTimeout());
-            dispatch(setLoadingAppModeActive(false));
-            dispatch(setLoadingAppModeFadingOut(false));
-            if (
-              gameLayoutId &&
-              gameLayoutId !== mainLayoutId &&
-              dashboardLayoutId !== gameLayoutId
-            ) {
-              dispatch(showLayout(gameLayoutId));
-            }
-          }, 1_000);
-        }, 3_000);
-        timeoutId = newTimeout;
-      }
-
-      if (wasGameRunning && !gameIsRunning) {
-        loadingSessionStartedRef.current = false;
-      }
-
-      if (!gameIsRunning && loadingAppModeActive) {
-        if (timeoutId) {
-          clearTimeout(timeoutId);
-          timeoutId = null;
-        }
-        dispatch(setLoadingAppModeFadingOut(true));
-        setTimeout(() => {
-          if (!active) return;
-          dispatch(clearLoadingAppModeTimeout());
-          dispatch(setLoadingAppModeActive(false));
-          dispatch(setLoadingAppModeFadingOut(false));
-          if (
-            gameLayoutId &&
-            dashboardLayoutId === gameLayoutId &&
-            mainLayoutId
-          ) {
-            dispatch(showLayout(mainLayoutId));
-          }
-        }, 1_000);
-      }
-
-      lastKnownGame = game;
-    };
-
-    const unsubscribe = window.panel.game.onCurrent(onCurrent);
-
-    void window.panel.game.getCurrent().then((currentGame) => {
-      if (active) {
-        onCurrent(currentGame);
-      }
-    }, (error: unknown) => {
-      console.error("Failed to get current game:", error);
-    });
-
-    return () => {
-      active = false;
-      unsubscribe();
-      if (timeoutId) {
-        clearTimeout(timeoutId);
-      }
-    };
-  }, [dispatch, loadingAppMode]);
-
-  useEffect(() => {
-    if (!window.panel?.game || !currentGameIdentifier) {
-      return;
-    }
-    let active = true;
-    void window.panel.game.getBackgroundArtwork(currentGameIdentifier).then(
-      (artwork) => {
-        if (active) {
-          dispatch(
-            setCurrentGameBackgroundArtwork({
-              appId: currentGameIdentifier,
-              artwork,
-            })
-          );
-        }
-      },
-      (error: unknown) => {
-        console.error("Failed to get current game artwork:", error);
-      }
-    );
-
-    return () => {
-      active = false;
-    };
-  }, [dispatch, currentGameIdentifier]);
 
   return (
     <div className="vh-100 vw-100 position-relative overflow-hidden d-flex flex-column">
