@@ -995,7 +995,7 @@ app.whenReady().then(async () => {
       ) {
         throw new TypeError("Invalid application volume request");
       }
-      getServices().os.setAudioApplicationVolume(id, volumePercent);
+      return getServices().os.setAudioApplicationVolume(id, volumePercent);
     }
   );
 
