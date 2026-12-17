@@ -8,3 +8,8 @@ export * from "./SettingsSubPageView";
 export * from "./GameSettingsPage";
 export * from "./IntegrationsSettingsPage";
 export * from "./SegmentBackgroundPreview";
+export * from "./GeneralSettingsPage";
+export * from "./ThemeSettingsPage";
+export * from "./DisplaysSettingsPage";
+export * from "./AdvancedSettingsPage";
+export * from "./SettingsHomeView";
