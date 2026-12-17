@@ -1,35 +1,49 @@
 import { useEffect, useRef, useState } from "react";
 import { useLayoutSegmentEditing } from "./layout-segment.context";
+import { audioService } from "../services/audio.service";
 
-export function useMasterVolume(): {
+export type UseMasterVolumeReturn = {
   volume?: number;
   errorMessage?: string;
   isEditing: boolean;
   isAdjusting: React.MutableRefObject<boolean>;
   handleChange: (value: number) => void;
   commitPendingValue: () => void;
-} {
-  const isEditing = useLayoutSegmentEditing();
+};
+
+const VOLUME_POLL_INTERVAL_MS = 2_000;
+const VOLUME_DEBOUNCE_MS = 300;
+
+export function useMasterVolume({
+  isEditing,
+}: { isEditing?: boolean } = {}): UseMasterVolumeReturn {
+  const segmentEditing = useLayoutSegmentEditing();
+
+  // State
   const [volume, setVolume] = useState<number>();
   const [errorMessage, setErrorMessage] = useState<string>();
+
+  // Refs
   const isAdjusting = useRef(false);
   const requestInFlight = useRef(false);
   const activeWrites = useRef(0);
   const pendingValue = useRef<number | undefined>(undefined);
   const debounceTimer = useRef<number | undefined>(undefined);
 
+  // Effects
   useEffect(() => {
     if (!window.panel) {
       return;
     }
     let active = true;
-    const refresh = async () => {
+
+    const refresh = async (): Promise<void> => {
       if (requestInFlight.current || isAdjusting.current) {
         return;
       }
       requestInFlight.current = true;
       try {
-        const currentVolume = await window.panel?.system.getMasterVolume();
+        const currentVolume = await audioService.getMasterVolume();
         if (
           active &&
           typeof currentVolume === "number" &&
@@ -50,8 +64,9 @@ export function useMasterVolume(): {
         requestInFlight.current = activeWrites.current > 0;
       }
     };
+
     void refresh();
-    const interval = window.setInterval(() => void refresh(), 2000);
+    const interval = window.setInterval(() => void refresh(), VOLUME_POLL_INTERVAL_MS);
     return () => {
       active = false;
       window.clearInterval(interval);
@@ -59,19 +74,18 @@ export function useMasterVolume(): {
         window.clearTimeout(debounceTimer.current);
         debounceTimer.current = undefined;
       }
-      // StrictMode replays effects; leaving this set would make the replayed
-      // effect skip its initial fetch and wait for the 2s interval.
       if (activeWrites.current === 0) {
         requestInFlight.current = false;
       }
     };
   }, []);
 
-  const applyVolume = async (value: number) => {
+  // Volume application
+  const applyVolume = async (value: number): Promise<void> => {
     activeWrites.current += 1;
     requestInFlight.current = true;
     try {
-      const appliedVolume = await window.panel?.system.setMasterVolume(value);
+      const appliedVolume = await audioService.setMasterVolume(value);
       if (typeof appliedVolume !== "number") {
         throw new Error("Unable to set system volume");
       }
@@ -84,7 +98,7 @@ export function useMasterVolume(): {
     }
   };
 
-  const applyPendingValue = () => {
+  const applyPendingValue = (): void => {
     const value = pendingValue.current;
     pendingValue.current = undefined;
     if (value !== undefined) {
@@ -92,7 +106,8 @@ export function useMasterVolume(): {
     }
   };
 
-  const handleChange = (value: number) => {
+  // User interaction
+  const handleChange = (value: number): void => {
     pendingValue.current = value;
     setVolume(value);
     setErrorMessage(undefined);
@@ -102,10 +117,10 @@ export function useMasterVolume(): {
     debounceTimer.current = window.setTimeout(() => {
       debounceTimer.current = undefined;
       applyPendingValue();
-    }, 300);
+    }, VOLUME_DEBOUNCE_MS);
   };
 
-  const commitPendingValue = () => {
+  const commitPendingValue = (): void => {
     if (debounceTimer.current !== undefined) {
       window.clearTimeout(debounceTimer.current);
       debounceTimer.current = undefined;
@@ -117,7 +132,7 @@ export function useMasterVolume(): {
   return {
     volume,
     errorMessage,
-    isEditing,
+    isEditing: segmentEditing ?? isEditing ?? false,
     isAdjusting,
     handleChange,
     commitPendingValue,

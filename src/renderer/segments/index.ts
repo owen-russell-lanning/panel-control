@@ -21,6 +21,7 @@ export * from "./master-volume.segment";
 export * from "./master-volume.widget";
 export * from "./master-volume-full-bar.renderer";
 export * from "./use-master-volume";
+export * from "./use-audio-applications";
 export * from "./volume-mixer.segment";
 export * from "./volume-mixer.action";
 export * from "./system.segment";
