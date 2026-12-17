@@ -338,6 +338,24 @@ export function GameSettingsPage(): React.JSX.Element {
                     </span>
                   </span>
                   <div className="d-flex align-items-center gap-3">
+                    {window.panel?.platform === "linux" && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-theme-highlight"
+                        aria-label={`${game.monitoringEnabled ? "Disable" : "Enable"} MangoHud for ${game.name}`}
+                        disabled={
+                          !helperStatus?.installed ||
+                          game.excluded ||
+                          savingGameKeys.has(gameKey) ||
+                          savingExcludedGameKeys.has(gameKey)
+                        }
+                        onClick={() =>
+                          void setGameEnabled(game, !game.monitoringEnabled)
+                        }
+                      >
+                        {game.monitoringEnabled ? "Disable" : "Enable"}
+                      </button>
+                    )}
                     {game.excluded ? (
                       <span className="badge text-bg-secondary">Excluded</span>
                     ) : (
@@ -345,7 +363,10 @@ export function GameSettingsPage(): React.JSX.Element {
                         type="button"
                         className="btn btn-sm btn-outline-secondary"
                         aria-label={`${game.excluded ? "Include" : "Exclude"} ${game.name}`}
-                        disabled={savingExcludedGameKeys.has(gameKey)}
+                        disabled={
+                          savingExcludedGameKeys.has(gameKey) ||
+                          savingGameKeys.has(gameKey)
+                        }
                         onClick={() => void setGameExcluded(game, !game.excluded)}
                       >
                         Exclude
