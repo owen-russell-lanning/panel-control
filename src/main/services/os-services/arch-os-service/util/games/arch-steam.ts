@@ -6,6 +6,7 @@ import { readText } from "../../../../../../shared/utils/fs.util";
 import {
   extractAppIdFromFilename,
   parseInstallDirectoryFromPath,
+  readSteamUserProfiles,
 } from "../../../util/steam.util";
 import { VdfNode, VdfParser } from "../../../util/vdf-parser";
 
@@ -37,6 +38,7 @@ export class ArchSteam {
   public async getSteamGameInstalls(): Promise<SteamGameInstall[]> {
     const steamPaths = await this.getSteamPaths();
     const userIds = await this.getSteamUserIds(steamPaths);
+    const userProfiles = await readSteamUserProfiles(steamPaths);
     const installs: SteamGameInstall[] = [];
     const seen = new Set<string>();
 
@@ -111,12 +113,15 @@ export class ArchSteam {
             const key = `${appIdStr}:${userId}`;
             if (seen.has(key)) continue;
             seen.add(key);
+            const userProfile = userProfiles.get(userId);
 
             installs.push({
               path: resolvedPath,
               appId: appIdStr,
               name,
               steamUserId: userId,
+              steamUserName: userProfile?.name,
+              steamUserAvatar: userProfile?.avatar,
             });
           }
         }
@@ -455,7 +460,7 @@ export class ArchSteam {
         continue;
       }
       for (const userId of entries) {
-        if (userId.length > 0 && /^\d+$/.test(userId)) {
+        if (userId !== "0" && /^\d+$/.test(userId)) {
           userIds.add(userId);
         }
       }

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Check, Controller } from "react-bootstrap-icons";
+import { Check, Controller, PersonCircle } from "react-bootstrap-icons";
 import { InstalledSteamGame, MiscGame, MonitoringHelperStatus } from "../../../shared/types";
 
 export function GameSettingsPage(): React.JSX.Element {
@@ -225,7 +225,7 @@ export function GameSettingsPage(): React.JSX.Element {
                 onClick={() => setSteamProfileDropdownOpen(!steamProfileDropdownOpen)}
               >
                 <span className="">
-                  {steamUserAvatars.get(activeSteamUserId) && (
+                  {steamUserAvatars.get(activeSteamUserId) ? (
                     <img
                       src={steamUserAvatars.get(activeSteamUserId)}
                       alt=""
@@ -234,12 +234,14 @@ export function GameSettingsPage(): React.JSX.Element {
                       height={28}
                       style={{ objectFit: "cover" }}
                     />
+                  ) : (
+                    <PersonCircle
+                      size={28}
+                      className="me-2 text-body-secondary"
+                    />
                   )}
-                  <span className="d-none d-sm-inline">
+                  <span>
                     {steamUserNames.get(activeSteamUserId) ?? activeSteamUserId}
-                  </span>
-                  <span className="d-inline d-sm-none fw-light">
-                    {activeSteamUserId}
                   </span>
                   <span className="ms-auto" />
                 </span>
@@ -260,7 +262,7 @@ export function GameSettingsPage(): React.JSX.Element {
                       setSteamProfileDropdownOpen(false);
                     }}
                   >
-                    {steamUserAvatars.get(steamUserId) && (
+                    {steamUserAvatars.get(steamUserId) ? (
                       <img
                         src={steamUserAvatars.get(steamUserId)}
                         alt=""
@@ -268,6 +270,11 @@ export function GameSettingsPage(): React.JSX.Element {
                         width={32}
                         height={32}
                         style={{ objectFit: "cover" }}
+                      />
+                    ) : (
+                      <PersonCircle
+                        size={32}
+                        className="me-2 flex-shrink-0 text-body-secondary"
                       />
                     )}
                     <div className="flex-grow-1">
@@ -339,22 +346,27 @@ export function GameSettingsPage(): React.JSX.Element {
                   </span>
                   <div className="d-flex align-items-center gap-3">
                     {window.panel?.platform === "linux" && (
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-theme-highlight"
-                        aria-label={`${game.monitoringEnabled ? "Disable" : "Enable"} MangoHud for ${game.name}`}
-                        disabled={
-                          !helperStatus?.installed ||
-                          game.excluded ||
-                          savingGameKeys.has(gameKey) ||
-                          savingExcludedGameKeys.has(gameKey)
-                        }
-                        onClick={() =>
-                          void setGameEnabled(game, !game.monitoringEnabled)
-                        }
-                      >
-                        {game.monitoringEnabled ? "Disable" : "Enable"}
-                      </button>
+                      <div className="form-check form-switch mb-0">
+                        <input
+                          className="form-check-input game-monitoring-switch"
+                          type="checkbox"
+                          role="switch"
+                          checked={game.monitoringEnabled}
+                          aria-label={`MangoHud for ${game.name}`}
+                          disabled={
+                            !helperStatus?.installed ||
+                            game.excluded ||
+                            savingGameKeys.has(gameKey) ||
+                            savingExcludedGameKeys.has(gameKey)
+                          }
+                          onChange={(event) =>
+                            void setGameEnabled(
+                              game,
+                              event.currentTarget.checked
+                            )
+                          }
+                        />
+                      </div>
                     )}
                     {game.excluded ? (
                       <span className="badge text-bg-secondary">Excluded</span>

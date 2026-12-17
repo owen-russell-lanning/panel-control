@@ -7,6 +7,7 @@ import { promisifyExecFile } from "../../../../../../shared/utils/process.util";
 import {
   extractAppIdFromFilename,
   parseInstallDirectoryFromPath,
+  readSteamUserProfiles,
 } from "../../../util/steam.util";
 import { VdfNode, VdfParser } from "../../../util/vdf-parser";
 import path from "node:path";
@@ -26,6 +27,7 @@ export class WindowsSteam {
 
   public async getSteamGameInstalls(): Promise<SteamGameInstall[]> {
     const uniqueSteamPaths = await this.getSteamPaths();
+    const userProfiles = await readSteamUserProfiles(uniqueSteamPaths);
 
     const installs: SteamGameInstall[] = [];
     const seen = new Set<string>();
@@ -42,7 +44,9 @@ export class WindowsSteam {
           withFileTypes: true,
         }))
           .filter((entry) =>
-            entry.isDirectory() && /^\d+$/.test(entry.name)
+            entry.isDirectory() &&
+            entry.name !== "0" &&
+            /^\d+$/.test(entry.name)
           )
           .map((entry) => entry.name);
       } catch {
@@ -129,15 +133,17 @@ export class WindowsSteam {
             }
 
             const key = `${appIdStr}:${userId}`;
-
             if (seen.has(key)) continue;
             seen.add(key);
+            const userProfile = userProfiles.get(userId);
 
             installs.push({
               path: resolvedPath,
               appId: appIdStr,
               name,
               steamUserId: userId,
+              steamUserName: userProfile?.name,
+              steamUserAvatar: userProfile?.avatar,
             });
           }
         }
