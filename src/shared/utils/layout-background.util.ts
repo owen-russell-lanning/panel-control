@@ -5,23 +5,27 @@ export function getLayoutBackgroundImage(
   background: LayoutBackground | undefined,
   useDesktopBackground: boolean | undefined,
   desktopBackground: string | null | undefined,
-  currentGameArtwork: string | undefined
+  currentGameArtwork: string | undefined,
+  themeBackground: string | null | undefined
 ): string | undefined {
   return background === "current-game"
     ? currentGameArtwork ??
-        (useDesktopBackground ? desktopBackground ?? undefined : undefined)
+        (useDesktopBackground
+          ? desktopBackground ?? undefined
+          : themeBackground ?? undefined)
     : background === "loading-app"
       ? "#000000"
       : useDesktopBackground
         ? desktopBackground ?? undefined
-        : undefined;
+        : themeBackground ?? undefined;
 }
 
 export function getLayoutBackgroundStyle(
   background: LayoutBackground | undefined,
   useDesktopBackground: boolean | undefined,
   desktopBackground: string | null | undefined,
-  currentGameArtwork: string | undefined
+  currentGameArtwork: string | undefined,
+  themeBackground: string | null | undefined
 ): React.CSSProperties | undefined {
   if (background === "loading-app") {
     return {
@@ -33,7 +37,8 @@ export function getLayoutBackgroundStyle(
     background,
     useDesktopBackground,
     desktopBackground,
-    currentGameArtwork
+    currentGameArtwork,
+    themeBackground
   );
   if (!image) {
     return undefined;

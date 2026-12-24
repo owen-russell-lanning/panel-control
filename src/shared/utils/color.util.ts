@@ -19,6 +19,9 @@ export function hexToRgbTriplet(hex: string): string {
 export function getImageHighlightColor(imageSource: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const image = new Image();
+    if (imageSource.startsWith("panel-background:")) {
+      image.crossOrigin = "anonymous";
+    }
     image.onload = () => {
       try {
         const canvas = document.createElement("canvas");

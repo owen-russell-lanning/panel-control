@@ -49,6 +49,14 @@ const api = {
     get: (): Promise<string | null> =>
       ipcRenderer.invoke("desktop-background:get"),
   },
+  themeBackground: {
+    get: (): Promise<string | null> =>
+      ipcRenderer.invoke("theme-background:get"),
+    select: (): Promise<string | null> =>
+      ipcRenderer.invoke("theme-background:select"),
+    clear: (): Promise<void> =>
+      ipcRenderer.invoke("theme-background:clear"),
+  },
   system: {
     getDisks: (): Promise<DiskInfo[]> => ipcRenderer.invoke("system:disks"),
     getGpus: (): Promise<GpuInfo[]> => ipcRenderer.invoke("system:gpus"),

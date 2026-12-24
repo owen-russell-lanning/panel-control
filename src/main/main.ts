@@ -1,5 +1,16 @@
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, screen, Tray } from "electron";
-import { watch, type FSWatcher } from "fs";
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  Menu,
+  nativeImage,
+  protocol,
+  type OpenDialogOptions,
+  screen,
+  Tray,
+} from "electron";
+import { readFileSync, watch, type FSWatcher } from "fs";
 import * as path from "path";
 import { ApplicationSettings, Layout, MusicCommand, SteamGame } from "../shared/types";
 import { Services, type OsService } from "./services";
@@ -30,6 +41,19 @@ process.on("SIGINT", () => app.quit());
 process.on("SIGTERM", () => app.quit());
 
 app.commandLine.appendSwitch("touch-events", "enabled");
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: "panel-background",
+    privileges: {
+      standard: true,
+      secure: true,
+      corsEnabled: true,
+      supportFetchAPI: true,
+      stream: true,
+    },
+  },
+]);
 
 app.on("second-instance", () => {
   if (!mainWindow || mainWindow.isDestroyed()) {
@@ -157,6 +181,26 @@ function createTray(window: BrowserWindow): Tray {
 }
 
 app.whenReady().then(async () => {
+  protocol.handle("panel-background", async (request) => {
+    const url = new URL(request.url);
+    if (url.hostname !== "theme-background" || url.pathname !== "/image") {
+      return new Response(null, { status: 404 });
+    }
+
+    const imagePath = getServices().themeBackground.getImagePath();
+    if (!imagePath) {
+      return new Response(null, { status: 404 });
+    }
+
+    return new Response(readFileSync(imagePath), {
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "public, max-age=31536000, immutable",
+        "Content-Type": "image/avif",
+      },
+    });
+  });
+
   ipcMain.handle("os:ui-constants:get", () =>
     getServices().os.getUIConstants()
   );
@@ -349,6 +393,7 @@ app.whenReady().then(async () => {
 
   let isInputFocused = false;
   let suppressBlur = false;
+  let isNativeDialogOpen = false;
 
   ipcMain.handle("window:set-focusable", (event, focusable: unknown) => {
     if (typeof focusable !== "boolean") {
@@ -356,6 +401,9 @@ app.whenReady().then(async () => {
     }
     const win = BrowserWindow.fromWebContents(event.sender);
     if (!win || win.isDestroyed()) {
+      return;
+    }
+    if (isNativeDialogOpen && !focusable) {
       return;
     }
     isInputFocused = focusable;
@@ -950,6 +998,64 @@ app.whenReady().then(async () => {
     return getServices().desktopBackground.getDataUrl();
   });
 
+  ipcMain.handle("theme-background:get", () => {
+    return getServices().themeBackground.getImageUrl();
+  });
+
+  ipcMain.handle("theme-background:select", async () => {
+    const dialogOptions: OpenDialogOptions = {
+      title: "Choose theme background",
+      properties: ["openFile"],
+      filters: [
+        {
+          name: "Images",
+          extensions: ["png", "jpg", "jpeg", "webp", "bmp", "gif", "avif"],
+        },
+      ],
+    };
+    const owner = mainWindow && !mainWindow.isDestroyed()
+      ? mainWindow
+      : undefined;
+    const wasVisible = owner?.isVisible() ?? false;
+    const wasInputFocused = isInputFocused;
+    isNativeDialogOpen = true;
+    if (owner && wasVisible) {
+      owner.hide();
+    }
+
+    let result;
+    try {
+      result = await dialog.showOpenDialog(dialogOptions);
+    } finally {
+      isNativeDialogOpen = false;
+      if (owner && !owner.isDestroyed() && wasVisible) {
+        isInputFocused = wasInputFocused;
+        if (wasInputFocused) {
+          suppressBlur = true;
+          owner.setFocusable(true);
+          owner.show();
+          owner.focus();
+        } else {
+          owner.setFocusable(false);
+          owner.showInactive();
+        }
+      }
+    }
+    if (result.canceled || result.filePaths.length === 0) {
+      return null;
+    }
+    try {
+      return await getServices().themeBackground.saveImage(result.filePaths[0]);
+    } catch (error) {
+      getServices().logger.error("Unable to save selected theme background", error);
+      throw error;
+    }
+  });
+
+  ipcMain.handle("theme-background:clear", () => {
+    getServices().themeBackground.clear();
+  });
+
   ipcMain.handle("system:disks", () => {
     return getServices().systemMetrics.getDiskUsages();
   });
@@ -1197,12 +1303,12 @@ app.whenReady().then(async () => {
   }
   window.on("focus", () => {
     suppressBlur = false;
-    if (!isInputFocused) {
+    if (!isInputFocused && !isNativeDialogOpen) {
       window.blur();
     }
   });
   window.on("blur", () => {
-    if (suppressBlur) {
+    if (suppressBlur || isNativeDialogOpen) {
       return;
     }
     isInputFocused = false;

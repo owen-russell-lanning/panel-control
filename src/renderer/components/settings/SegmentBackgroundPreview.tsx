@@ -1,6 +1,7 @@
 import React from "react";
 import { Cpu } from "react-bootstrap-icons";
 import { useAppSelector } from "../../store/hooks";
+import { getLayoutBackgroundStyle } from "../../../shared/utils/layout-background.util";
 
 interface Props {
   opacity: number;
@@ -14,14 +15,15 @@ export function SegmentBackgroundPreview({ opacity, outlineThickness = 0 }: Prop
   const desktopBackground = useAppSelector(
     (state) => state.ui.desktopBackground
   );
+  const themeBackground = useAppSelector((state) => state.ui.themeBackground);
   const backgroundStyle: React.CSSProperties =
-    useDesktopBackground && desktopBackground
-      ? {
-          backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.45)), url("${desktopBackground}")`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }
-      : { backgroundColor: "var(--bs-body-bg)" };
+    getLayoutBackgroundStyle(
+      undefined,
+      useDesktopBackground,
+      desktopBackground,
+      undefined,
+      themeBackground
+    ) ?? { backgroundColor: "var(--bs-body-bg)" };
 
   return (
     <>

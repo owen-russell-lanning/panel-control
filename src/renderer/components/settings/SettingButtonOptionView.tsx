@@ -14,8 +14,8 @@ export function SettingButtonOptionView({ option }: Props): React.JSX.Element {
     : "";
 
   return (
-    <div className="d-flex align-items-center justify-content-between py-2">
-      <div>
+    <div className="setting-row-btn text-body">
+      <div className="me-3">
         <div className="fw-medium text-body">{option.label}</div>
         {option.description && (
           <small className="text-body-secondary">{option.description}</small>

@@ -1,6 +1,10 @@
 import { useEffect } from "react";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
-import { setDesktopBackground, loadDesktopBackground } from "../store";
+import {
+  setDesktopBackground,
+  loadDesktopBackground,
+  loadThemeBackground,
+} from "../store";
 import {
   DEFAULT_SEGMENT_BACKGROUND_OPACITY,
   DEFAULT_SEGMENT_OUTLINE_THICKNESS,
@@ -86,4 +90,15 @@ export function useTheme(): void {
   useSegmentOutlineThickness();
   useFontFamily();
   useDesktopBackground();
+  useThemeBackground();
+}
+
+export function useThemeBackground(): void {
+  const dispatch = useAppDispatch();
+
+  useEffect(() => {
+    void dispatch(loadThemeBackground()).unwrap().catch((error: unknown) => {
+      console.error("Failed to load theme background:", error);
+    });
+  }, [dispatch]);
 }

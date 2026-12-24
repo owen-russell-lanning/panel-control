@@ -26,6 +26,7 @@ interface UiState {
     };
   } | null;
   desktopBackground: string | null;
+  themeBackground: string | null;
   loadingAppModeActive: boolean;
   loadingAppModeTimeout: NodeJS.Timeout | null;
   loadingAppModeFadingOut: boolean;
@@ -44,6 +45,7 @@ const initialState: UiState = {
   isDashboardFullscreen: false,
   musicArtworkTransition: null,
   desktopBackground: null,
+  themeBackground: null,
   loadingAppModeActive: false,
   loadingAppModeTimeout: null,
   loadingAppModeFadingOut: false,
@@ -56,6 +58,16 @@ export const loadDesktopBackground = createAsyncThunk(
       return null;
     }
     return await window.panel.desktopBackground.get();
+  }
+);
+
+export const loadThemeBackground = createAsyncThunk(
+  "ui/loadThemeBackground",
+  async () => {
+    if (!window.panel?.themeBackground) {
+      return null;
+    }
+    return await window.panel.themeBackground.get();
   }
 );
 
@@ -189,6 +201,9 @@ export const uiSlice = createSlice({
     setDesktopBackground: (state, action: PayloadAction<string | null>) => {
       state.desktopBackground = action.payload;
     },
+    setThemeBackground: (state, action: PayloadAction<string | null>) => {
+      state.themeBackground = action.payload;
+    },
     setLoadingAppModeActive: (state, action: PayloadAction<boolean>) => {
       state.loadingAppModeActive = action.payload;
     },
@@ -209,6 +224,9 @@ export const uiSlice = createSlice({
       })
       .addCase(loadDesktopBackground.fulfilled, (state, action) => {
         state.desktopBackground = action.payload;
+      })
+      .addCase(loadThemeBackground.fulfilled, (state, action) => {
+        state.themeBackground = action.payload;
       })
       .addCase(deleteLayout.fulfilled, (state, action) => {
         if (state.dashboardLayoutId === action.payload) {
@@ -237,6 +255,7 @@ export const {
   openStaticPage,
   closeStaticPage,
   setDesktopBackground,
+  setThemeBackground,
   setLoadingAppModeActive,
   setLoadingAppModeFadingOut,
   clearLoadingAppModeTimeout,

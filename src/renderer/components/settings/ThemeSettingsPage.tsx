@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
-import { updateSettings } from "../../store";
+import { setThemeBackground, updateSettings } from "../../store";
 import { SettingOptionView } from "./SettingOptionView";
 import { SettingOption } from "../../../shared/types";
 import { SegmentBackgroundPreview } from "./SegmentBackgroundPreview";
@@ -22,6 +22,64 @@ import {
 export function ThemeSettingsPage(): React.JSX.Element {
   const dispatch = useAppDispatch();
   const settings = useAppSelector((state) => state.settings.settings);
+  const themeBackground = useAppSelector((state) => state.ui.themeBackground);
+  const [backgroundOperation, setBackgroundOperation] = useState<
+    "saving" | "restoring" | null
+  >(null);
+  const [backgroundError, setBackgroundError] = useState<string | null>(null);
+
+  const chooseBackground = async (): Promise<void> => {
+    setBackgroundOperation("saving");
+    setBackgroundError(null);
+    try {
+      if (!window.panel?.themeBackground) {
+        throw new Error("Theme background service is unavailable");
+      }
+      const image = await window.panel.themeBackground.select();
+      if (image) {
+        dispatch(setThemeBackground(image));
+      }
+    } catch (error) {
+      console.error("Failed to choose theme background:", error);
+      setBackgroundError(
+        `Unable to save the selected background image: ${error instanceof Error ? error.message : String(error)}`
+      );
+    } finally {
+      setBackgroundOperation(null);
+    }
+  };
+
+  const restoreDefaultBackground = async (): Promise<void> => {
+    setBackgroundOperation("restoring");
+    setBackgroundError(null);
+    try {
+      if (!window.panel?.themeBackground) {
+        throw new Error("Theme background service is unavailable");
+      }
+      await window.panel.themeBackground.clear();
+      dispatch(setThemeBackground(null));
+    } catch (error) {
+      console.error("Failed to restore default theme background:", error);
+      setBackgroundError(
+        `Unable to restore the default theme background: ${error instanceof Error ? error.message : String(error)}`
+      );
+    } finally {
+      setBackgroundOperation(null);
+    }
+  };
+
+  const backgroundOptions: SettingOption[] = [
+    {
+      id: "use-desktop-background",
+      label: "Use desktop background",
+      description: "Show the desktop background behind the dashboard",
+      type: "toggle",
+      value: Boolean(settings.theme?.useDesktopBackground),
+      onChange: (value: boolean) => {
+        dispatch(updateSettings({ theme: { useDesktopBackground: value } }));
+      },
+    },
+  ];
 
   const options: SettingOption[] = [
     {
@@ -80,16 +138,6 @@ export function ThemeSettingsPage(): React.JSX.Element {
       },
     },
     {
-      id: "use-desktop-background",
-      label: "Use desktop background",
-      description: "Show the desktop background behind the dashboard",
-      type: "toggle",
-      value: Boolean(settings.theme?.useDesktopBackground),
-      onChange: (value: boolean) => {
-        dispatch(updateSettings({ theme: { useDesktopBackground: value } }));
-      },
-    },
-    {
       id: "segment-background-opacity",
       label: "Segment background opacity",
       description: "Transparency of segment panel backgrounds",
@@ -145,10 +193,85 @@ export function ThemeSettingsPage(): React.JSX.Element {
   ];
 
   return (
-    <div className="settings-panel p-3 px-4">
-      {options.map((option) => (
-        <SettingOptionView key={option.id} option={option} />
-      ))}
+    <div className="d-flex flex-column gap-3">
+      <div className="settings-panel p-3 px-4">
+        {options.map((option) => (
+          <SettingOptionView key={option.id} option={option} />
+        ))}
+      </div>
+      <section
+        className="settings-panel p-3 px-4"
+        aria-label="Background options"
+      >
+        <h3 className="fs-6 fw-semibold text-body mb-1">Background options</h3>
+        <div className="setting-row-btn text-body gap-3">
+          <div
+            className="flex-shrink-0 rounded-2 overflow-hidden d-flex align-items-center justify-content-center"
+            style={{
+              width: 64,
+              height: 48,
+              backgroundColor: "rgba(255, 255, 255, 0.06)",
+            }}
+          >
+            {themeBackground ? (
+              <img
+                src={themeBackground}
+                alt="Selected background"
+                className="w-100 h-100"
+                style={{ objectFit: "cover" }}
+              />
+            ) : (
+              <span className="small text-body-secondary">No image</span>
+            )}
+          </div>
+          <div className="flex-grow-1">
+            <span className="fw-medium text-body d-block">Background image</span>
+            <small className="text-body-secondary">
+              {themeBackground
+                ? "Used when no desktop or layout background is active"
+                : "Add a custom image for layouts"}
+            </small>
+          </div>
+          <div className="d-flex flex-wrap justify-content-end gap-2">
+            <button
+              type="button"
+              className="page-action-btn"
+              disabled={backgroundOperation !== null}
+              onClick={() => {
+                void chooseBackground();
+              }}
+            >
+              {backgroundOperation === "saving"
+                ? "Saving…"
+                : themeBackground
+                  ? "Change image"
+                  : "Add image"}
+            </button>
+            {themeBackground && (
+              <button
+                type="button"
+                className="page-action-btn"
+                disabled={backgroundOperation !== null}
+                onClick={() => {
+                  void restoreDefaultBackground();
+                }}
+              >
+                {backgroundOperation === "restoring"
+                  ? "Restoring…"
+                  : "Restore default"}
+              </button>
+            )}
+          </div>
+        </div>
+        {backgroundError && (
+          <div className="small text-danger px-3 pb-2" role="alert">
+            {backgroundError}
+          </div>
+        )}
+        {backgroundOptions.map((option) => (
+          <SettingOptionView key={option.id} option={option} />
+        ))}
+      </section>
     </div>
   );
 }

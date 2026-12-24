@@ -18,6 +18,7 @@ import { SelfMetricsService } from "./self-metrics.service";
 import { SettingsService } from "./settings.service";
 import { SpotifyService } from "./spotify.service";
 import { SystemMetricsService } from "./system-metrics.service";
+import { ThemeBackgroundService } from "./theme-background.service";
 
 export class Services {
   public readonly logger: winston.Logger;
@@ -25,6 +26,7 @@ export class Services {
   public readonly display: DisplayService;
   public readonly layouts: LayoutsService;
   public readonly desktopBackground: DesktopBackgroundService;
+  public readonly themeBackground: ThemeBackgroundService;
   public readonly os: OsService;
   public readonly game: GameService;
   public readonly music: MusicService;
@@ -61,6 +63,10 @@ export class Services {
 
     this.desktopBackground = new DesktopBackgroundService(
       this.createLogger(DesktopBackgroundService)
+    );
+
+    this.themeBackground = new ThemeBackgroundService(
+      this.createLogger(ThemeBackgroundService)
     );
 
     this.os = createOsService(this.logger);
