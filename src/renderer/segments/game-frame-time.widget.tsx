@@ -6,7 +6,6 @@ import {
   LineElement,
   LinearScale,
   PointElement,
-  Tooltip,
 } from "chart.js";
 import { useAppSelector } from "../store/hooks";
 import { useAccentColor } from "../hooks/use-accent-color";
@@ -16,8 +15,7 @@ Chart.register(
   LineController,
   LineElement,
   LinearScale,
-  PointElement,
-  Tooltip
+  PointElement
 );
 
 const EMPTY_SAMPLES: number[] = [];
@@ -54,14 +52,8 @@ export function GameFrameTimeWidget(): React.JSX.Element {
         responsive: true,
         maintainAspectRatio: false,
         animation: false,
-        interaction: { intersect: false, mode: "index" },
         plugins: {
           legend: { display: false },
-          tooltip: {
-            callbacks: {
-              label: (context) => `${Number(context.parsed.y).toFixed(2)} ms`,
-            },
-          },
         },
         scales: {
           x: { display: false },
